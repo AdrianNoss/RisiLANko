@@ -1,0 +1,151 @@
+// Erzeugt die README-Screenshots in docs/screenshots/ neu.
+//
+// Vorher einen frischen Server starten (ohne Sessions), etwa:
+//   cd client && npm run build && cd ..
+//   cd server && go build -o /tmp/risilanko ./cmd/risilanko && cd ..
+//   RISILANKO_MAPS_DIR=maps RISILANKO_CLIENT_DIR=client/dist RISILANKO_ADMIN_PASSWORD=test \
+//     RISILANKO_DICE_SECONDS=4 /tmp/risilanko &
+//   node scripts/screenshots/take.cjs
+//
+// Braucht Playwright mit Chromium. Nach jeder Änderung an der Oberfläche
+// neu ausführen und die Bilder mit committen.
+const path = require('path');
+const { chromium } = require('playwright');
+
+const BASE = process.env.RISILANKO_URL || 'http://localhost:8080';
+const ADMIN = process.env.RISILANKO_ADMIN_PASSWORD || 'test';
+const OUT = path.join(__dirname, '..', '..', 'docs', 'screenshots');
+const VIEW = { width: 1600, height: 950 };
+
+const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}.jpg`), type: 'jpeg', quality: 82 });
+
+async function api(p, body) {
+  const res = await fetch(BASE + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return res.json();
+}
+
+// Klickt die Armee-Marke des ersten passenden Gebiets, das kein Fenster verdeckt.
+async function clickTerritory(page, selector, shift = false) {
+  const ids = await page.locator(selector).evaluateAll((els) => els.map((e) => e.getAttribute('data-territory')));
+  for (const id of ids) {
+    const box = await page.locator(`circle[data-token="${id}"]`).boundingBox();
+    if (!box) continue;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const free = await page.evaluate(([px, py]) => !!document.elementFromPoint(px, py)?.closest('#g-map'), [x, y]);
+    if (!free) continue;
+    if (shift) await page.keyboard.down('Shift');
+    await page.mouse.click(x, y);
+    if (shift) await page.keyboard.up('Shift');
+    await page.waitForTimeout(150);
+    return true;
+  }
+  return false;
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const newPage = async () => {
+    const p = await (await browser.newContext({ viewport: VIEW })).newPage();
+    p.on('pageerror', (e) => console.log('Seitenfehler:', e.message));
+    return p;
+  };
+
+  // Startseite mit zwei Sessions
+  const freitag = await api('/api/sessions', { name: 'Freitagsrunde', password: 'pferd' });
+  await api('/api/sessions', { name: 'Turnier Tisch 2' });
+
+  // Drei Spieler in der Freitagsrunde
+  const names = ['Anna', 'Ben', 'Clara'];
+  const pages = [];
+  for (const name of names) {
+    const p = await newPage();
+    await p.goto(BASE);
+    await p.evaluate(([id, access]) => localStorage.setItem(`risilanko.access.${id}`, access), [freitag.id, freitag.access]);
+    await p.goto(`${BASE}/s/${freitag.id}`);
+    await p.waitForSelector('text=Dem Feldherrentisch beitreten');
+    await p.fill('input', name);
+    await p.click('button[type=submit]');
+    await p.waitForSelector('#seats');
+    pages.push(p);
+  }
+  const [anna, ben, clara] = pages;
+  const visitor = await newPage();
+  await visitor.goto(BASE);
+  await visitor.waitForSelector('.session-item');
+  await visitor.waitForTimeout(3200);
+  await shot(visitor, 'startseite');
+
+  for (let i = 0; i < 3; i++) {
+    await pages[i].click(`#seats li:nth-child(${i + 1}) button`);
+    await pages[i].waitForTimeout(200);
+  }
+  for (const p of [ben, clara]) {
+    await p.click('button:has-text("Bereit")');
+    await p.waitForTimeout(200);
+  }
+  await anna.waitForTimeout(400);
+  await shot(anna, 'lobby');
+  await anna.click('button:has-text("Bereit")');
+  await anna.waitForTimeout(200);
+  await anna.click('button:has-text("Partie starten")');
+  for (const p of pages) await p.waitForSelector('.game .army-count');
+
+  // Aufstellung überspringen
+  for (const p of pages) await p.click('button:has-text("Befehle abgeben")');
+  await anna.waitForSelector('text=Planung');
+  await anna.waitForTimeout(600);
+
+  // Planung: verstärken und angreifen
+  await clickTerritory(anna, '.map-territory.mine', true);
+  await anna.click('button.mode:has-text("Angreifen")');
+  await clickTerritory(anna, '.map-territory.mine');
+  if (await clickTerritory(anna, '.map-territory.target')) await anna.click('.amount-dialog button[type=submit]');
+  await anna.waitForTimeout(300);
+  await shot(anna, 'planung');
+
+  // Feldpost
+  await anna.keyboard.press('c');
+  await anna.waitForTimeout(300);
+  await anna.selectOption('.chat-form select', { label: 'an Ben' });
+  await anna.fill('.chat-form input', 'Wollen wir gemeinsam gegen Clara?');
+  await anna.press('.chat-form input', 'Enter');
+  await anna.selectOption('.chat-form select', 'all');
+  await anna.fill('.chat-form input', 'Viel Glück allen!');
+  await anna.press('.chat-form input', 'Enter');
+  await ben.waitForTimeout(400);
+  await ben.click('.chat-toggle');
+  await ben.waitForTimeout(500);
+  await shot(ben, 'feldpost');
+  await ben.click('.chat-toggle');
+  await anna.keyboard.press('Escape');
+
+  // Einstellungsdialog
+  await clara.click('.settings-btn');
+  await clara.waitForSelector('.settings-dialog[open]');
+  await clara.waitForTimeout(300);
+  await shot(clara, 'einstellungen');
+  await clara.click('button:has-text("Fertig")');
+
+  // Kampf: Ben greift auch an, alle geben ab
+  await clickTerritory(ben, '.map-territory.mine', true);
+  await ben.click('button.mode:has-text("Angreifen")');
+  await clickTerritory(ben, '.map-territory.mine');
+  if (await clickTerritory(ben, '.map-territory.target')) await ben.click('.amount-dialog button[type=submit]');
+  for (const p of pages) await p.click('button:has-text("Befehle abgeben")');
+  await clara.waitForSelector('.battle:not([hidden])', { timeout: 20000 });
+  await clara.waitForTimeout(1500);
+  await shot(clara, 'kampf');
+
+  // Admin-Panel
+  const admin = await newPage();
+  await admin.goto(`${BASE}/admin`);
+  await admin.fill('input', ADMIN);
+  await admin.click('button[type=submit]');
+  await admin.waitForSelector('.admin-sessions');
+  await admin.waitForTimeout(300);
+  await shot(admin, 'admin');
+
+  await browser.close();
+  console.log('Screenshots in', OUT);
+})();

@@ -1,8 +1,9 @@
 <p align="center">
-  <img src="docs/banner.jpg" alt="RisiLANko – Eroberung im Gleichzug für die LAN-Party" width="100%">
+  <img src="docs/banner.jpg" alt="RisiLANko – Lazarus sterb! Edition – Jeder braucht einen Rambo!" width="100%">
 </p>
 
 <p align="center">
+  <i>Lazarus sterb! Edition</i><br><br>
   <b>Rundenbasiertes Eroberungsspiel für LAN-Partys.</b><br>
   Alle spielen im Browser, ein Server im Docker-Container führt die Partie.<br>
   Linux und Windows gemischt, bis zu 10 Feldherren je Tisch, komplett offline im LAN.
@@ -131,9 +132,13 @@ Der Gastgeber wählt in der Lobby die Siegbedingung und ob in Teams gespielt wir
 
 Die Feldpost (Chat) fährt per Klick auf den Reiter am rechten Rand oder mit der Taste C aus, ohne die Karte zu verdecken. Nachrichten gehen an alle, ans eigene Team oder an einen einzelnen Spieler; ein Klick auf den Absender antwortet direkt. Bei geschlossener Feldpost zählt ein Abzeichen die ungelesenen Nachrichten.
 
-Ein Sprecher sagt Phasen, Kampfstufen, eroberte Kontinente, ausgeschiedene Spieler und den Sieg an. In der Spielleiste lässt er sich pro Browser ein- und ausschalten, auf Deutsch oder Englisch stellen und leiser drehen.
+Ein Sprecher sagt Phasen, Kampfstufen, eroberte Kontinente, ausgeschiedene Spieler und den Sieg an.
 
-Daneben schaltet jeder Spieler für sich „Lärm“ (Kampfgeräusche) und „Musik“ (ein leiser Marsch für Pfeife und Trommeln, eigene Komposition) ein und aus und stellt die Lautstärke ein. Lärm, Musketen, Kanonen und Musik entstehen im Browser; Schreie und Jubel sind CC0-Aufnahmen von Freesound (Herkunft in `client/public/audio/sfx/CREDITS.md`, Werkzeug in `scripts/sfx/`).
+Dazu kommen Schlachtlärm und Musik (ein leiser Marsch für Pfeife und Trommeln, eigene Komposition). Alles zum Ton steckt im Einstellungsdialog hinter dem Zahnrad oben rechts: ein Gesamtschalter „Ton“ mit Gesamtlautstärke, dazu Sprecher (mit Sprache Deutsch oder Englisch), Schlachtlärm und Musik, je mit eigenem Schalter und eigener Lautstärke. Die Einstellungen gelten pro Browser und bleiben gespeichert.
+
+<p align="center"><img src="docs/screenshots/einstellungen.jpg" alt="Einstellungsdialog für Ton, Sprecher, Schlachtlärm und Musik" width="70%"></p>
+
+Schlachtlärm, Musketen, Kanonen und Musik entstehen im Browser; Schreie und Jubel sind CC0-Aufnahmen von Freesound (Herkunft in `client/public/audio/sfx/CREDITS.md`, Werkzeug in `scripts/sfx/`).
 
 ## Sessions und Zugang
 
@@ -247,6 +252,10 @@ Beide sind generische, frei lizenzierte Synthesestimmen und ahmen weder bekannte
 ### Banner
 
 Das Banner oben ist eine HTML-Seite aus einem Ausschnitt der eigenen Karte und wird mit Playwright gerendert: `node scripts/banner/render.cjs`.
+
+### Screenshots
+
+Die Bilder in dieser README entstehen mit `node scripts/screenshots/take.cjs` gegen einen frisch gestarteten Server (Admin-Passwort `test`, `RISILANKO_DICE_SECONDS=4`). Nach jeder Änderung an der Oberfläche werden sie neu erzeugt.
 
 ## Eigenständigkeit
 
