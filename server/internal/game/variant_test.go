@@ -55,6 +55,7 @@ func TestTeamsCannotAttackAllies(t *testing.T) {
 		t.Fatal("Angriff auf Verbündete müsste abgelehnt werden")
 	}
 	// Verschieben ins Teamgebiet ist erlaubt
+	g.Phase = PhaseMove
 	mustSubmit(t, g, "anna", Orders{Move: &Move{From: "a", To: "b", Armies: 3}})
 	mustSubmit(t, g, "ben", Orders{})
 	mustSubmit(t, g, "clara", Orders{})
@@ -86,7 +87,7 @@ func TestRoundLimitScore(t *testing.T) {
 	}
 	for round := 1; round <= 3; round++ {
 		if g.Phase == PhaseReview {
-			g.EndPhase()
+			nextRound(g)
 		}
 		if g.Round != round {
 			t.Fatalf("Runde %d erwartet, %d", round, g.Round)
@@ -120,7 +121,7 @@ func TestMissionDestroyAndFallback(t *testing.T) {
 		t.Fatalf("Anna bekommt ein Ersatzziel, hat %+v", m)
 	}
 	// Clara erfüllt ihre Mission, sobald sie West hält.
-	g.EndPhase()
+	nextRound(g)
 	*g.Territories["a"] = TerritoryState{"clara", 1}
 	*g.Territories["b"] = TerritoryState{"clara", 1}
 	endRound(g)
@@ -203,6 +204,12 @@ func TestRandomVariantGames(t *testing.T) {
 			}
 		}
 	}
+}
+
+// nextRound führt vom Rückblick über die Bewegungsphase in die nächste Runde.
+func nextRound(g *Game) {
+	g.EndPhase()
+	g.EndPhase()
 }
 
 // endRound spielt eine Runde ohne Befehle zu Ende: Verstärkung und Auflösung.

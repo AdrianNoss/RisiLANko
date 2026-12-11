@@ -157,7 +157,7 @@ func TestOrderValidation(t *testing.T) {
 	expectReject(t, g, "anna", Orders{Attacks: []Attack{{From: "b", To: "c", Armies: 3}}}, "eine muss bleiben")
 	expectReject(t, g, "anna", Orders{Attacks: []Attack{{From: "b", To: "c", Armies: 1}, {From: "b", To: "e", Armies: 2}}}, "eine muss bleiben")
 	expectReject(t, g, "anna", Orders{Surges: []Surge{{From: "c", To: "d", Armies: 1}}}, "braucht einen Angriff")
-	expectReject(t, g, "anna", Orders{Move: &Move{From: "a", To: "c", Armies: 1}}, "zwei eigenen")
+	expectReject(t, g, "anna", Orders{Move: &Move{From: "a", To: "b", Armies: 1}}, "Bewegungsphase")
 	expectReject(t, g, "anna", Orders{Reinforce: map[string]int{"c": 1}}, "gehört dir nicht")
 	// Verstärkung zählt für die Angriffsstärke mit.
 	g.Player("anna").Budget = 3
@@ -166,7 +166,10 @@ func TestOrderValidation(t *testing.T) {
 
 func TestMoveNeedsConnectedTerritories(t *testing.T) {
 	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 5}, "b": {"ben", 1}, "c": {"anna", 1}, "d": {"ben", 1}, "e": {"ben", 1}})
+	g.Phase = PhaseMove
 	expectReject(t, g, "anna", Orders{Move: &Move{From: "a", To: "c", Armies: 2}}, "nicht über eigene Gebiete verbunden")
+	expectReject(t, g, "anna", Orders{Move: &Move{From: "a", To: "b", Armies: 1}}, "zwei eigenen")
+	expectReject(t, g, "anna", Orders{Attacks: []Attack{{From: "a", To: "b", Armies: 1}}}, "nur einmal verschoben")
 }
 
 func TestNormalAttackConquersAndDrawsCard(t *testing.T) {
@@ -189,9 +192,10 @@ func TestNormalAttackConquersAndDrawsCard(t *testing.T) {
 	if len(g.Player("anna").Cards) != 1 || len(g.Player("ben").Cards) != 0 {
 		t.Fatal("nur wer erobert, zieht eine Karte")
 	}
+	g.EndPhase() // Bewegungsphase
 	g.EndPhase()
 	if g.Phase != PhaseReinforce || g.Round != 2 {
-		t.Fatal("nach dem Rückblick beginnt Runde 2")
+		t.Fatal("nach Rückblick und Bewegung beginnt Runde 2")
 	}
 }
 
@@ -266,15 +270,27 @@ func TestSurgeSkippedWhenConquestFails(t *testing.T) {
 	}
 }
 
-func TestMoveRunsLast(t *testing.T) {
+func TestMovePhaseAfterBattles(t *testing.T) {
 	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 6}, "b": {"anna", 1}, "c": {"ben", 1}, "d": {"ben", 1}, "e": {"ben", 1}})
+	g.EndPhase() // Auflösung ohne Angriffe
+	if g.Phase != PhaseReview {
+		t.Fatalf("Rückblick erwartet, %s", g.Phase)
+	}
+	g.EndPhase()
+	if g.Phase != PhaseMove || g.Round != 1 {
+		t.Fatalf("nach den Kämpfen kommt die Bewegungsphase derselben Runde: %s/%d", g.Phase, g.Round)
+	}
+	expectReject(t, g, "anna", Orders{Move: &Move{From: "a", To: "b", Armies: 6}}, "eine muss bleiben")
 	mustSubmit(t, g, "anna", Orders{Move: &Move{From: "a", To: "b", Armies: 5}})
 	g.EndPhase()
 	if g.Territories["a"].Armies != 1 || g.Territories["b"].Armies != 6 {
 		t.Fatalf("Verschieben a->b: %+v %+v", g.Territories["a"], g.Territories["b"])
 	}
-	if last := g.Events[len(g.Events)-1]; last.Kind != "move" {
-		t.Fatalf("Verschieben ist der letzte Schritt, nicht %s", last.Kind)
+	if moves := eventsOf(g, "move"); len(moves) != 1 || moves[0].Armies != 5 {
+		t.Fatalf("ein Verschiebe-Ereignis mit 5 Armeen erwartet: %+v", g.Events)
+	}
+	if g.Phase != PhaseReinforce || g.Round != 2 {
+		t.Fatalf("nach dem Verschieben endet die Runde: %s/%d", g.Phase, g.Round)
 	}
 }
 
@@ -310,7 +326,7 @@ func TestTradeAndTerritoryBonus(t *testing.T) {
 
 func TestForcedTradeAtFiveCards(t *testing.T) {
 	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 1}, "c": {"ben", 1}, "d": {"ben", 1}, "e": {"ben", 1}})
-	g.Phase = PhaseReview
+	g.Phase = PhaseMove
 	anna := g.Player("anna")
 	anna.Cards = []Card{{1, "c", Soldier}, {2, "c", Soldier}, {3, "d", Soldier}, {4, "e", Rider}, {5, "e", Cannon}}
 	g.EndPhase()

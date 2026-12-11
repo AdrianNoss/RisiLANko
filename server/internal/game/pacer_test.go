@@ -101,6 +101,12 @@ func TestPacerSeesEveryTransition(t *testing.T) {
 				}
 			}
 			if g.Phase == PhaseReview {
+				g.EndPhase() // Bewegungsphase
+				for _, p := range g.Active() {
+					if err := g.Submit(p.ID, randomOrders(g, p, rng)); err != nil {
+						t.Fatal(err)
+					}
+				}
 				g.EndPhase()
 			}
 		}

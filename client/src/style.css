@@ -503,27 +503,6 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .budget { display: flex; align-items: baseline; gap: 0.4rem; }
 .budget b { font-size: 1.6rem; font-weight: 500; color: var(--primary); }
 
-/* Modus-Wahl als segmentierte Schaltfläche */
-.modes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin: 0.6rem 0;
-  border: 1px solid var(--outline);
-  border-radius: 20px;
-  overflow: hidden;
-}
-.modes button {
-  border-radius: 0;
-  background: transparent;
-  min-height: 40px;
-  padding: 0 0.6rem;
-  font-size: 0.85rem;
-}
-.modes button:nth-child(2n) { border-left: 1px solid var(--outline); }
-.modes button:nth-child(n + 3) { border-top: 1px solid var(--outline); }
-.mode.active { background: var(--secondary-container); color: var(--on-secondary-container); }
-.mode.active::before { content: '✓'; }
-
 .amount-dialog {
   padding: 0.8rem 1rem;
   margin: 0.6rem 0;

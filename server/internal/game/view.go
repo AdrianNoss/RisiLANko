@@ -79,7 +79,7 @@ func (g *Game) ViewFor(playerID string) View {
 	if g.Phase == PhaseFinished {
 		v.History = g.History
 	}
-	if g.Phase == PhaseResolving || g.Phase == PhaseReview || g.Phase == PhaseFinished {
+	if g.Phase == PhaseResolving || g.Phase == PhaseReview || g.Phase == PhaseMove || g.Phase == PhaseFinished {
 		v.Before, v.Events, v.Live = g.Before, g.Events, g.Live
 	}
 	for _, p := range g.Players {

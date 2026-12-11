@@ -288,10 +288,10 @@ func TestAdminSettings(t *testing.T) {
 		}
 		return res.StatusCode
 	}
-	if code := post(`{"planSeconds":5,"placeSeconds":60,"reinforceSeconds":60,"autoDiceSeconds":8,"smallBattle":0}`); code != http.StatusBadRequest {
+	if code := post(`{"planSeconds":5,"placeSeconds":60,"reinforceSeconds":60,"moveSeconds":60,"autoDiceSeconds":8,"smallBattle":0}`); code != http.StatusBadRequest {
 		t.Fatalf("Planungszeit unter 10 s muss abgelehnt werden: %d", code)
 	}
-	if code := post(`{"planSeconds":90,"placeSeconds":60,"reinforceSeconds":120,"autoDiceSeconds":0,"smallBattle":5,"confirmSeconds":45,"allowRounds":true,"allowMission":false,"allowTeams":true}`); code != http.StatusOK {
+	if code := post(`{"planSeconds":90,"placeSeconds":60,"reinforceSeconds":120,"moveSeconds":90,"autoDiceSeconds":0,"smallBattle":5,"confirmSeconds":45,"allowRounds":true,"allowMission":false,"allowTeams":true}`); code != http.StatusOK {
 		t.Fatalf("gültige Werte müssen gespeichert werden: %d", code)
 	}
 	req, _ := http.NewRequest("GET", ts.URL+"/api/admin/overview", nil)
@@ -299,7 +299,7 @@ func TestAdminSettings(t *testing.T) {
 	res, _ := http.DefaultClient.Do(req)
 	var o struct{ Settings Settings }
 	_ = json.NewDecoder(res.Body).Decode(&o)
-	if o.Settings.PlanSeconds != 90 || o.Settings.AutoDiceSeconds != 0 || o.Settings.SmallBattle != 5 || o.Settings.ConfirmSeconds != 45 || o.Settings.ReinforceSeconds != 120 ||
+	if o.Settings.PlanSeconds != 90 || o.Settings.AutoDiceSeconds != 0 || o.Settings.SmallBattle != 5 || o.Settings.ConfirmSeconds != 45 || o.Settings.ReinforceSeconds != 120 || o.Settings.MoveSeconds != 90 ||
 		!o.Settings.AllowRounds || o.Settings.AllowMission || !o.Settings.AllowTeams {
 		t.Fatalf("Werte nicht übernommen: %+v", o.Settings)
 	}
@@ -333,7 +333,7 @@ func TestAdminDiceSettings(t *testing.T) {
 		}
 		return res.StatusCode
 	}
-	base := `"planSeconds":60,"placeSeconds":60,"reinforceSeconds":60,"autoDiceSeconds":8,"smallBattle":0`
+	base := `"planSeconds":60,"placeSeconds":60,"reinforceSeconds":60,"moveSeconds":60,"autoDiceSeconds":8,"smallBattle":0`
 	bad := `{` + base + `,"dice":{"faces":[[1,1,1,1,1,1],[1,1,1,1,1,1],[0,0,0,0,0,0],[1,1,1,1,1,1],[1,1,1,1,1,1]],"attack":[4,8,13,19],"defense":[7,13,21,0],"damage":[1,2,3,4,5]}}`
 	if code := post(bad); code != http.StatusBadRequest {
 		t.Fatalf("Würfel ohne Seiten muss abgelehnt werden: %d", code)

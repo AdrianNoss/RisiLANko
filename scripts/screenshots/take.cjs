@@ -63,6 +63,25 @@ async function clickTerritory(page, selector, shift = false) {
   return false;
 }
 
+// Wählt ein eigenes Gebiet als Ausgangspunkt, von dem aus es Ziele gibt.
+async function pickSource(page) {
+  const ids = await page.locator('.map-territory.mine').evaluateAll((els) => els.map((e) => e.getAttribute('data-territory')));
+  for (const id of ids) {
+    if (!(await clickTerritory(page, `.map-territory[data-territory="${id}"]`))) continue;
+    if (await page.locator('.map-territory.target').count()) return id;
+  }
+  return null;
+}
+
+// Plant einen Angriff per Klickfolge: Ausgangsgebiet, Ziel, Armeen bestätigen.
+async function planAttack(page) {
+  if (!(await pickSource(page))) return null;
+  const target = await page.locator('.map-territory.target').first().getAttribute('data-territory');
+  if (!(await clickTerritory(page, '.map-territory.target'))) return null;
+  await page.click('.amount-dialog button[type=submit]');
+  return target;
+}
+
 // Alle bestätigen das offene Tor (Weiter, Zum Kampf, OK), wo sie gefragt sind.
 async function confirmAll(pages) {
   for (const p of pages) {
@@ -146,10 +165,11 @@ async function autopilot(page) {
   await anna.waitForSelector('button:has-text("Befehle abgeben")');
   await anna.waitForTimeout(600);
 
-  // Planung: angreifen
-  await anna.click('button.mode:has-text("Angreifen")');
-  await clickTerritory(anna, '.map-territory.mine');
-  if (await clickTerritory(anna, '.map-territory.target')) await anna.click('.amount-dialog button[type=submit]');
+  // Planung: angreifen, dann per erneutem Klick aufs Ziel einen Vorstoß planen
+  const attacked = await planAttack(anna);
+  if (attacked && (await clickTerritory(anna, `.map-territory[data-territory="${attacked}"]`)) && (await clickTerritory(anna, '.map-territory.target'))) {
+    await anna.click('.amount-dialog button[type=submit]');
+  }
   // Clara meldet sich bereit, damit die Feldherrenliste beide Zustände zeigt.
   await pages[2].click('button:has-text("Befehle abgeben")');
   await anna.waitForSelector('.g-player .ready-chip.yes');
@@ -191,9 +211,7 @@ async function autopilot(page) {
   await clara.click('button:has-text("Fertig")');
 
   // Kampf: Ben greift auch an, alle geben ab
-  await ben.click('button.mode:has-text("Angreifen")');
-  await clickTerritory(ben, '.map-territory.mine');
-  if (await clickTerritory(ben, '.map-territory.target')) await ben.click('.amount-dialog button[type=submit]');
+  await planAttack(ben);
   // Clara ist schon bereit; Anna und Ben geben ab.
   for (const p of [anna, ben]) await p.click('button:has-text("Befehle abgeben")');
   // Erst die Ansage: Gebiete blinken, der Verteidiger nimmt den Kampf an.
@@ -208,6 +226,17 @@ async function autopilot(page) {
   await shot(clara, 'kampf');
   // Am Ende bleibt das Fenster offen, bis der Sieger OK klickt.
   for (const p of pages) await autopilot(p);
+
+  // Bewegungsphase nach allen Kämpfen: Anna verschiebt einmal Truppen.
+  await anna.waitForSelector('#g-phase:has-text("Truppen verschieben")', { timeout: 180000 });
+  await anna.waitForSelector('button:has-text("Befehle abgeben")');
+  if (await pickSource(anna)) {
+    await anna.waitForTimeout(300);
+    await shot(anna, 'bewegung');
+    await clickTerritory(anna, '.map-territory.target');
+    await anna.click('.amount-dialog button[type=submit]');
+  }
+  for (const p of pages) await p.click('button:has-text("Befehle abgeben")');
 
   // Admin-Panel
   const admin = await newPage();
@@ -312,11 +341,14 @@ async function autopilot(page) {
     await dora.waitForSelector('#g-phase:has-text("Planung")', { timeout: 60000 });
     for (const p of players) await p.waitForSelector('button:has-text("Befehle abgeben")', { timeout: 60000 });
     for (const p of players) {
-      await p.click('button.mode:has-text("Angreifen")');
-      await clickTerritory(p, '.map-territory.mine');
-      if (await clickTerritory(p, '.map-territory.target')) await p.click('.amount-dialog button[type=submit]');
+      await planAttack(p);
       await p.click('button:has-text("Befehle abgeben")');
     }
+    if (round === 3) break;
+    // Bewegungsphase: niemand verschiebt.
+    await dora.waitForSelector('#g-phase:has-text("Truppen verschieben")', { timeout: 300000 });
+    for (const p of players) await p.waitForSelector('button:has-text("Befehle abgeben")', { timeout: 60000 });
+    for (const p of players) await p.click('button:has-text("Befehle abgeben")');
   }
   await dora.waitForSelector('.summary-dialog[open]', { timeout: 300000 });
   await dora.waitForTimeout(500);

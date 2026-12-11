@@ -16,6 +16,7 @@ type Settings struct {
 	PlanSeconds      int `json:"planSeconds"`
 	PlaceSeconds     int `json:"placeSeconds"`
 	ReinforceSeconds int `json:"reinforceSeconds"`
+	MoveSeconds      int `json:"moveSeconds"`
 	AutoDiceSeconds  int `json:"autoDiceSeconds"`
 	SmallBattle      int `json:"smallBattle"`
 	ConfirmSeconds   int `json:"confirmSeconds"`
@@ -34,6 +35,7 @@ func (s *Server) settingsLocked() Settings {
 		PlanSeconds:      int(s.timing.Planning / time.Second),
 		PlaceSeconds:     int(s.timing.Placement / time.Second),
 		ReinforceSeconds: int(s.timing.Reinforce / time.Second),
+		MoveSeconds:      int(s.timing.Move / time.Second),
 		AutoDiceSeconds:  int(s.timing.AutoDice / time.Second),
 		SmallBattle:      s.timing.SmallBattle,
 		ConfirmSeconds:   int(s.timing.Confirm / time.Second),
@@ -55,6 +57,7 @@ func (v Settings) validate() error {
 		check("Die Planungszeit", v.PlanSeconds, 10, 600),
 		check("Die Aufstellungszeit", v.PlaceSeconds, 10, 600),
 		check("Die Verstärkungszeit", v.ReinforceSeconds, 10, 600),
+		check("Die Bewegungszeit", v.MoveSeconds, 10, 600),
 		check("Die Wartezeit fürs automatische Würfeln", v.AutoDiceSeconds, 0, 120),
 		check("Die Grenze für kleine Kämpfe", v.SmallBattle, 0, 100),
 		check("Die Wartezeit auf Bestätigungen", v.ConfirmSeconds, 0, 600),
@@ -87,6 +90,7 @@ func (s *Server) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 	s.timing.Planning = time.Duration(v.PlanSeconds) * time.Second
 	s.timing.Placement = time.Duration(v.PlaceSeconds) * time.Second
 	s.timing.Reinforce = time.Duration(v.ReinforceSeconds) * time.Second
+	s.timing.Move = time.Duration(v.MoveSeconds) * time.Second
 	s.timing.AutoDice = time.Duration(v.AutoDiceSeconds) * time.Second
 	s.timing.SmallBattle = v.SmallBattle
 	s.timing.Confirm = time.Duration(v.ConfirmSeconds) * time.Second
@@ -105,7 +109,7 @@ func (s *Server) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 	for _, r := range rooms {
 		r.applySettings(timing, dice, allowed)
 	}
-	s.log.Info("Regelwerte geändert", "planung", v.PlanSeconds, "aufstellung", v.PlaceSeconds, "verstaerkung", v.ReinforceSeconds, "autoWuerfeln", v.AutoDiceSeconds, "kleineKaempfe", v.SmallBattle, "bestaetigen", v.ConfirmSeconds)
+	s.log.Info("Regelwerte geändert", "planung", v.PlanSeconds, "aufstellung", v.PlaceSeconds, "verstaerkung", v.ReinforceSeconds, "bewegung", v.MoveSeconds, "autoWuerfeln", v.AutoDiceSeconds, "kleineKaempfe", v.SmallBattle, "bestaetigen", v.ConfirmSeconds)
 	writeJSON(w, saved)
 }
 

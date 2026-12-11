@@ -40,6 +40,7 @@ interface Settings {
   planSeconds: number;
   placeSeconds: number;
   reinforceSeconds: number;
+  moveSeconds: number;
   autoDiceSeconds: number;
   smallBattle: number;
   confirmSeconds: number;
@@ -49,7 +50,7 @@ interface Settings {
   dice?: DiceRules;
 }
 
-type NumberKey = 'planSeconds' | 'placeSeconds' | 'reinforceSeconds' | 'autoDiceSeconds' | 'smallBattle' | 'confirmSeconds';
+type NumberKey = 'planSeconds' | 'placeSeconds' | 'reinforceSeconds' | 'moveSeconds' | 'autoDiceSeconds' | 'smallBattle' | 'confirmSeconds';
 type FlagKey = 'allowRounds' | 'allowMission' | 'allowTeams';
 
 const VARIANT_FIELDS: { key: FlagKey; label: string }[] = [
@@ -62,6 +63,7 @@ const SETTING_FIELDS: { key: NumberKey; label: string; hint: string; min: number
   { key: 'planSeconds', label: t('Planungszeit (Sekunden)'), hint: t('Zeit pro Runde zum Planen.'), min: 10, max: 600 },
   { key: 'placeSeconds', label: t('Aufstellungszeit (Sekunden)'), hint: t('Zeit zum Verteilen der Startarmeen.'), min: 10, max: 600 },
   { key: 'reinforceSeconds', label: t('Verstärkungszeit (Sekunden)'), hint: t('Zeit pro Runde zum Setzen des Nachschubs und Eintauschen von Karten.'), min: 10, max: 600 },
+  { key: 'moveSeconds', label: t('Bewegungszeit (Sekunden)'), hint: t('Zeit pro Runde zum Verschieben nach den Kämpfen.'), min: 10, max: 600 },
   { key: 'autoDiceSeconds', label: t('Automatisch würfeln nach (Sekunden)'), hint: t('0 schaltet das automatische Würfeln ab. Getrennte Spieler würfeln immer automatisch.'), min: 0, max: 120 },
   { key: 'smallBattle', label: t('Kleine Kämpfe automatisch unter (Armeen je Seite)'), hint: t('0 = aus. Sonst laufen Kämpfe, in denen beide Seiten weniger Armeen haben, ohne Würfeln-Knopf.'), min: 0, max: 100 },
   { key: 'confirmSeconds', label: t('Weiter ohne Bestätigung nach (Sekunden)'), hint: t('Zwischen den Phasen und vor und nach jedem Kampf wird auf Bestätigungen gewartet, höchstens so lange. 0 = ohne Grenze.'), min: 0, max: 600 },

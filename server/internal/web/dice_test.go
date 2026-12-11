@@ -130,6 +130,7 @@ func TestDiceButtonsDriveBattle(t *testing.T) {
 	timing := fastGates(DefaultTiming())
 	timing.AutoDice = 0 // ohne Zeitlimit: nur die Knöpfe würfeln
 	timing.Confirm = 0  // ohne Zeitlimit: alle müssen bestätigen
+	timing.Review = 10 * time.Millisecond
 	timing.RollPace = time.Millisecond
 	a, b, view := startTwoPlayerGame(t, timing)
 	me := view["you"].(map[string]any)["playerId"].(string)
@@ -218,9 +219,17 @@ func TestDiceButtonsDriveBattle(t *testing.T) {
 		winnerConn = b
 	}
 	winnerConn.send(map[string]any{"t": "confirm"})
+	// Nach den Kämpfen und dem Rückblick folgt die Bewegungsphase mit eigener Uhr.
 	for {
-		v := a.next("game")["view"].(map[string]any)
-		if v["phase"] == "review" || v["phase"] == "finished" {
+		m := a.next("game")
+		v := m["view"].(map[string]any)
+		if v["phase"] == "finished" {
+			return
+		}
+		if v["phase"] == "move" {
+			if m["deadline"].(float64) == 0 {
+				t.Fatal("die Bewegungsphase braucht eine Uhr")
+			}
 			return
 		}
 	}
