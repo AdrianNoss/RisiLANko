@@ -1,16 +1,11 @@
 import './style.css';
-import { MAX_CHAT_LENGTH, MAX_NAME_LENGTH, MODE_NAMES, PLAYER_COLORS, TEAM_NAMES, colorById, teamName } from './constants.ts';
+import { ChatOverlay, type ChatLine } from './chat.ts';
+import { MAX_NAME_LENGTH, MODE_NAMES, PLAYER_COLORS, TEAM_NAMES, colorById, teamName } from './constants.ts';
 import { Connection, type ConnectionStatus } from './connection.ts';
 import { $, h } from './dom.ts';
 import { GameScreen } from './game.ts';
 import { loadMapInto } from './mapview.ts';
 import type { GameView, LobbyState, ServerMessage, Variant, VictoryMode } from './protocol.ts';
-
-interface ChatLine {
-  from: string;
-  text: string;
-  at: number;
-}
 
 const state = {
   playerId: '',
@@ -19,12 +14,14 @@ const state = {
   status: 'verbinde' as ConnectionStatus,
   error: '',
   chat: [] as ChatLine[],
+  chatTotal: 0,
   shownMapId: '',
   game: null as GameView | null,
   deadline: 0,
 };
 
 let screen: GameScreen | null = null;
+let chat: ChatOverlay | null = null;
 
 const conn = new Connection(handleMessage, (status) => {
   state.status = status;
@@ -44,7 +41,8 @@ function handleMessage(msg: ServerMessage): void {
       break;
     case 'chat':
       state.chat.push(msg);
-      if (state.chat.length > 100) state.chat.shift();
+      state.chatTotal++;
+      if (state.chat.length > 200) state.chat.shift();
       break;
     case 'error':
       state.error = msg.message;
@@ -76,6 +74,7 @@ function renderStatus(): void {
 
 function render(): void {
   renderStatus();
+  renderChatOverlay();
   const main = $('#app');
   if (state.game) {
     if (!screen) screen = new GameScreen(main, conn, () => state.playerId);
@@ -101,7 +100,6 @@ function render(): void {
   renderSeats(state.lobby);
   renderControls(state.lobby);
   renderVariant(state.lobby);
-  renderChat();
   void renderMap(state.lobby);
 }
 
@@ -145,22 +143,6 @@ function renderLobbyFrame(): HTMLElement {
       h('h2', {}, 'Spielvariante'),
       h('div', { id: 'variant' }),
       h('p', { id: 'error', class: 'error' }),
-      h('h2', {}, 'Feldpost'),
-      h('ul', { id: 'chat', class: 'chat' }),
-      h(
-        'form',
-        {
-          class: 'chat-form',
-          onsubmit: (e: Event) => {
-            e.preventDefault();
-            const input = (e.target as HTMLFormElement).elements.namedItem('text') as HTMLInputElement;
-            if (input.value.trim()) conn.send({ t: 'chat', text: input.value });
-            input.value = '';
-          },
-        },
-        h('input', { name: 'text', type: 'text', maxlength: String(MAX_CHAT_LENGTH), placeholder: 'Nachricht', 'aria-label': 'Nachricht' }),
-        h('button', { type: 'submit' }, 'Senden'),
-      ),
     ),
   );
 }
@@ -282,14 +264,22 @@ function renderControls(lobby: LobbyState): void {
   $('#map-title').textContent = current ? `Karte: ${current.name}` : 'Karte';
 }
 
-function renderChat(): void {
-  const list = $('#chat');
-  list.replaceChildren(
-    ...state.chat.map((line) =>
-      h('li', {}, h('time', {}, new Date(line.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })), h('b', {}, line.from), ' ', line.text),
-    ),
-  );
-  list.scrollTop = list.scrollHeight;
+/** Feldpost-Overlay: Empfänger aus der laufenden Partie, sonst aus der Lobby. */
+function renderChatOverlay(): void {
+  if (!chat) chat = new ChatOverlay((text, to) => conn.send({ t: 'chat', text, ...(to ? { to } : {}) }));
+  chat.setVisible(!!state.name);
+  const players = new Map<string, string>();
+  let team = 0;
+  if (state.game) {
+    for (const p of state.game.players) players.set(p.id, p.name);
+    if (state.game.variant?.teams) team = state.game.players.find((p) => p.id === state.playerId)?.team ?? 0;
+  } else if (state.lobby) {
+    for (const s of state.lobby.seats) if (s) players.set(s.playerId, s.name);
+    if (state.lobby.variant.teams) team = state.lobby.seats.find((s) => s?.playerId === state.playerId)?.team ?? 0;
+  }
+  for (const s of state.lobby?.spectators ?? []) if (s.name) players.set(s.playerId, s.name);
+  players.delete(state.playerId);
+  chat.update({ playerId: state.playerId, players: [...players].map(([id, name]) => ({ id, name })), team }, state.chat, state.chatTotal);
 }
 
 function renderVariant(lobby: LobbyState): void {

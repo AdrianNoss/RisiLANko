@@ -285,6 +285,17 @@ func (l *Lobby) SetAllowed(a Allowed) {
 	}
 }
 
+// Team liefert das Lobby-Team eines Spielers, 0 wenn ohne Teams oder ohne Platz.
+func (l *Lobby) Team(playerID string) int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	p, ok := l.players[playerID]
+	if !ok || p.seat < 0 || !l.variant.Teams {
+		return 0
+	}
+	return p.team
+}
+
 // AllowedVariants liefert die Freigaben.
 func (l *Lobby) AllowedVariants() Allowed {
 	l.mu.Lock()

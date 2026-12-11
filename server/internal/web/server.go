@@ -308,7 +308,7 @@ func (s *Server) handleMessage(c *client, msg clientMessage) {
 			err = s.lobby.SetVariant(c.playerID, *msg.Variant)
 		}
 	case "chat":
-		s.handleChat(c, msg.Text)
+		s.handleChat(c, msg.Text, msg.To)
 		return
 	case "startGame":
 		err = s.startGame(c.playerID)
@@ -332,7 +332,9 @@ func (s *Server) handleMessage(c *client, msg clientMessage) {
 	s.broadcastLobby()
 }
 
-func (s *Server) handleChat(c *client, raw string) {
+// handleChat verteilt eine Nachricht an alle, ans eigene Team oder an einen
+// einzelnen Spieler. Der Absender bekommt seine Nachricht immer zurück.
+func (s *Server) handleChat(c *client, raw, to string) {
 	name := s.lobby.Name(c.playerID)
 	if name == "" {
 		s.sendTo(c, mustJSON(errorMsg{T: "error", Message: "Bitte zuerst einen Namen wählen."}))
@@ -345,7 +347,64 @@ func (s *Server) handleChat(c *client, raw string) {
 	if utf8.RuneCountInString(text) > maxChatLength {
 		text = string([]rune(text)[:maxChatLength])
 	}
-	s.broadcast(mustJSON(chatMsg{T: "chat", From: name, Text: text, At: time.Now().UnixMilli()}))
+	msg := chatMsg{T: "chat", From: name, FromID: c.playerID, Text: text, At: time.Now().UnixMilli(), Scope: "all"}
+	var deliver func(playerID string) bool
+	switch to {
+	case "", "all":
+	case "team":
+		team := s.teamOf(c.playerID)
+		if team == 0 {
+			s.sendTo(c, mustJSON(errorMsg{T: "error", Message: "Du spielst in keinem Team."}))
+			return
+		}
+		msg.Scope = "team"
+		deliver = func(id string) bool { return s.teamOf(id) == team }
+	default:
+		toName := s.lobby.Name(to)
+		if toName == "" {
+			s.sendTo(c, mustJSON(errorMsg{T: "error", Message: "Diesen Spieler gibt es nicht."}))
+			return
+		}
+		msg.Scope, msg.To, msg.ToName = "private", to, toName
+		deliver = func(id string) bool { return id == to || id == c.playerID }
+	}
+	data := mustJSON(msg)
+	if deliver == nil {
+		s.broadcast(data)
+		return
+	}
+	// Empfänger vor dem Senden bestimmen: teamOf sperrt gameMu, das vor mu kommt.
+	s.mu.Lock()
+	ids := map[string]bool{}
+	for cl := range s.clients {
+		ids[cl.playerID] = false
+	}
+	s.mu.Unlock()
+	for id := range ids {
+		ids[id] = deliver(id)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for cl := range s.clients {
+		if ids[cl.playerID] {
+			s.sendLocked(cl, data)
+		}
+	}
+}
+
+// teamOf: Team in der laufenden Partie, sonst das Team aus der Lobby.
+func (s *Server) teamOf(playerID string) int {
+	s.gameMu.Lock()
+	g := s.game
+	if g == nil {
+		s.gameMu.Unlock()
+		return s.lobby.Team(playerID)
+	}
+	defer s.gameMu.Unlock()
+	if p := g.Player(playerID); p != nil && g.Variant.Teams {
+		return p.Team
+	}
+	return 0
 }
 
 func (s *Server) broadcastLobby() {
