@@ -54,6 +54,8 @@ type View struct {
 	// Bündnisse: alle geschlossenen Pakte (laufend und kommend) und alle Brüche.
 	Pacts    []Pact   `json:"pacts"`
 	Breaches []Breach `json:"breaches"`
+	// Rambos der Partie, nur nach Partieende
+	Rambos []Rambo `json:"rambos,omitempty"`
 }
 
 type ClientRules struct {
@@ -86,6 +88,7 @@ func (g *Game) ViewFor(playerID string) View {
 	}
 	if g.Phase == PhaseFinished {
 		v.History = g.History
+		v.Rambos = g.Rambos
 	}
 	v.Pacts = append([]Pact{}, g.Pacts...)
 	v.Breaches = append([]Breach{}, g.Breaches...)

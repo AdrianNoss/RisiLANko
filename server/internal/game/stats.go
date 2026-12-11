@@ -91,6 +91,7 @@ func (g *Game) recordStats() {
 		}
 	}
 	g.History = append(g.History, s)
+	g.trackRambos()
 }
 
 // shareKills verteilt die Verluste des Verteidigers in einem gemeinsamen

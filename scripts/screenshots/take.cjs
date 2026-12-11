@@ -3,8 +3,12 @@
 // Vorher einen frischen Server starten (ohne Sessions), etwa:
 //   cd client && npm run build && cd ..
 //   cd server && go build -o /tmp/risilanko ./cmd/risilanko && cd ..
+//   DATA=$(mktemp -d) && cp scripts/screenshots/rangliste-demo.json $DATA/rangliste.json
 //   RISILANKO_MAPS_DIR=maps RISILANKO_CLIENT_DIR=client/dist RISILANKO_ADMIN_PASSWORD=test \
-//     RISILANKO_DICE_SECONDS=4 RISILANKO_MUSIC_DIR=$(mktemp -d) /tmp/risilanko &
+//     RISILANKO_DICE_SECONDS=4 RISILANKO_MUSIC_DIR=$(mktemp -d) RISILANKO_DATA_DIR=$DATA /tmp/risilanko &
+//
+// rangliste-demo.json ist ein ausgedachter Abend mit vier Partien, damit die
+// Rangliste auf Startseite und im Dialog nicht leer ist.
 //   node scripts/screenshots/take.cjs
 //
 // Braucht Playwright mit Chromium. Nach jeder Änderung an der Oberfläche
@@ -352,6 +356,28 @@ async function autopilot(page) {
   const players = [];
   for (const name of ['Dora', 'Emil', 'Frida']) {
     const p = await newPage();
+    if (name === 'Dora') {
+      // Nur für das Bild: Hat in der kurzen Partie keine Armee allein drei
+      // Gegner besiegt, bekommt Doras Ansicht einen Rambo (der Server weiß
+      // davon nichts).
+      await p.routeWebSocket(/\/ws/, (ws) => {
+        const server = ws.connectToServer();
+        ws.onMessage((m) => server.send(m));
+        server.onMessage((m) => {
+          const msg = JSON.parse(m);
+          const view = msg.t === 'game' ? msg.view : null;
+          if (view?.phase === 'finished' && !view.rambos?.length) {
+            const owned = (id) => Object.entries(view.territories).find(([, t]) => t.owner === id)?.[0] ?? '';
+            const [a, b] = view.players;
+            view.rambos = [
+              { player: a.id, territory: owned(a.id), round: 2, kills: 5, fell: true },
+              { player: b.id, territory: owned(b.id), round: 3, kills: 3, fell: false },
+            ];
+          }
+          ws.send(JSON.stringify(msg));
+        });
+      });
+    }
     await p.goto(`${BASE}/s/${turnier.id}`);
     await p.waitForSelector('text=Dem Feldherrentisch beitreten');
     await p.fill('input', name);
@@ -400,6 +426,15 @@ async function autopilot(page) {
   await dora.mouse.move(hit.x + hit.width * 0.55, hit.y + hit.height / 2);
   await dora.waitForTimeout(300);
   await shot(dora, 'auswertung');
+  await dora.locator('.sum-rambos').scrollIntoViewIfNeeded();
+  await dora.waitForTimeout(200);
+  await dora.locator('.sum-rambos').screenshot({ path: path.join(OUT, 'rambos.jpg'), type: 'jpeg', quality: 82 });
+
+  // Rangliste des Abends aus der Auswertung heraus
+  await dora.click('.summary-dialog button:has-text("Rangliste des Abends")');
+  await dora.waitForSelector('.lb-dialog[open] .lb-table');
+  await dora.waitForTimeout(300);
+  await shot(dora, 'rangliste');
 
   await browser.close();
   console.log('Screenshots in', OUT);

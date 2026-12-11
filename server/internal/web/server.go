@@ -38,6 +38,8 @@ type Config struct {
 	ServerPassword string
 	// Ordner für hochgeladene Musik; leer = keine eigene Musik
 	MusicDir string
+	// Ordner für die Rangliste des Abends; leer = nur im Speicher
+	DataDir string
 }
 
 const (
@@ -67,7 +69,8 @@ type Server struct {
 	serverPW  *passwordHash // nil = offen
 	serverKey string
 
-	music *musicStore
+	music       *musicStore
+	leaderboard *leaderboardStore
 }
 
 func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejected, log *slog.Logger) *Server {
@@ -92,6 +95,11 @@ func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejecte
 		log.Error("Musikordner nicht nutzbar", "dir", cfg.MusicDir, "err", err)
 	}
 	s.music = music
+	lb, err := openLeaderboard(cfg.DataDir)
+	if err != nil {
+		log.Error("Rangliste nicht lesbar, beginne leer", "dir", cfg.DataDir, "err", err)
+	}
+	s.leaderboard = lb
 	if err := s.setServerPassword(cfg.ServerPassword); err != nil {
 		log.Error("Server-Passwort nicht übernommen", "err", err)
 	}
@@ -168,6 +176,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/sessions/{id}/access", s.requireServer(s.handleSessionAccess))
 	mux.HandleFunc("GET /maps/{id}/map.json", s.requireServer(s.handleMapJSON))
 	mux.HandleFunc("GET /maps/{id}/map.svg", s.requireServer(s.handleMapSVG))
+	mux.HandleFunc("GET /api/leaderboard", s.requireServer(s.handleLeaderboard))
+	mux.HandleFunc("DELETE /api/admin/leaderboard", s.requireAdmin(s.handleAdminLeaderboardReset))
 	mux.HandleFunc("GET /api/music", s.requireServer(s.handleMusicList))
 	mux.HandleFunc("GET /music/{id}", s.requireServer(s.handleMusicFile))
 	mux.HandleFunc("POST /api/admin/music", s.requireAdmin(s.handleAdminMusicUpload))
@@ -294,6 +304,7 @@ func (s *Server) handleCreateSession(w http.ResponseWriter, r *http.Request) {
 		name = "Partie " + itoa(s.counter)
 	}
 	room := newRoom(id, name, pw, s.maps, s.mapSummaries, s.defaultMap, s.timing, s.diceRules, s.allowed, s.log)
+	room.onFinish = s.gameFinished
 	s.rooms[id] = room
 	s.mu.Unlock()
 
@@ -364,6 +375,7 @@ func (s *Server) handleAdminOverview(w http.ResponseWriter, _ *http.Request) {
 		"internal":     s.internalMode(),
 		"settings":     settings,
 		"music":        s.adminMusic(),
+		"leaderboard":  s.leaderboard.snapshot(),
 	})
 }
 

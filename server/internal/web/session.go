@@ -54,6 +54,9 @@ type Room struct {
 	// Übergang, der auf Bestätigungen wartet, und sein Signal
 	gate       *Gate
 	gateSignal chan struct{}
+
+	// Wird mit der entschiedenen Partie aufgerufen (Rangliste), gameMu gehalten.
+	onFinish func(*game.Game)
 }
 
 type client struct {

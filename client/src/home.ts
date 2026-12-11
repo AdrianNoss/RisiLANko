@@ -1,6 +1,7 @@
 import { t, tServer } from './i18n.ts';
 import { accessKey } from './connection.ts';
 import { h } from './dom.ts';
+import { fetchLeaderboard, leaderboardContent } from './leaderboard.ts';
 import type { SessionInfo } from './protocol.ts';
 
 /** Adresse einer Session, zum Teilen im LAN. */
@@ -26,6 +27,7 @@ export async function startHome(root: HTMLElement): Promise<void> {
     return;
   }
   const list = h('ul', { class: 'session-list', 'aria-live': 'polite' });
+  const ranking = h('div', {});
   const error = h('p', { class: 'error' });
   const name = h('input', { type: 'text', maxlength: '40', placeholder: t('Name der Session'), 'aria-label': t('Name der Session') });
   const password = h('input', { type: 'password', maxlength: '64', placeholder: t('Passwort (optional)'), 'aria-label': t('Passwort'), autocomplete: 'new-password' });
@@ -78,10 +80,26 @@ export async function startHome(root: HTMLElement): Promise<void> {
           error,
         ),
       ),
+      h('section', { class: 'panel ranking-panel' }, h('h2', {}, t('Rangliste des Abends')), ranking),
     ),
   );
 
+  // Rangliste nur neu zeichnen, wenn eine Partie dazukam oder ein neuer Abend begann.
+  let rankingKey = '';
+  const refreshRanking = async () => {
+    try {
+      const lb = await fetchLeaderboard();
+      const key = `${lb.since ?? ''}/${lb.games}`;
+      if (key !== rankingKey) {
+        rankingKey = key;
+        ranking.replaceChildren(leaderboardContent(lb, { compact: true }));
+      }
+    } catch {
+      /* Fehler zeigt schon die Session-Liste */
+    }
+  };
   const refresh = async () => {
+    void refreshRanking();
     try {
       const sessions = await readJSON<SessionInfo[]>(await fetch('/api/sessions'));
       list.replaceChildren(...(sessions.length ? sessions.map(sessionItem) : [h('li', { class: 'session-empty hint' }, t('Noch keine Session. Leg rechts eine an.'))]));

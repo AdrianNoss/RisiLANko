@@ -243,6 +243,8 @@ export interface GameView {
   pacts?: Pact[];
   /** Alle Paktbrüche der Partie, öffentlich */
   breaches?: Breach[];
+  /** Rambos der Partie, nur nach Partieende */
+  rambos?: Rambo[];
 }
 
 /** Waffenstillstand zwischen a und b von Runde since bis einschließlich until. */
@@ -266,6 +268,38 @@ export interface Breach {
   player: string;
   victim: string;
   target: string;
+}
+
+/** Eine einzelne Armee, die mindestens drei Gegner besiegt hat, bevor sie fiel. */
+export interface Rambo {
+  player: string;
+  territory: string;
+  round: number;
+  kills: number;
+  /** Die Armee ist am Ende doch gefallen. */
+  fell: boolean;
+}
+
+/** Ein Feldherr in der Rangliste des Abends (über alle Partien, am Namen erkannt). */
+export interface LeaderEntry {
+  name: string;
+  games: number;
+  wins: number;
+  conquered: number;
+  kills: number;
+  losses: number;
+  eliminated: number;
+  rambos: number;
+  bestRambo: number;
+  bestRamboWhere?: string;
+  bestRamboWhereEn?: string;
+  bestRamboFell?: boolean;
+}
+
+export interface Leaderboard {
+  since?: string;
+  games: number;
+  players: LeaderEntry[];
 }
 
 /** Stand am Ende einer Runde; Listen nach players geordnet, Runde 0 = nach der Verteilphase. */

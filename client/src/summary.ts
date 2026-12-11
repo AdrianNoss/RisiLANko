@@ -1,7 +1,8 @@
 import { colorById, teamName } from './constants.ts';
 import { h } from './dom.ts';
 import { t } from './i18n.ts';
-import type { GameView, RoundStats } from './protocol.ts';
+import { RAMBO_EXPLAINED, openLeaderboard } from './leaderboard.ts';
+import type { GameView, Rambo, RoundStats } from './protocol.ts';
 
 /**
  * Auswertung nach Partieende: Rangliste als Tabelle, Verlauf von Gebieten,
@@ -148,8 +149,43 @@ function barChart(title: string, series: { name: string; color: string; crest: s
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 
-/** Baut den Inhalt der Auswertung. */
-export function summaryContent(view: GameView): HTMLElement {
+/** Rambos der Partie, der beste zuerst; der beste trägt den Titel „Rambo der Partie“. */
+function ramboSection(rambos: Rambo[], who: (id: string) => { name: string; color: string; crest: string }, place: (id: string) => string): HTMLElement {
+  const list = [...rambos].sort((a, b) => b.kills - a.kills || a.round - b.round);
+  const top = list[0]?.kills ?? 0;
+  return h(
+    'section',
+    { class: 'sum-rambos' },
+    h('h3', {}, t('Rambos dieser Partie')),
+    h('p', { class: 'hint' }, RAMBO_EXPLAINED()),
+    list.length === 0
+      ? h('p', { class: 'hint' }, t('Diesmal hat keine Armee allein drei Gegner besiegt.'))
+      : h(
+          'ol',
+          { class: 'sum-rambo-list' },
+          ...list.slice(0, 8).map((r) => {
+            const p = who(r.player);
+            return h(
+              'li',
+              { class: r.kills === top ? 'top' : '' },
+              h('span', { class: 'sum-crest', style: `background:${p.color}` }, p.crest),
+              h('b', {}, p.name),
+              r.kills === top ? h('small', { class: 'sum-badge' }, t('Rambo der Partie')) : '',
+              h(
+                'span',
+                { class: 'sum-rambo-text' },
+                t('{n} Gegner besiegt in {where}, Runde {r}', { n: r.kills, where: place(r.territory), r: r.round }),
+                ' · ',
+                r.fell ? t('dann gefallen') : t('steht noch'),
+              ),
+            );
+          }),
+        ),
+  );
+}
+
+/** Baut den Inhalt der Auswertung. place liefert den Gebietsnamen zu einer ID. */
+export function summaryContent(view: GameView, place: (id: string) => string = (id) => id): HTMLElement {
   const history: RoundStats[] = view.history ?? [];
   const rounds = history.map((r) => r.round);
   const winners = new Set(view.winners?.length ? view.winners : view.winner ? [view.winner] : []);
@@ -167,6 +203,7 @@ export function summaryContent(view: GameView): HTMLElement {
       kills: sum(col('kills')),
       conquered: sum(col('conquered')),
       lost: sum(col('lost')),
+      rambos: (view.rambos ?? []).filter((r) => r.player === p.id).length,
       // Ausgeschieden in Runde: erste Runde mit 0 Gebieten.
       out: history.find((r) => (r.territories[i] ?? 0) === 0)?.round ?? 0,
     };
@@ -215,6 +252,7 @@ export function summaryContent(view: GameView): HTMLElement {
         h('th', {}, t('Armeen verloren')),
         h('th', {}, t('Gebiete erobert')),
         h('th', {}, t('Gebiete verloren')),
+        h('th', {}, t('Rambos')),
       ),
     ),
     h(
@@ -244,6 +282,7 @@ export function summaryContent(view: GameView): HTMLElement {
           h('td', {}, String(x.losses)),
           h('td', {}, String(x.conquered)),
           h('td', {}, String(x.lost)),
+          h('td', {}, String(x.rambos)),
         ),
       ),
     ),
@@ -254,6 +293,10 @@ export function summaryContent(view: GameView): HTMLElement {
     { class: 'sum-body' },
     h('p', { class: 'hint' }, t('{n} Runden. Fahre über die Linien für die Werte jeder Runde, ein Klick auf einen Namen hebt den Feldherrn hervor.', { n: view.round })),
     table,
+    ramboSection(view.rambos ?? [], (id) => {
+      const x = players.find((y) => y.p.id === id);
+      return { name: x?.p.name ?? '?', color: x?.color ?? '#888', crest: x?.crest ?? '?' };
+    }, place),
     legend,
     h(
       'div',
@@ -286,7 +329,7 @@ export function summaryContent(view: GameView): HTMLElement {
 let dialog: HTMLDialogElement | null = null;
 
 /** Öffnet die Auswertung als großen Dialog über dem Spiel. */
-export function openSummary(view: GameView): void {
+export function openSummary(view: GameView, place?: (id: string) => string): void {
   dialog?.remove();
   const d = h(
     'dialog',
@@ -295,8 +338,13 @@ export function openSummary(view: GameView): void {
       'form',
       { method: 'dialog' },
       h('div', { class: 'sum-head' }, h('h2', { id: 'summary-title', tabindex: '-1', autofocus: true }, t('Auswertung der Partie')), h('button', { type: 'submit', class: 'icon-btn', 'aria-label': t('Schließen') }, '×')),
-      summaryContent(view),
-      h('div', { class: 'dialog-actions' }, h('button', { type: 'submit', class: 'primary' }, t('Schließen'))),
+      summaryContent(view, place),
+      h(
+        'div',
+        { class: 'dialog-actions' },
+        h('button', { type: 'button', onclick: () => void openLeaderboard(view.players.map((p) => p.name)) }, t('Rangliste des Abends')),
+        h('button', { type: 'submit', class: 'primary' }, t('Schließen')),
+      ),
     ),
   );
   d.addEventListener('click', (e) => {
