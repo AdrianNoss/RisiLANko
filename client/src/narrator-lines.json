@@ -44,6 +44,10 @@
     "victory": [
       { "text": "{name} hat die Welt erobert!", "speak": "Die Welt ist erobert!" },
       { "text": "Der Sieg gehört {name}!", "speak": "Der Krieg ist entschieden!" }
+    ],
+    "decided": [
+      { "text": "Die Partie ist entschieden. Der Sieg gehört {name}!", "speak": "Die Partie ist entschieden!" },
+      { "text": "Das Ende ist da. {name} triumphiert!", "speak": "Das Ende ist da!" }
     ]
   },
   "en": {
@@ -91,6 +95,10 @@
     "victory": [
       { "text": "{name} has conquered the world!", "speak": "The world has been conquered!" },
       { "text": "Victory belongs to {name}!", "speak": "The war is decided!" }
+    ],
+    "decided": [
+      { "text": "The game is decided. Victory belongs to {name}!", "speak": "The game is decided!" },
+      { "text": "It is over. {name} triumphs!", "speak": "It is over!" }
     ]
   },
   "continents": {

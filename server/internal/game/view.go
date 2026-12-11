@@ -11,14 +11,20 @@ type PublicPlayer struct {
 	Income      int    `json:"income"`
 	Eliminated  bool   `json:"eliminated"`
 	Submitted   bool   `json:"submitted"`
+	// Punktzahl fürs Rundenlimit
+	Score int `json:"score"`
+	Team  int `json:"team,omitempty"`
+	// Missionen werden erst nach Spielende aufgedeckt.
+	Mission *Mission `json:"mission,omitempty"`
 }
 
 // Private ist nur für den Spieler selbst sichtbar.
 type Private struct {
-	PlayerID string  `json:"playerId"`
-	Cards    []Card  `json:"cards"`
-	Budget   int     `json:"budget"`
-	Orders   *Orders `json:"orders"`
+	PlayerID string   `json:"playerId"`
+	Cards    []Card   `json:"cards"`
+	Budget   int      `json:"budget"`
+	Orders   *Orders  `json:"orders"`
+	Mission  *Mission `json:"mission,omitempty"`
 }
 
 // View ist die Ansicht einer Partie für einen Spieler oder Zuschauer.
@@ -29,6 +35,8 @@ type View struct {
 	Players     []PublicPlayer            `json:"players"`
 	Territories map[string]TerritoryState `json:"territories"`
 	Winner      string                    `json:"winner,omitempty"`
+	Winners     []string                  `json:"winners,omitempty"`
+	Variant     Variant                   `json:"variant"`
 	// Für den Rückblick: Stand vor der Auflösung und ihre Schritte.
 	Before map[string]TerritoryState `json:"before,omitempty"`
 	Events []Event                   `json:"events,omitempty"`
@@ -57,6 +65,8 @@ func (g *Game) ViewFor(playerID string) View {
 		MapID:       g.Map.ID,
 		Territories: g.snapshot(),
 		Winner:      g.Winner,
+		Winners:     g.Winners,
+		Variant:     g.Variant,
 		Rules: ClientRules{
 			SetShields: g.Rules.SetShields, SetSwords: g.Rules.SetSwords, SetCrowns: g.Rules.SetCrowns,
 			SetMixed: g.Rules.SetMixed, TerritoryBonus: g.Rules.TerritoryBonus, MaxSurges: g.Rules.MaxSurges,
@@ -70,6 +80,10 @@ func (g *Game) ViewFor(playerID string) View {
 			ID: p.ID, Name: p.Name, Color: p.Color, Cards: len(p.Cards),
 			Territories: g.territoryCount(p.ID), Armies: g.armyCount(p.ID),
 			Eliminated: p.Eliminated, Submitted: p.Submitted,
+			Score: g.Score(p.ID), Team: p.Team,
+		}
+		if g.Phase == PhaseFinished {
+			pp.Mission = p.Mission
 		}
 		if !p.Eliminated {
 			pp.Income = g.Reinforcement(p.ID)
@@ -80,7 +94,7 @@ func (g *Game) ViewFor(playerID string) View {
 			if cards == nil {
 				cards = []Card{}
 			}
-			v.You = &Private{PlayerID: p.ID, Cards: cards, Budget: p.Budget, Orders: p.Orders}
+			v.You = &Private{PlayerID: p.ID, Cards: cards, Budget: p.Budget, Orders: p.Orders, Mission: p.Mission}
 		}
 	}
 	return v

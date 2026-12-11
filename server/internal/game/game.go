@@ -19,6 +19,9 @@ type Game struct {
 	Players     []*Player
 	Territories map[string]*TerritoryState
 	Winner      string
+	// Alle Sieger (bei Gleichstand oder Teamsieg mehrere).
+	Winners []string
+	Variant Variant
 
 	// Zustand vor der letzten Auflösung und ihre Ereignisse, für den Rückblick.
 	Before map[string]TerritoryState
@@ -36,7 +39,16 @@ type Game struct {
 // New startet eine Partie: Gebiete werden zufällig verteilt, jedes Gebiet
 // bekommt eine Armee, die übrigen Startarmeen setzen die Spieler in der
 // Verteilphase.
-func New(m *gamemap.Map, seats []Seat, rules Rules, rng *rand.Rand) (*Game, error) {
+func New(m *gamemap.Map, seats []Seat, rules Rules, variant Variant, rng *rand.Rand) (*Game, error) {
+	variant = variant.Normalize()
+	if err := variant.Validate(); err != nil {
+		return nil, err
+	}
+	if variant.Teams {
+		if err := checkTeams(seats); err != nil {
+			return nil, err
+		}
+	}
 	if len(seats) < 2 {
 		return nil, errors.New("Für eine Partie braucht es mindestens 2 Spieler.")
 	}
@@ -49,6 +61,7 @@ func New(m *gamemap.Map, seats []Seat, rules Rules, rng *rand.Rand) (*Game, erro
 	g := &Game{
 		Map:         m,
 		Rules:       rules,
+		Variant:     variant,
 		Phase:       PhasePlacement,
 		Territories: map[string]*TerritoryState{},
 		adj:         map[string]map[string]bool{},
@@ -64,7 +77,11 @@ func New(m *gamemap.Map, seats []Seat, rules Rules, rng *rand.Rand) (*Game, erro
 		g.adj[l.B][l.A] = true
 	}
 	for _, s := range seats {
-		g.Players = append(g.Players, &Player{ID: s.ID, Name: s.Name, Color: s.Color})
+		p := &Player{ID: s.ID, Name: s.Name, Color: s.Color}
+		if variant.Teams {
+			p.Team = s.Team
+		}
+		g.Players = append(g.Players, p)
 	}
 
 	order := make([]string, len(m.Territories))
@@ -86,6 +103,9 @@ func New(m *gamemap.Map, seats []Seat, rules Rules, rng *rand.Rand) (*Game, erro
 		g.deck = append(g.deck, Card{ID: i + 1, Territory: t.ID, Symbol: symbols[i%3]})
 	}
 	rng.Shuffle(len(g.deck), func(i, j int) { g.deck[i], g.deck[j] = g.deck[j], g.deck[i] })
+	if variant.Mode == ModeMission {
+		g.assignMissions()
+	}
 	return g, nil
 }
 

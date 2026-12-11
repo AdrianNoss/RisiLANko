@@ -1,4 +1,4 @@
-import { colorById } from './constants.ts';
+import { colorById, teamName } from './constants.ts';
 import type { Connection } from './connection.ts';
 import { $, h } from './dom.ts';
 import { figures } from './figures.ts';
@@ -325,6 +325,16 @@ export class GameScreen {
     return this.view.territories[id]?.owner;
   }
 
+  /** Eigener Spieler oder im selben Team. */
+  private allied(owner: string | undefined): boolean {
+    const me = this.playerId();
+    if (!owner) return false;
+    if (owner === me) return true;
+    if (!this.view.variant?.teams) return false;
+    const mine = this.me()?.team;
+    return !!mine && this.player(owner)?.team === mine;
+  }
+
   private tradeValue(): number {
     const cards = new Map((this.view.you?.cards ?? []).map((c) => [c.id, c]));
     let sum = 0;
@@ -367,14 +377,13 @@ export class GameScreen {
   }
 
   private connectedOwn(from: string, to: string): boolean {
-    const me = this.playerId();
     const seen = new Set([from]);
     const queue = [from];
     while (queue.length > 0) {
       const cur = queue.shift()!;
       if (cur === to) return true;
       for (const next of this.adjacency.get(cur) ?? []) {
-        if (!seen.has(next) && this.owner(next) === me) {
+        if (!seen.has(next) && this.allied(this.owner(next))) {
           seen.add(next);
           queue.push(next);
         }
@@ -393,11 +402,11 @@ export class GameScreen {
     if (!from) return set;
     const me = this.playerId();
     if (this.mode === 'attack') {
-      for (const n of this.adjacency.get(from) ?? []) if (this.owner(n) !== me) set.add(n);
+      for (const n of this.adjacency.get(from) ?? []) if (!this.allied(this.owner(n))) set.add(n);
     } else if (this.mode === 'surge') {
-      for (const n of this.adjacency.get(from) ?? []) if (n !== from) set.add(n);
+      for (const n of this.adjacency.get(from) ?? []) if (n !== from && (this.owner(n) === me || !this.allied(this.owner(n)))) set.add(n);
     } else if (this.mode === 'move') {
-      for (const t of Object.keys(this.view.territories)) if (t !== from && this.owner(t) === me && this.connectedOwn(from, t)) set.add(t);
+      for (const t of Object.keys(this.view.territories)) if (t !== from && this.allied(this.owner(t)) && this.connectedOwn(from, t)) set.add(t);
     }
     return set;
   }
@@ -548,7 +557,7 @@ export class GameScreen {
     pb.done = true;
     pb.idle = false;
     if (!this.view.live) $('#g-battle').hidden = true;
-    if (this.view.phase === 'finished' && this.view.winner) this.narrate('victory', { name: this.playerName(this.view.winner) });
+    if (this.view.phase === 'finished' && this.view.winner) this.narrate(this.conquered() ? 'victory' : 'decided', { name: this.winnerNames() });
     this.render();
   }
 
@@ -800,6 +809,37 @@ export class GameScreen {
     return this.player(id)?.name ?? '';
   }
 
+  /** Sieger für Ansage und Anzeige: Teamname oder Namen. */
+  private winnerNames(): string {
+    const ids = this.view.winners?.length ? this.view.winners : this.view.winner ? [this.view.winner] : [];
+    if (this.view.variant?.teams && ids.length > 0) {
+      const team = this.player(ids[0])?.team;
+      if (team && ids.every((id) => this.player(id)?.team === team)) return teamName(team);
+    }
+    const names = ids.map((id) => this.playerName(id));
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names.at(-1)}` : (names[0] ?? '');
+  }
+
+  /** Alle Übrigen gehören zu den Siegern: die Welt ist erobert. */
+  private conquered(): boolean {
+    const ids = this.view.winners?.length ? this.view.winners : [this.view.winner ?? ''];
+    return this.view.players.filter((p) => !p.eliminated).every((p) => ids.includes(p.id));
+  }
+
+  private victoryText(): string {
+    const v = this.view.variant;
+    const ids = this.view.winners?.length ? this.view.winners : [this.view.winner ?? ''];
+    const who = this.winnerNames();
+    const plural = ids.length > 1 && !(v?.teams && this.player(ids[0])?.team);
+    if (this.conquered()) return v?.teams ? `${who} hat die Welt erobert (${ids.map((id) => this.playerName(id)).join(', ')}).` : `${who} hat die Welt erobert.`;
+    if (v?.mode === 'rounds') {
+      const score = v.teams ? this.view.players.filter((p) => ids.includes(p.id)).reduce((a, p) => a + p.score, 0) : (this.player(ids[0])?.score ?? 0);
+      return `Nach ${v.roundLimit} Runden ${plural ? 'siegen' : 'siegt'} ${who} mit ${score} Punkten.`;
+    }
+    if (v?.mode === 'mission') return `${who} ${plural ? 'haben ihre' : 'hat die'} geheime Mission erfüllt.`;
+    return `${who} ${plural ? 'siegen' : 'siegt'}.`;
+  }
+
   private tName(id?: string): string {
     return (id && this.names.get(id)) || id || '';
   }
@@ -816,7 +856,8 @@ export class GameScreen {
   private render(): void {
     if (!this.view || !this.map) return;
     const phaseNames = { placement: 'Startarmeen verteilen', planning: 'Planung', resolving: 'Kämpfe', review: 'Rückblick', finished: 'Partie entschieden' };
-    $('#g-round').textContent = this.view.round > 0 ? `Runde ${this.view.round}` : 'Aufstellung';
+    const limit = this.view.variant?.mode === 'rounds' ? this.view.variant.roundLimit : 0;
+    $('#g-round').textContent = this.view.round > 0 ? (limit ? `Runde ${this.view.round} von ${limit}` : `Runde ${this.view.round}`) : 'Aufstellung';
     $('#g-phase').textContent = phaseNames[this.view.phase];
     this.renderClock();
     this.renderPlayers();
@@ -848,6 +889,7 @@ export class GameScreen {
     const connected = new Map<string, boolean>();
     for (const s of this.lobby?.seats ?? []) if (s) connected.set(s.playerId, s.connected);
     const planning = this.view.phase === 'planning' || this.view.phase === 'placement';
+    const rounds = this.view.variant?.mode === 'rounds';
     // Während des Rückblicks zeigen die Zahlen den abgespielten Stand, damit nichts vorweggenommen wird.
     const pb = this.playback && !this.playback.done ? this.playback : null;
     const stats = (p: PublicPlayer) => {
@@ -872,8 +914,12 @@ export class GameScreen {
           'li',
           { class: `g-player${p.eliminated ? ' out' : ''}${p.id === this.playerId() ? ' mine' : ''}`, style: `--player: ${color?.hex ?? '#888'}` },
           h('span', { class: 'crest', title: `${color?.name} (${color?.crest})` }, color?.crest.slice(0, 1) ?? '?'),
-          h('span', { class: 'g-player-name' }, p.name),
-          h('span', { class: 'g-player-stats', title: 'Gebiete / Armeen / Nachschub / Karten' }, p.eliminated ? 'ausgeschieden' : `${p.territories} G · ${p.armies} A · +${p.income} · ${p.cards} K`),
+          h('span', { class: 'g-player-name' }, p.name, p.team && this.view.variant?.teams ? h('span', { class: 'g-player-team' }, teamName(p.team)) : ''),
+          h(
+            'span',
+            { class: 'g-player-stats', title: rounds ? 'Gebiete / Armeen / Nachschub / Karten / Punkte' : 'Gebiete / Armeen / Nachschub / Karten' },
+            p.eliminated ? 'ausgeschieden' : `${p.territories} G · ${p.armies} A · +${p.income} · ${p.cards} K${rounds ? ` · ${raw.score} P` : ''}`,
+          ),
           h('span', { class: 'g-player-state' }, connected.get(p.id) === false ? 'getrennt' : planning && !p.eliminated ? (p.submitted ? '✓' : '…') : ''),
         );
       }),
@@ -889,9 +935,20 @@ export class GameScreen {
       if (!this.playback.done && !this.playback.live) parts.push(h('button', { onclick: () => this.skipPlayback() }, 'Überspringen'));
     }
     if (this.view.phase === 'finished') {
-      parts.unshift(h('div', { class: 'victory' }, h('h2', {}, 'Sieg'), h('p', {}, `${this.playerName(this.view.winner)} hat die Welt erobert.`)));
+      const missions = this.view.variant?.mode === 'mission' ? this.view.players.filter((p) => p.mission) : [];
+      parts.unshift(
+        h(
+          'div',
+          { class: 'victory' },
+          h('h2', {}, 'Sieg'),
+          h('p', {}, this.victoryText()),
+          missions.length > 0 ? h('ul', { class: 'missions' }, ...missions.map((p) => h('li', {}, h('b', {}, p.name), ': ', p.mission!.text))) : '',
+        ),
+      );
       if (this.lobby?.hostId === this.playerId()) parts.push(h('button', { class: 'primary', onclick: () => this.conn.send({ t: 'backToLobby' }) }, 'Zurück in die Lobby'));
     }
+    const mission = this.view.you?.mission;
+    if (mission && this.view.phase !== 'finished') parts.unshift(h('div', { class: 'mission' }, h('h2', {}, 'Geheime Mission'), h('p', {}, mission.text)));
     if (this.isPlanning()) parts.push(...this.planningPanel());
     else if (!this.view.you && this.view.phase !== 'finished') parts.push(h('p', { class: 'hint' }, 'Du schaust zu.'));
     else if (this.me()?.eliminated && this.view.phase !== 'finished') parts.push(h('p', { class: 'hint' }, 'Du bist ausgeschieden und schaust zu.'));

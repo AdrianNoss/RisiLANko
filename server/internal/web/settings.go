@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/http"
 	"time"
+
+	"github.com/AdrianNoss/RisiLANko/server/internal/lobby"
 )
 
 // Settings sind die Regelwerte, die das Admin-Panel ändern kann. Sie gelten
@@ -14,14 +16,22 @@ type Settings struct {
 	PlaceSeconds    int `json:"placeSeconds"`
 	AutoDiceSeconds int `json:"autoDiceSeconds"`
 	SmallBattle     int `json:"smallBattle"`
+	// Freigegebene Spielvarianten
+	AllowRounds  bool `json:"allowRounds"`
+	AllowMission bool `json:"allowMission"`
+	AllowTeams   bool `json:"allowTeams"`
 }
 
 func (s *Server) settingsLocked() Settings {
+	allowed := s.lobby.AllowedVariants()
 	return Settings{
 		PlanSeconds:     int(s.timing.Planning / time.Second),
 		PlaceSeconds:    int(s.timing.Placement / time.Second),
 		AutoDiceSeconds: int(s.timing.AutoDice / time.Second),
 		SmallBattle:     s.timing.SmallBattle,
+		AllowRounds:     allowed.Rounds,
+		AllowMission:    allowed.Mission,
+		AllowTeams:      allowed.Teams,
 	}
 }
 
@@ -64,8 +74,10 @@ func (s *Server) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 	s.timing.Placement = time.Duration(v.PlaceSeconds) * time.Second
 	s.timing.AutoDice = time.Duration(v.AutoDiceSeconds) * time.Second
 	s.timing.SmallBattle = v.SmallBattle
+	s.lobby.SetAllowed(lobby.Allowed{Rounds: v.AllowRounds, Mission: v.AllowMission, Teams: v.AllowTeams})
 	saved := s.settingsLocked()
 	s.gameMu.Unlock()
 	s.log.Info("Regelwerte geändert", "planung", v.PlanSeconds, "aufstellung", v.PlaceSeconds, "autoWuerfeln", v.AutoDiceSeconds, "kleineKaempfe", v.SmallBattle)
+	s.broadcastLobby()
 	writeJSON(w, saved)
 }

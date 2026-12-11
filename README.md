@@ -23,6 +23,17 @@ Die Regeln stehen in `server/internal/game`. Kurzfassung der Auflösung:
 
 Die Karte lässt sich mit dem Mausrad oder den Knöpfen oben rechts zoomen und mit gedrückter Maustaste verschieben.
 
+### Spielvarianten
+
+Der Gastgeber wählt in der Lobby die Siegbedingung und ob in Teams gespielt wird. Welche Varianten zur Wahl stehen, legt das Admin-Panel fest.
+
+| Variante | Sieg |
+| --- | --- |
+| Weltherrschaft | wer alle Gebiete hält (gilt auch in den anderen Varianten) |
+| Rundenlimit (3 bis 50 Runden) | nach der letzten Runde die höchste Punktzahl: 1 Punkt je Gebiet, gehaltene Kontinente zählen ihren Bonus doppelt; bei Gleichstand entscheiden die Armeen |
+| Geheime Mission | wer sein geheimes Ziel zuerst erfüllt (Gebiete halten, starke Gebiete halten, zwei Kontinente beherrschen oder einen Gegner besiegen); erfüllen es mehrere in derselben Runde, gewinnt, wer mehr Gebiete hat. Fällt der Gegner durch andere, gibt es ein Ersatzziel. Die Zielgrößen richten sich nach der Spielerzahl. |
+| Teams (zusätzlich, bis zu 5 Teams) | Teams gewinnen gemeinsam, greifen sich nicht an und dürfen Armeen ins Teamgebiet verschieben; beim Rundenlimit zählt die Summe der Teampunkte. Nicht mit geheimen Missionen kombinierbar. |
+
 Ein Sprecher sagt Phasen, Kampfstufen, eroberte Kontinente, ausgeschiedene Spieler und den Sieg an. In der Spielleiste lässt er sich pro Browser ein- und ausschalten, auf Deutsch oder Englisch stellen und leiser drehen.
 
 Armeen in einem Angriffsbefehl verteidigen ihr Startgebiet nicht mehr. Angriffe eines Spielers aus mehreren Gebieten auf dasselbe Ziel kämpfen gemeinsam.

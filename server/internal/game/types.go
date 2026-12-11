@@ -76,6 +76,8 @@ type Seat struct {
 	ID    string
 	Name  string
 	Color string
+	// Team 1 bis 5 in Teampartien, sonst 0.
+	Team int
 }
 
 // Player ist ein Spieler in der laufenden Partie.
@@ -85,6 +87,10 @@ type Player struct {
 	Color      string
 	Cards      []Card
 	Eliminated bool
+	// Wer das letzte Gebiet genommen hat.
+	EliminatedBy string
+	Team         int
+	Mission      *Mission
 	// Armeen, die der Spieler in dieser Phase noch setzen darf (ohne Kartentausch).
 	Budget    int
 	Orders    *Orders

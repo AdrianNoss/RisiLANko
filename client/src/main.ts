@@ -1,10 +1,10 @@
 import './style.css';
-import { MAX_CHAT_LENGTH, MAX_NAME_LENGTH, PLAYER_COLORS, colorById } from './constants.ts';
+import { MAX_CHAT_LENGTH, MAX_NAME_LENGTH, MODE_NAMES, PLAYER_COLORS, TEAM_NAMES, colorById, teamName } from './constants.ts';
 import { Connection, type ConnectionStatus } from './connection.ts';
 import { $, h } from './dom.ts';
 import { GameScreen } from './game.ts';
 import { loadMapInto } from './mapview.ts';
-import type { GameView, LobbyState, ServerMessage } from './protocol.ts';
+import type { GameView, LobbyState, ServerMessage, Variant, VictoryMode } from './protocol.ts';
 
 interface ChatLine {
   from: string;
@@ -100,6 +100,7 @@ function render(): void {
   if (!main.querySelector('.lobby')) main.replaceChildren(renderLobbyFrame());
   renderSeats(state.lobby);
   renderControls(state.lobby);
+  renderVariant(state.lobby);
   renderChat();
   void renderMap(state.lobby);
 }
@@ -141,6 +142,8 @@ function renderLobbyFrame(): HTMLElement {
       { class: 'panel side-panel' },
       h('h2', {}, 'Deine Armee'),
       h('div', { id: 'controls' }),
+      h('h2', {}, 'Spielvariante'),
+      h('div', { id: 'variant' }),
       h('p', { id: 'error', class: 'error' }),
       h('h2', {}, 'Feldpost'),
       h('ul', { id: 'chat', class: 'chat' }),
@@ -181,7 +184,7 @@ function renderSeats(lobby: LobbyState): void {
         { class: `seat${seat.playerId === state.playerId ? ' mine' : ''}`, style: `--player: ${color?.hex ?? '#888'}` },
         h('span', { class: 'seat-no' }, String(i + 1)),
         h('span', { class: 'crest', title: `${color?.name} (${color?.crest})` }, color?.crest.slice(0, 1) ?? '?'),
-        h('span', { class: 'seat-name' }, seat.name, seat.playerId === lobby.hostId ? ' (Gastgeber)' : ''),
+        h('span', { class: 'seat-name' }, seat.name, seat.playerId === lobby.hostId ? ' (Gastgeber)' : '', lobby.variant.teams ? h('span', { class: 'seat-team' }, teamName(seat.team)) : null),
         h('span', { class: 'seat-state' }, !seat.connected ? 'getrennt' : seat.ready ? 'bereit' : 'wählt …'),
       );
     }),
@@ -218,6 +221,22 @@ function renderControls(lobby: LobbyState): void {
           ),
         ),
       ),
+      lobby.variant.teams
+        ? h(
+            'label',
+            { class: 'team-select' },
+            'Team ',
+            (() => {
+              const select = h(
+                'select',
+                { onchange: (e: Event) => conn.send({ t: 'setTeam', team: Number((e.target as HTMLSelectElement).value) }) },
+                ...TEAM_NAMES.slice(1).map((name, i) => h('option', { value: String(i + 1) }, name)),
+              );
+              select.value = String(seat.team);
+              return select;
+            })(),
+          )
+        : '',
       h(
         'div',
         { class: 'row' },
@@ -271,6 +290,53 @@ function renderChat(): void {
     ),
   );
   list.scrollTop = list.scrollHeight;
+}
+
+function renderVariant(lobby: LobbyState): void {
+  const v = lobby.variant;
+  const box = $('#variant');
+  const describe = () => {
+    const parts: string[] = [MODE_NAMES[v.mode] ?? v.mode];
+    if (v.mode === 'rounds') parts[0] += ` (${v.roundLimit} Runden)`;
+    if (v.teams) parts.push('in Teams');
+    return parts.join(', ');
+  };
+  const explain: Record<VictoryMode, string> = {
+    world: 'Sieg, wer alle Gebiete hält.',
+    rounds: 'Nach dem Rundenlimit gewinnt die höchste Punktzahl: ein Punkt je Gebiet, gehaltene Kontinente zählen ihren Bonus doppelt.',
+    mission: 'Jeder bekommt ein geheimes Ziel. Wer es zuerst erfüllt, gewinnt.',
+  };
+  const hints = [explain[v.mode]];
+  if (v.teams) hints.push('Teams gewinnen gemeinsam, greifen sich nicht an und dürfen Armeen ins Teamgebiet verschieben.');
+  if (lobby.hostId !== state.playerId) {
+    box.replaceChildren(h('p', {}, describe()), h('p', { class: 'hint' }, hints.join(' ')));
+    return;
+  }
+  const send = (change: Partial<Variant>) => conn.send({ t: 'setVariant', variant: { ...v, ...change } });
+  const mode = h(
+    'select',
+    { 'aria-label': 'Siegbedingung', onchange: (e: Event) => send({ mode: (e.target as HTMLSelectElement).value as VictoryMode, ...((e.target as HTMLSelectElement).value === 'mission' ? { teams: false } : {}) }) },
+    h('option', { value: 'world' }, MODE_NAMES.world),
+    lobby.allowed.rounds ? h('option', { value: 'rounds' }, MODE_NAMES.rounds) : null,
+    lobby.allowed.mission ? h('option', { value: 'mission' }, MODE_NAMES.mission) : null,
+  );
+  mode.value = v.mode;
+  const rounds = h('input', {
+    type: 'number',
+    min: '3',
+    max: '50',
+    value: String(v.roundLimit),
+    'aria-label': 'Rundenlimit',
+    class: 'round-limit',
+    onchange: (e: Event) => send({ roundLimit: Number((e.target as HTMLInputElement).value) }),
+  });
+  const teams = h('input', { type: 'checkbox', disabled: v.mode === 'mission', onchange: (e: Event) => send({ teams: (e.target as HTMLInputElement).checked }) });
+  teams.checked = v.teams;
+  box.replaceChildren(
+    h('div', { class: 'variant-row' }, mode, v.mode === 'rounds' ? h('label', {}, rounds, ' Runden') : null),
+    lobby.allowed.teams ? h('label', { class: 'variant-row', title: v.mode === 'mission' ? 'Missionen gibt es nur ohne Teams' : '' }, teams, ' In Teams spielen') : '',
+    h('p', { class: 'hint' }, hints.join(' ')),
+  );
 }
 
 async function renderMap(lobby: LobbyState): Promise<void> {

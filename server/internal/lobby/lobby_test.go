@@ -140,19 +140,19 @@ func TestStartCheckAndLock(t *testing.T) {
 	a := joined(t, l, "Anna")
 	b := joined(t, l, "Ben")
 	_ = l.TakeSeat(a.PlayerID, 4)
-	if _, _, err := l.StartCheck(a.PlayerID); err == nil {
+	if _, _, _, err := l.StartCheck(a.PlayerID); err == nil {
 		t.Fatal("Anna ist nicht bereit")
 	}
 	_ = l.SetReady(a.PlayerID, true)
-	if _, _, err := l.StartCheck(a.PlayerID); err == nil {
+	if _, _, _, err := l.StartCheck(a.PlayerID); err == nil {
 		t.Fatal("allein geht es nicht")
 	}
 	_ = l.TakeSeat(b.PlayerID, 1)
 	_ = l.SetReady(b.PlayerID, true)
-	if _, _, err := l.StartCheck(b.PlayerID); err == nil {
+	if _, _, _, err := l.StartCheck(b.PlayerID); err == nil {
 		t.Fatal("nur der Gastgeber startet")
 	}
-	seats, mapID, err := l.StartCheck(a.PlayerID)
+	seats, mapID, _, err := l.StartCheck(a.PlayerID)
 	if err != nil || len(seats) != 2 || seats[0].Name != "Ben" || mapID != "erde" {
 		t.Fatalf("Start mit Ben (Platz 2) vor Anna (Platz 5) erwartet: %v %v %v", seats, mapID, err)
 	}
@@ -163,5 +163,49 @@ func TestStartCheckAndLock(t *testing.T) {
 	l.SetInGame(false)
 	if l.State().Seats[1].Ready {
 		t.Fatal("nach der Partie ist niemand mehr bereit")
+	}
+}
+
+func TestVariantAndTeams(t *testing.T) {
+	l := newLobby()
+	a := joined(t, l, "Anna")
+	b := joined(t, l, "Ben")
+	if err := l.SetVariant(b.PlayerID, Variant{Mode: "rounds", RoundLimit: 10}); err == nil {
+		t.Fatal("nur der Gastgeber wählt die Variante")
+	}
+	if err := l.SetVariant(a.PlayerID, Variant{Mode: "mission", Teams: true}); err == nil {
+		t.Fatal("Mission mit Teams müsste abgelehnt werden")
+	}
+	if err := l.SetVariant(a.PlayerID, Variant{Mode: "rounds", RoundLimit: 2}); err == nil {
+		t.Fatal("zu kurzes Rundenlimit müsste abgelehnt werden")
+	}
+	must(t, l.SetVariant(a.PlayerID, Variant{Mode: "rounds", RoundLimit: 10, Teams: true}))
+	must(t, l.TakeSeat(a.PlayerID, 0))
+	must(t, l.TakeSeat(b.PlayerID, 1))
+	must(t, l.SetTeam(b.PlayerID, 1))
+	must(t, l.SetReady(a.PlayerID, true))
+	must(t, l.SetReady(b.PlayerID, true))
+	if _, _, _, err := l.StartCheck(a.PlayerID); err == nil {
+		t.Fatal("beide im selben Team: Start müsste abgelehnt werden")
+	}
+	must(t, l.SetTeam(b.PlayerID, 3))
+	must(t, l.SetReady(b.PlayerID, true))
+	seats, _, v, err := l.StartCheck(a.PlayerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Mode != "rounds" || v.RoundLimit != 10 || !v.Teams || seats[0].Team != 1 || seats[1].Team != 3 {
+		t.Fatalf("Variante %+v, Plätze %+v %+v", v, seats[0], seats[1])
+	}
+	l.SetAllowed(Allowed{Rounds: true})
+	if st := l.State(); st.Variant.Teams || st.Variant.Mode != "world" {
+		t.Fatalf("abgeschaltete Teams fallen zurück auf Weltherrschaft, %+v", st.Variant)
+	}
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
 	}
 }

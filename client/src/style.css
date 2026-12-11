@@ -358,3 +358,13 @@ input, select { background: #fbf5e6; border: 1px solid var(--ink-soft); padding:
   border: 1px solid var(--ink-soft);
   box-shadow: 0 1px 3px rgba(40, 25, 5, 0.3);
 }
+
+.variant-row { display: flex; gap: 0.6rem; align-items: center; margin: 0.3rem 0; }
+.round-limit { width: 4rem; }
+.seat-team { display: block; font-size: 0.85em; font-style: italic; color: var(--ink-soft); }
+.team-select { display: block; margin: 0.5rem 0; }
+.flag { display: block; margin: 0.2rem 0; }
+.g-player-team { margin-left: 0.4rem; font-size: 0.8em; font-style: italic; color: var(--ink-soft); }
+.mission { border: 1px dashed var(--ink-soft); padding: 0.4rem 0.7rem; margin-bottom: 0.8rem; background: rgba(255, 250, 235, 0.5); }
+.mission h2 { margin-top: 0; }
+.missions { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.9em; }

@@ -117,6 +117,9 @@ func (g *Game) check(p *Player, o *Orders) (*plan, error) {
 		if _, ok := g.Territories[a.To]; !ok || g.owns(p.ID, a.To) {
 			return nil, fmt.Errorf("Angriff auf %s ist nicht möglich.", g.name(a.To))
 		}
+		if g.allied(p.ID, g.Territories[a.To].Owner) {
+			return nil, fmt.Errorf("%s gehört deinem Team.", g.name(a.To))
+		}
 		if !g.adj[a.From][a.To] {
 			return nil, fmt.Errorf("%s grenzt nicht an %s.", g.name(a.From), g.name(a.To))
 		}
@@ -146,14 +149,21 @@ func (g *Game) check(p *Player, o *Orders) (*plan, error) {
 		if s.Armies < 1 {
 			return nil, errors.New("Ein Vorstoß braucht mindestens eine Armee.")
 		}
+		if owner := g.Territories[s.To].Owner; owner != p.ID && g.allied(p.ID, owner) {
+			return nil, fmt.Errorf("%s gehört deinem Team.", g.name(s.To))
+		}
 	}
 
 	// Verschieben
 	if m := o.Move; m != nil {
-		if !g.owns(p.ID, m.From) || !g.owns(p.ID, m.To) || m.From == m.To {
+		to, ok := g.Territories[m.To]
+		if !g.owns(p.ID, m.From) || !ok || !g.allied(p.ID, to.Owner) || m.From == m.To {
+			if g.Variant.Teams {
+				return nil, errors.New("Verschieben geht nur von einem eigenen Gebiet in ein Gebiet deines Teams.")
+			}
 			return nil, errors.New("Verschieben geht nur zwischen zwei eigenen Gebieten.")
 		}
-		if !g.connectedOwn(p.ID, m.From, m.To) {
+		if !g.connectedTeam(p.ID, m.From, m.To) {
 			return nil, fmt.Errorf("%s und %s sind nicht über eigene Gebiete verbunden.", g.name(m.From), g.name(m.To))
 		}
 		if m.Armies < 1 {

@@ -40,7 +40,7 @@ func seats(n int) []Seat {
 // planningGame liefert eine Partie in der Planung mit festgelegtem Besitz.
 func planningGame(t *testing.T, players int, board map[string]TerritoryState) *Game {
 	t.Helper()
-	g, err := New(testMap(), seats(players), DefaultRules(), rand.New(rand.NewPCG(1, 2)))
+	g, err := New(testMap(), seats(players), DefaultRules(), Variant{}, rand.New(rand.NewPCG(1, 2)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,7 @@ func TestNewDealsAllTerritories(t *testing.T) {
 	for i := range seats10 {
 		seats10[i] = Seat{ID: string(rune('a' + i))}
 	}
-	g, err := New(l.Map, seats10, DefaultRules(), rand.New(rand.NewPCG(7, 7)))
+	g, err := New(l.Map, seats10, DefaultRules(), Variant{}, rand.New(rand.NewPCG(7, 7)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestNewDealsAllTerritories(t *testing.T) {
 }
 
 func TestPlacementPhase(t *testing.T) {
-	g, _ := New(testMap(), seats(2), DefaultRules(), rand.New(rand.NewPCG(3, 4)))
+	g, _ := New(testMap(), seats(2), DefaultRules(), Variant{}, rand.New(rand.NewPCG(3, 4)))
 	anna := g.Player("anna")
 	own := ""
 	for id, st := range g.Territories {
