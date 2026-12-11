@@ -305,7 +305,9 @@ func TestTradeAndTerritoryBonus(t *testing.T) {
 	expectReject(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 4}}}, "drei gleiche Einheiten")
 	expectReject(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 9}}}, "nicht eintauschen")
 	expectReject(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 3}}, Reinforce: map[string]int{"b": 14}}, "nur 13")
-	mustSubmit(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 3}}, Reinforce: map[string]int{"b": 13}})
+	// Zwei Gebiete für 13 Armeen: höchstens 7 pro Gebiet statt 5.
+	expectReject(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 3}}, Reinforce: map[string]int{"b": 13}}, "höchstens 7")
+	mustSubmit(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 3}}, Reinforce: map[string]int{"a": 6, "b": 7}})
 	g.EndPhase()
 	if g.Phase != PhasePlanning || anna.Submitted || g.Round != 1 {
 		t.Fatalf("nach der Verstärkung beginnt die Planung derselben Runde: %s/%d", g.Phase, g.Round)
@@ -313,11 +315,11 @@ func TestTradeAndTerritoryBonus(t *testing.T) {
 	if ch := g.ChangedTerritories(); len(ch) != 2 {
 		t.Fatalf("a und b haben sich verändert: %v", ch)
 	}
-	if g.Territories["a"].Armies != 1+2 {
-		t.Fatalf("Gebietsbonus +2 auf a erwartet, a hat %d", g.Territories["a"].Armies)
+	if g.Territories["a"].Armies != 1+2+6 {
+		t.Fatalf("Gebietsbonus +2 und 6 Armeen auf a erwartet, a hat %d", g.Territories["a"].Armies)
 	}
-	if g.Territories["b"].Armies != 14 {
-		t.Fatalf("b soll 14 haben, hat %d", g.Territories["b"].Armies)
+	if g.Territories["b"].Armies != 8 {
+		t.Fatalf("b soll 8 haben, hat %d", g.Territories["b"].Armies)
 	}
 	if len(anna.Cards) != 1 {
 		t.Fatal("eingetauschte Karten verlassen die Hand")
@@ -470,9 +472,37 @@ func TestJokerTradeGivesNoTerritoryBonus(t *testing.T) {
 	anna.Cards = []Card{{1, "c", Cannon}, {2, "d", Cannon}, {3, "", Joker}}
 	anna.Budget = 3
 	g.Phase = PhaseReinforce
-	mustSubmit(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 3}}, Reinforce: map[string]int{"b": 11}})
+	mustSubmit(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 3}}, Reinforce: map[string]int{"a": 5, "b": 6}})
 	g.EndPhase()
-	if g.Territories["b"].Armies != 12 || g.Territories["a"].Armies != 1 {
+	if g.Territories["b"].Armies != 7 || g.Territories["a"].Armies != 6 {
 		t.Fatalf("drei Kanonen mit Joker = 8, kein Gebietsbonus: a %d, b %d", g.Territories["a"].Armies, g.Territories["b"].Armies)
 	}
+}
+
+func TestReinforceCapPerTerritory(t *testing.T) {
+	board := map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 1}, "c": {"anna", 1}, "d": {"ben", 1}, "e": {"ben", 1}}
+	g := planningGame(t, 2, board)
+	g.Phase = PhaseReinforce
+	anna := g.Player("anna")
+	anna.Budget = 12
+	// Drei Gebiete reichen für 12 Armeen: höchstens 5 pro Gebiet.
+	expectReject(t, g, "anna", Orders{Reinforce: map[string]int{"a": 6, "b": 6}}, "höchstens 5")
+	mustSubmit(t, g, "anna", Orders{Reinforce: map[string]int{"a": 5}})
+	// Nicht gesetzte Armeen landen zufällig, aber auch höchstens 5 pro Gebiet.
+	g.EndPhase()
+	for _, id := range []string{"a", "b", "c"} {
+		if n := g.Territories[id].Armies; n > 1+5 {
+			t.Fatalf("%s hat %d Armeen, mehr als 5 neue", id, n)
+		}
+	}
+	if sum := g.Territories["a"].Armies + g.Territories["b"].Armies + g.Territories["c"].Armies; sum != 3+12 {
+		t.Fatalf("alle 12 Armeen müssen stehen, Summe %d", sum)
+	}
+
+	// Ben hat zwei Gebiete und 14 Armeen: dann sind 7 pro Gebiet erlaubt.
+	g.Phase = PhaseReinforce
+	ben := g.Player("ben")
+	ben.Budget = 14
+	expectReject(t, g, "ben", Orders{Reinforce: map[string]int{"d": 8}}, "höchstens 7")
+	mustSubmit(t, g, "ben", Orders{Reinforce: map[string]int{"d": 7, "e": 7}})
 }
