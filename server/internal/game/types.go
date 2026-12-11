@@ -22,15 +22,21 @@ const (
 	PhaseFinished Phase = "finished"
 )
 
-// Symbol einer Nachschubkarte.
+// Symbol einer Nachschubkarte, wie bei Risiko: Soldat, Reiter, Kanone und Joker.
 type Symbol string
 
 const (
-	Shield Symbol = "schild"
-	Sword  Symbol = "schwert"
-	Crown  Symbol = "krone"
+	Soldier Symbol = "soldat"
+	Rider   Symbol = "reiter"
+	Cannon  Symbol = "kanone"
+	// Joker zeigt alle drei Einheiten, steht für jede und hat kein Gebiet.
+	Joker Symbol = "joker"
 )
 
+// JokersPerDeck ist die Zahl der Joker im Stapel, wie bei Risiko.
+const JokersPerDeck = 2
+
+// Card ist eine Nachschubkarte. Territory ist beim Joker leer.
 type Card struct {
 	ID        int    `json:"id"`
 	Territory string `json:"territory"`
@@ -47,8 +53,9 @@ type TerritoryState struct {
 type Rules struct {
 	// Startarmeen je Spielerzahl (Index = Spielerzahl).
 	StartArmies [11]int
-	// Armeen für einen Satz aus drei Karten.
-	SetShields, SetSwords, SetCrowns, SetMixed int
+	// Armeen für einen Satz aus drei Karten: drei Soldaten, drei Reiter,
+	// drei Kanonen oder je eine von jeder Sorte. Ein Joker ersetzt jede Karte.
+	SetSoldiers, SetRiders, SetCannons, SetMixed int
 	// Zusatzarmeen auf einem gehaltenen Gebiet, das eine eingetauschte Karte zeigt.
 	TerritoryBonus int
 	// Ab so vielen Karten wird zu Beginn der Planung ein Satz eingetauscht.
@@ -65,9 +72,9 @@ type Rules struct {
 func DefaultRules() Rules {
 	return Rules{
 		StartArmies:      [11]int{0, 0, 40, 40, 30, 30, 25, 20, 20, 18, 18},
-		SetShields:       4,
-		SetSwords:        6,
-		SetCrowns:        8,
+		SetSoldiers:      4,
+		SetRiders:        6,
+		SetCannons:       8,
 		SetMixed:         10,
 		TerritoryBonus:   2,
 		ForcedTradeAt:    5,

@@ -91,7 +91,7 @@ export interface Gate {
   /** Weiter ohne Bestätigung um (Unix-ms), 0 = ohne Zeitlimit */
   deadline: number;
 }
-export type CardSymbol = 'schild' | 'schwert' | 'krone';
+export type CardSymbol = 'soldat' | 'reiter' | 'kanone' | 'joker';
 
 export interface Card {
   id: number;
@@ -229,7 +229,7 @@ export interface GameView {
   events?: GameEvent[];
   live?: LiveBattle;
   you?: { playerId: string; cards: Card[]; budget: number; orders: Orders | null; mission?: Mission };
-  rules: { setShields: number; setSwords: number; setCrowns: number; setMixed: number; territoryBonus: number; maxSurges: number };
+  rules: { setSoldiers: number; setRiders: number; setCannons: number; setMixed: number; territoryBonus: number; maxSurges: number; forcedTradeAt: number };
   /** Verlauf aller Runden, nur nach Partieende */
   history?: RoundStats[];
 }
