@@ -2,7 +2,8 @@ import { t, tServer } from './i18n.ts';
 import './style.css';
 import { $, h } from './dom.ts';
 import type { MapSummary } from './map.ts';
-import type { LobbyState, SessionInfo } from './protocol.ts';
+import type { Leaderboard, LobbyState, SessionInfo } from './protocol.ts';
+import { leaderboardContent } from './leaderboard.ts';
 import { DICE_NAMES, defaultDice, diceClass, type DiceRules } from './dice.ts';
 
 interface Overview {
@@ -13,6 +14,7 @@ interface Overview {
   internal: boolean;
   settings: Settings;
   music: MusicAdmin;
+  leaderboard: Leaderboard;
 }
 
 interface MusicTrack {
@@ -472,6 +474,25 @@ function internalPanel(active: boolean): HTMLElement {
   );
 }
 
+function leaderboardPanel(lb: Leaderboard): HTMLElement {
+  return h(
+    'section',
+    { class: 'panel' },
+    h('h2', {}, t('Rangliste des Abends')),
+    h('p', { class: 'hint' }, t('Zählt alle entschiedenen Partien aller Sessions; Feldherren werden am Namen erkannt. Die Liste liegt im Datenordner des Servers (RISILANKO_DATA_DIR) und übersteht Neustarts.')),
+    leaderboardContent(lb, { compact: true }),
+    h(
+      'div',
+      { class: 'row' },
+      h(
+        'button',
+        { type: 'button', disabled: !lb.games, onclick: () => void adminAction('DELETE', '/api/admin/leaderboard', t('Rangliste leeren und einen neuen Abend beginnen?')) },
+        t('Neuer Abend: Rangliste leeren'),
+      ),
+    ),
+  );
+}
+
 function renderOverview(o: Overview): void {
   $('#app').replaceChildren(
     h(
@@ -504,6 +525,7 @@ function renderOverview(o: Overview): void {
         h('p', { class: 'hint' }, t('Leere Sessions verschwinden nach einer Weile von selbst.')),
       ),
       internalPanel(o.internal),
+      leaderboardPanel(o.leaderboard),
       placeholder(t('Spielvarianten'), t('Weltherrschaft, Rundenlimit, Mission und Team ein- und ausschalten, Missionsliste bearbeiten.')),
       settingsPanel(o.settings),
       placeholder(t('Voreinstellungen'), t('Kombinationen als Preset speichern, zum Beispiel „Schnelle Runde“ oder „Langer Abend“.')),

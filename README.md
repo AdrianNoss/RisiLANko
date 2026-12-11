@@ -29,6 +29,7 @@
 - **Kampfansicht für alle:** ein kleines 3D-Diorama mit Holzfiguren, Farbwürfeln, Würfeln-Knopf und Rückzug
 - **Spielvarianten:** Weltherrschaft, Rundenlimit mit Punkten, geheime Missionen, Teams
 - **Auswertung nach der Partie:** Rangliste und Grafen über Gebiete, Armeen, Nachschub, Verluste und Eroberungen für alle
+- **Rangliste des Abends:** Siege, Eroberungen und Titel wie „Rambo des Abends“ über alle Partien, bleibt über Neustarts erhalten
 - **Feldpost:** Chat an alle, ans Team oder privat, als einfahrbares Fenster
 - **Sprecher und Klang:** Ansagen eines englischen Sprechers (Text auch auf Deutsch), Kampflärm und Marschmusik oder eigene Musik per Upload im Admin-Panel, alles abschaltbar
 - **Sessions mit Passwort** und ein **interner Modus**, in dem nur Eingeladene den Server sehen
@@ -180,6 +181,18 @@ Ist die Partie entschieden, öffnet sich bei allen die Auswertung über die gesa
 
 <p align="center"><img src="docs/screenshots/auswertung.jpg" alt="Auswertung nach Partieende mit Rangliste und Verlaufsgrafen" width="90%"></p>
 
+**Rambos:** Ein Rambo ist eine einzelne Armee, die mindestens drei Gegner besiegt, bevor sie selbst fällt. Gezählt wird ab dem Moment, in dem eine Seite nur noch eine Armee hat: als Verteidiger über mehrere Angriffe und Runden hinweg, solange niemand dazukommt, als einzelner Angreifer auch über die Eroberung hinaus, wenn er das Gebiet danach allein hält. In gemeinsamen Angriffen mehrerer Feldherren zählt nur der Verteidiger. Die Auswertung listet die Rambos der Partie mit Gebiet und Runde, der beste ist der „Rambo der Partie“.
+
+<p align="center"><img src="docs/screenshots/rambos.jpg" alt="Rambos der Partie in der Auswertung" width="80%"></p>
+
+### Rangliste des Abends
+
+Jede entschiedene Partie aus allen Sessions landet in der Rangliste des Abends: Partien, Siege, eroberte Gebiete, vernichtete und verlorene Armeen, ausgeschaltete Feldherren und Rambos. Feldherren werden am Namen erkannt (Groß- und Kleinschreibung egal), also am besten den ganzen Abend denselben Namen nehmen. Abgebrochene Partien zählen nicht. Dazu gibt es Titel: **Rambo des Abends** (die Armee, die allein die meisten Gegner besiegt hat), **Feldherr des Abends** (meiste Siege), **Eroberer des Abends**, **Scharfrichter des Abends** (meiste ausgeschaltete Feldherren) und **Pechvogel des Abends** (meiste verlorene Armeen). Bei Gleichstand teilen sich mehrere einen Titel.
+
+Die Rangliste steht auf der Startseite und öffnet sich nach jeder Partie über „Rangliste des Abends“ in der Auswertung; die Mitspieler der Partie sind darin hervorgehoben. Sie liegt im Datenordner des Servers (`RISILANKO_DATA_DIR`, im Container das Volume `data` unter `/app/data`) und übersteht Neustarts. Im Admin-Panel beginnt „Neuer Abend: Rangliste leeren“ von vorn.
+
+<p align="center"><img src="docs/screenshots/rangliste.jpg" alt="Rangliste des Abends mit Titeln wie Rambo des Abends" width="90%"></p>
+
 ### Feldpost, Sprecher und Klang
 
 Die Feldpost (Chat) fährt per Klick auf den Reiter am rechten Rand oder mit der Taste C aus, ohne die Karte zu verdecken. Nachrichten gehen an alle, ans eigene Team oder an einen einzelnen Spieler; ein Klick auf den Absender antwortet direkt. Bei geschlossener Feldpost zählt ein Abzeichen die ungelesenen Nachrichten.
@@ -234,6 +247,7 @@ Alle Einstellungen kommen als Umgebungsvariablen, mit Docker Compose aus der `.e
 | `RISILANKO_MAX_SESSIONS` | `20` | Höchstzahl gleichzeitiger Sessions (Partien) |
 | `RISILANKO_SESSION_IDLE` | `30` | Minuten, nach denen eine leere Session verschwindet |
 | `RISILANKO_MUSIC_DIR` | `music` | Ordner für eigene Musik aus dem Admin-Panel (im Container `/app/music`); `-` schaltet eigene Musik ab |
+| `RISILANKO_DATA_DIR` | `data` | Ordner für die Rangliste des Abends (im Container `/app/data`); `-` hält sie nur im Speicher bis zum Neustart |
 | `RISILANKO_SERVER_PASSWORD` | leer | Interner Modus: Startseite und Sessions nur mit diesem Passwort; leer = offen. Im Admin-Panel änderbar (gilt bis zum Neustart) |
 
 Planungszeit, Aufstellungszeit, Würfel-Wartezeit und die Grenze für kleine Kämpfe lassen sich zusätzlich im Admin-Panel unter „Regelwerte“ ändern. Diese Änderungen gelten bis zum Neustart des Servers.

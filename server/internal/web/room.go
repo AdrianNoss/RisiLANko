@@ -210,6 +210,9 @@ func (s *Room) runResolution(g *game.Game) {
 	if s.game != g {
 		return
 	}
+	if g.Phase == game.PhaseFinished && s.onFinish != nil {
+		s.onFinish(g)
+	}
 	s.schedulePhaseLocked()
 	s.broadcastGameLocked()
 }

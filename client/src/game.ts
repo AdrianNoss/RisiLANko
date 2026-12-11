@@ -1,4 +1,4 @@
-import { t, tNodes, tServer } from './i18n.ts';
+import { place, t, tNodes, tServer } from './i18n.ts';
 import { colorById, teamName } from './constants.ts';
 import type { Connection } from './connection.ts';
 import { $, h } from './dom.ts';
@@ -1356,7 +1356,7 @@ export class GameScreen {
     if (this.playback && !this.playback.done && !this.playback.live) parts.push(h('button', { class: 'bar-btn', onclick: () => this.skipPlayback() }, t('Überspringen')));
     if (this.view.phase === 'finished') {
       parts.push(h('span', { class: 'bar-victory', title: this.victoryText() }, h('b', {}, t('Sieg')), ' ', this.victoryText()));
-      if (this.view.history?.length) parts.push(h('button', { class: 'primary bar-btn', onclick: () => openSummary(this.view) }, t('Auswertung anzeigen')));
+      if (this.view.history?.length) parts.push(h('button', { class: 'primary bar-btn', onclick: () => openSummary(this.view, (id) => place(this.tName(id))) }, t('Auswertung anzeigen')));
       // Nach dem letzten Kampf einmal die Siegesmusik aus dem Admin-Panel.
       if (this.view.winner && !this.victoryPlayed && (!this.playback || this.playback.done)) {
         this.victoryPlayed = true;
@@ -1365,7 +1365,7 @@ export class GameScreen {
       // Nach dem letzten Kampf öffnet die Auswertung einmal von selbst.
       if (this.view.history?.length && !this.summaryShown && (!this.playback || this.playback.done)) {
         this.summaryShown = true;
-        window.setTimeout(() => openSummary(this.view), 1500);
+        window.setTimeout(() => openSummary(this.view, (id) => place(this.tName(id))), 1500);
       }
       if (this.lobby?.hostId === this.playerId()) parts.push(h('button', { class: 'bar-btn', onclick: () => this.conn.send({ t: 'backToLobby' }) }, t('Zurück in die Lobby')));
       const missions = this.view.variant?.mode === 'mission' ? this.view.players.filter((p) => p.mission) : [];
