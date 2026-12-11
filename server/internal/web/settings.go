@@ -13,10 +13,12 @@ import (
 // Settings sind die Regelwerte, die das Admin-Panel ändern kann. Sie gelten
 // bis zum Neustart des Servers; danach gelten wieder die Umgebungsvariablen.
 type Settings struct {
-	PlanSeconds     int `json:"planSeconds"`
-	PlaceSeconds    int `json:"placeSeconds"`
-	AutoDiceSeconds int `json:"autoDiceSeconds"`
-	SmallBattle     int `json:"smallBattle"`
+	PlanSeconds      int `json:"planSeconds"`
+	PlaceSeconds     int `json:"placeSeconds"`
+	ReinforceSeconds int `json:"reinforceSeconds"`
+	AutoDiceSeconds  int `json:"autoDiceSeconds"`
+	SmallBattle      int `json:"smallBattle"`
+	ConfirmSeconds   int `json:"confirmSeconds"`
 	// Freigegebene Spielvarianten
 	AllowRounds  bool `json:"allowRounds"`
 	AllowMission bool `json:"allowMission"`
@@ -29,14 +31,16 @@ func (s *Server) settingsLocked() Settings {
 	allowed := s.allowed
 	dice := s.diceRules
 	return Settings{
-		PlanSeconds:     int(s.timing.Planning / time.Second),
-		PlaceSeconds:    int(s.timing.Placement / time.Second),
-		AutoDiceSeconds: int(s.timing.AutoDice / time.Second),
-		SmallBattle:     s.timing.SmallBattle,
-		AllowRounds:     allowed.Rounds,
-		AllowMission:    allowed.Mission,
-		AllowTeams:      allowed.Teams,
-		Dice:            &dice,
+		PlanSeconds:      int(s.timing.Planning / time.Second),
+		PlaceSeconds:     int(s.timing.Placement / time.Second),
+		ReinforceSeconds: int(s.timing.Reinforce / time.Second),
+		AutoDiceSeconds:  int(s.timing.AutoDice / time.Second),
+		SmallBattle:      s.timing.SmallBattle,
+		ConfirmSeconds:   int(s.timing.Confirm / time.Second),
+		AllowRounds:      allowed.Rounds,
+		AllowMission:     allowed.Mission,
+		AllowTeams:       allowed.Teams,
+		Dice:             &dice,
 	}
 }
 
@@ -50,8 +54,10 @@ func (v Settings) validate() error {
 	for _, err := range []error{
 		check("Die Planungszeit", v.PlanSeconds, 10, 600),
 		check("Die Aufstellungszeit", v.PlaceSeconds, 10, 600),
+		check("Die Verstärkungszeit", v.ReinforceSeconds, 10, 600),
 		check("Die Wartezeit fürs automatische Würfeln", v.AutoDiceSeconds, 0, 120),
 		check("Die Grenze für kleine Kämpfe", v.SmallBattle, 0, 100),
+		check("Die Wartezeit auf Bestätigungen", v.ConfirmSeconds, 0, 600),
 	} {
 		if err != nil {
 			return err
@@ -80,8 +86,10 @@ func (s *Server) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	s.timing.Planning = time.Duration(v.PlanSeconds) * time.Second
 	s.timing.Placement = time.Duration(v.PlaceSeconds) * time.Second
+	s.timing.Reinforce = time.Duration(v.ReinforceSeconds) * time.Second
 	s.timing.AutoDice = time.Duration(v.AutoDiceSeconds) * time.Second
 	s.timing.SmallBattle = v.SmallBattle
+	s.timing.Confirm = time.Duration(v.ConfirmSeconds) * time.Second
 	if v.Dice != nil {
 		s.diceRules = *v.Dice
 	}
@@ -97,7 +105,7 @@ func (s *Server) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 	for _, r := range rooms {
 		r.applySettings(timing, dice, allowed)
 	}
-	s.log.Info("Regelwerte geändert", "planung", v.PlanSeconds, "aufstellung", v.PlaceSeconds, "autoWuerfeln", v.AutoDiceSeconds, "kleineKaempfe", v.SmallBattle)
+	s.log.Info("Regelwerte geändert", "planung", v.PlanSeconds, "aufstellung", v.PlaceSeconds, "verstaerkung", v.ReinforceSeconds, "autoWuerfeln", v.AutoDiceSeconds, "kleineKaempfe", v.SmallBattle, "bestaetigen", v.ConfirmSeconds)
 	writeJSON(w, saved)
 }
 

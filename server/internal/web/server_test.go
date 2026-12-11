@@ -235,20 +235,28 @@ func TestGameStartsAndRoundsAdvance(t *testing.T) {
 		t.Fatalf("60 Gebiete erwartet, %d", n)
 	}
 
-	// Beide geben ab: die erste Runde beginnt sofort.
+	// Beide geben ab und bestätigen die Aufstellung: die erste Runde beginnt
+	// mit der Verstärkung.
 	a.send(map[string]any{"t": "orders", "orders": map[string]any{}})
 	b.send(map[string]any{"t": "orders", "orders": map[string]any{}})
+	confirmed := false
 	for {
-		v := b.next("game")["view"].(map[string]any)
-		if v["phase"] == "planning" {
-			if v["round"].(float64) != 1 {
-				t.Fatalf("Runde 1 erwartet, %v", v["round"])
+		m := b.next("game")
+		v := m["view"].(map[string]any)
+		if m["gate"] != nil && !confirmed {
+			a.send(map[string]any{"t": "confirm"})
+			b.send(map[string]any{"t": "confirm"})
+			confirmed = true
+		}
+		if m["gate"] == nil && v["phase"] == "reinforce" {
+			if !confirmed || v["round"].(float64) != 1 {
+				t.Fatalf("Runde 1 nach Bestätigung erwartet, %v", v["round"])
 			}
 			break
 		}
 	}
 
-	// Ungültiger Befehl wird abgelehnt.
+	// Ungültiger Befehl wird abgelehnt (in der Verstärkung gibt es keine Angriffe).
 	a.send(map[string]any{"t": "orders", "orders": map[string]any{"attacks": []any{map[string]any{"from": "island", "to": "patagonien", "armies": 1}}}})
 	a.next("error")
 
@@ -280,10 +288,10 @@ func TestAdminSettings(t *testing.T) {
 		}
 		return res.StatusCode
 	}
-	if code := post(`{"planSeconds":5,"placeSeconds":60,"autoDiceSeconds":8,"smallBattle":0}`); code != http.StatusBadRequest {
+	if code := post(`{"planSeconds":5,"placeSeconds":60,"reinforceSeconds":60,"autoDiceSeconds":8,"smallBattle":0}`); code != http.StatusBadRequest {
 		t.Fatalf("Planungszeit unter 10 s muss abgelehnt werden: %d", code)
 	}
-	if code := post(`{"planSeconds":90,"placeSeconds":60,"autoDiceSeconds":0,"smallBattle":5,"allowRounds":true,"allowMission":false,"allowTeams":true}`); code != http.StatusOK {
+	if code := post(`{"planSeconds":90,"placeSeconds":60,"reinforceSeconds":120,"autoDiceSeconds":0,"smallBattle":5,"confirmSeconds":45,"allowRounds":true,"allowMission":false,"allowTeams":true}`); code != http.StatusOK {
 		t.Fatalf("gültige Werte müssen gespeichert werden: %d", code)
 	}
 	req, _ := http.NewRequest("GET", ts.URL+"/api/admin/overview", nil)
@@ -291,7 +299,7 @@ func TestAdminSettings(t *testing.T) {
 	res, _ := http.DefaultClient.Do(req)
 	var o struct{ Settings Settings }
 	_ = json.NewDecoder(res.Body).Decode(&o)
-	if o.Settings.PlanSeconds != 90 || o.Settings.AutoDiceSeconds != 0 || o.Settings.SmallBattle != 5 ||
+	if o.Settings.PlanSeconds != 90 || o.Settings.AutoDiceSeconds != 0 || o.Settings.SmallBattle != 5 || o.Settings.ConfirmSeconds != 45 || o.Settings.ReinforceSeconds != 120 ||
 		!o.Settings.AllowRounds || o.Settings.AllowMission || !o.Settings.AllowTeams {
 		t.Fatalf("Werte nicht übernommen: %+v", o.Settings)
 	}
@@ -325,7 +333,7 @@ func TestAdminDiceSettings(t *testing.T) {
 		}
 		return res.StatusCode
 	}
-	base := `"planSeconds":60,"placeSeconds":60,"autoDiceSeconds":8,"smallBattle":0`
+	base := `"planSeconds":60,"placeSeconds":60,"reinforceSeconds":60,"autoDiceSeconds":8,"smallBattle":0`
 	bad := `{` + base + `,"dice":{"faces":[[1,1,1,1,1,1],[1,1,1,1,1,1],[0,0,0,0,0,0],[1,1,1,1,1,1],[1,1,1,1,1,1]],"attack":[4,8,13,19],"defense":[7,13,21,0],"damage":[1,2,3,4,5]}}`
 	if code := post(bad); code != http.StatusBadRequest {
 		t.Fatalf("Würfel ohne Seiten muss abgelehnt werden: %d", code)

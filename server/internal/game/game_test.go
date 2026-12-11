@@ -121,8 +121,8 @@ func TestPlacementPhase(t *testing.T) {
 	before := g.Territories[own].Armies
 	budget := anna.Budget
 	g.EndPhase()
-	if g.Phase != PhasePlanning || g.Round != 1 {
-		t.Fatalf("nach der Verteilung beginnt Runde 1, ist %s/%d", g.Phase, g.Round)
+	if g.Phase != PhaseReinforce || g.Round != 1 {
+		t.Fatalf("nach der Verteilung beginnt Runde 1 mit der Verstärkung, ist %s/%d", g.Phase, g.Round)
 	}
 	if g.Territories[own].Armies != before+budget {
 		t.Fatalf("Startarmeen nicht gesetzt: %d statt %d", g.Territories[own].Armies, before+budget)
@@ -190,7 +190,7 @@ func TestNormalAttackConquersAndDrawsCard(t *testing.T) {
 		t.Fatal("nur wer erobert, zieht eine Karte")
 	}
 	g.EndPhase()
-	if g.Phase != PhasePlanning || g.Round != 2 {
+	if g.Phase != PhaseReinforce || g.Round != 2 {
 		t.Fatal("nach dem Rückblick beginnt Runde 2")
 	}
 }
@@ -283,11 +283,20 @@ func TestTradeAndTerritoryBonus(t *testing.T) {
 	anna := g.Player("anna")
 	anna.Cards = []Card{{1, "a", Shield}, {2, "c", Sword}, {3, "d", Crown}, {4, "e", Shield}}
 	anna.Budget = 3
+	expectReject(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 3}}}, "Verstärkungsphase")
+	g.Phase = PhaseReinforce
+	expectReject(t, g, "anna", Orders{Attacks: []Attack{{From: "b", To: "c", Armies: 1}}}, "nur Armeen gesetzt")
 	expectReject(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 4}}}, "drei gleiche oder drei verschiedene")
 	expectReject(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 9}}}, "nicht eintauschen")
 	expectReject(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 3}}, Reinforce: map[string]int{"b": 14}}, "nur 13")
 	mustSubmit(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 3}}, Reinforce: map[string]int{"b": 13}})
 	g.EndPhase()
+	if g.Phase != PhasePlanning || anna.Submitted || g.Round != 1 {
+		t.Fatalf("nach der Verstärkung beginnt die Planung derselben Runde: %s/%d", g.Phase, g.Round)
+	}
+	if ch := g.ChangedTerritories(); len(ch) != 2 {
+		t.Fatalf("a und b haben sich verändert: %v", ch)
+	}
 	if g.Territories["a"].Armies != 1+2 {
 		t.Fatalf("Gebietsbonus +2 auf a erwartet, a hat %d", g.Territories["a"].Armies)
 	}

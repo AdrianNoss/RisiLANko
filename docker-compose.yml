@@ -9,12 +9,15 @@ services:
     environment:
       # Passwort fürs Admin-Panel. Ohne Angabe erzeugt der Server beim Start eins und schreibt es ins Log.
       RISILANKO_ADMIN_PASSWORD: ${RISILANKO_ADMIN_PASSWORD:-}
-      # Planungszeit pro Runde und Zeit für die Startaufstellung in Sekunden
-      RISILANKO_PLAN_SECONDS: ${RISILANKO_PLAN_SECONDS:-60}
-      RISILANKO_PLACE_SECONDS: ${RISILANKO_PLACE_SECONDS:-60}
+      # Planungszeit pro Runde, Startaufstellung und Verstärkungsphase in Sekunden
+      RISILANKO_PLAN_SECONDS: ${RISILANKO_PLAN_SECONDS:-180}
+      RISILANKO_PLACE_SECONDS: ${RISILANKO_PLACE_SECONDS:-180}
+      RISILANKO_REINFORCE_SECONDS: ${RISILANKO_REINFORCE_SECONDS:-180}
       # Wartezeit auf den Würfeln-Knopf (0 = kein Auto-Würfeln) und Grenze für Kämpfe ohne Knopf (0 = aus)
       RISILANKO_DICE_SECONDS: ${RISILANKO_DICE_SECONDS:-8}
       RISILANKO_SMALL_BATTLE: ${RISILANKO_SMALL_BATTLE:-0}
+      # Höchste Wartezeit auf Bestätigungen zwischen Phasen und Kämpfen in Sekunden (0 = ohne Grenze)
+      RISILANKO_CONFIRM_SECONDS: ${RISILANKO_CONFIRM_SECONDS:-60}
       RISILANKO_MAX_SESSIONS: ${RISILANKO_MAX_SESSIONS:-20}
       RISILANKO_SESSION_IDLE: ${RISILANKO_SESSION_IDLE:-30}
       RISILANKO_SERVER_PASSWORD: ${RISILANKO_SERVER_PASSWORD:-}

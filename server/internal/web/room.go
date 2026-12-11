@@ -13,6 +13,7 @@ import (
 // nächsten Wurf.
 type Timing struct {
 	Placement time.Duration
+	Reinforce time.Duration
 	Planning  time.Duration
 	// Rückblick nach der Live-Auflösung
 	Review time.Duration
@@ -24,15 +25,26 @@ type Timing struct {
 	// Kämpfe, in denen beide Seiten weniger Armeen haben, laufen ohne Knopf.
 	// 0 = aus.
 	SmallBattle int
+	// Höchstens so lange wird auf Bestätigungen gewartet (Verstärkung,
+	// Kampfbeginn, Kampfende), danach geht es von selbst weiter. 0 = ohne Grenze.
+	Confirm time.Duration
+	// So lange blinken Gebiete mindestens, bevor es weitergeht.
+	Highlight time.Duration
+	// Pause nach der Ansage einer neuen Kampfstufe.
+	StagePause time.Duration
 }
 
 func DefaultTiming() Timing {
 	return Timing{
-		Placement: 60 * time.Second,
-		Planning:  60 * time.Second,
-		Review:    6 * time.Second,
-		AutoDice:  8 * time.Second,
-		RollPace:  600 * time.Millisecond,
+		Placement:  180 * time.Second,
+		Reinforce:  180 * time.Second,
+		Planning:   180 * time.Second,
+		Review:     6 * time.Second,
+		AutoDice:   8 * time.Second,
+		RollPace:   600 * time.Millisecond,
+		Confirm:    60 * time.Second,
+		Highlight:  2500 * time.Millisecond,
+		StagePause: 3 * time.Second,
 	}
 }
 
@@ -41,6 +53,8 @@ type gameMsg struct {
 	V *game.View `json:"view"`
 	// Ende der laufenden Phase in Unix-Millisekunden, 0 = kein Zeitlimit
 	Deadline int64 `json:"deadline"`
+	// Übergang, an dem die Partie gerade auf Bestätigungen wartet
+	Gate *Gate `json:"gate,omitempty"`
 }
 
 // startGame beginnt eine Partie mit allen Spielern, die einen Platz haben.
@@ -86,6 +100,9 @@ func (s *Room) submitOrders(playerID string, o *game.Orders) error {
 	if o == nil {
 		o = &game.Orders{}
 	}
+	if s.gate != nil {
+		return errors.New("Erst bestätigen alle die neue Lage.")
+	}
 	if err := s.game.Submit(playerID, *o); err != nil {
 		return err
 	}
@@ -114,8 +131,10 @@ func (s *Room) backToLobby(playerID string, force bool) error {
 		s.timer.Stop()
 	}
 	s.game = nil
+	s.gate = nil
 	s.phaseSeq++
 	s.signalDice() // ein wartender Kampf der alten Partie beendet sich
+	s.signalGate()
 	s.lobby.SetInGame(false)
 	s.broadcastGameLocked()
 	return nil
@@ -125,7 +144,7 @@ func (s *Room) backToLobby(playerID string, force bool) error {
 // Spieler abgegeben haben.
 func (s *Room) checkAllSubmittedLocked() {
 	g := s.game
-	if g == nil || (g.Phase != game.PhasePlacement && g.Phase != game.PhasePlanning) {
+	if g == nil || (g.Phase != game.PhasePlacement && g.Phase != game.PhaseReinforce && g.Phase != game.PhasePlanning) {
 		return
 	}
 	anyConnected := false
@@ -153,7 +172,20 @@ func (s *Room) endPhaseLocked() {
 		go s.runResolution(g)
 		return
 	}
+	placing := g.Phase == game.PhasePlacement || g.Phase == game.PhaseReinforce
 	g.EndPhase()
+	if placing {
+		// Erst blinken bei allen die gesetzten Armeen, alle bestätigen, dann
+		// beginnt die nächste Phase.
+		if s.timer != nil {
+			s.timer.Stop()
+		}
+		s.phaseSeq++
+		s.deadline = time.Time{}
+		s.gate = &Gate{Kind: "reinforce", Territories: g.ChangedTerritories(), Players: gatePlayers(s.activeIDs(g)...)}
+		go s.afterPlacement(g, s.gate)
+		return
+	}
 	s.schedulePhaseLocked()
 }
 
@@ -186,6 +218,8 @@ func (s *Room) schedulePhaseLocked() {
 	switch g.Phase {
 	case game.PhasePlacement:
 		d = s.timing.Placement
+	case game.PhaseReinforce:
+		d = s.timing.Reinforce
 	case game.PhasePlanning:
 		d = s.timing.Planning
 	case game.PhaseReview:
@@ -225,7 +259,7 @@ func (s *Room) gameMessageLocked(playerID string) []byte {
 	if !s.deadline.IsZero() {
 		deadline = s.deadline.UnixMilli()
 	}
-	return mustJSON(gameMsg{T: "game", V: &v, Deadline: deadline})
+	return mustJSON(gameMsg{T: "game", V: &v, Deadline: deadline, Gate: s.gate})
 }
 
 // sendGameTo schickt einem neu verbundenen Client den Spielstand.
@@ -247,5 +281,6 @@ func (s *Room) playerConnectionChanged() {
 	}
 	s.checkAllSubmittedLocked()
 	s.signalDice()
+	s.signalGate()
 	s.broadcastGameLocked()
 }

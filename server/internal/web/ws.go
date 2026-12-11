@@ -131,6 +131,10 @@ func (s *Room) handleMessage(c *client, msg clientMessage) {
 		if err = s.dice(c.playerID, msg.Action); err == nil {
 			return
 		}
+	case "confirm":
+		if err = s.confirm(c.playerID); err == nil {
+			return
+		}
 	default:
 		err = errors.New("Unbekannte Nachricht.")
 	}

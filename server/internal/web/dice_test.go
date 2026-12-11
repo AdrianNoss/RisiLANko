@@ -2,6 +2,7 @@ package web
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -33,12 +34,67 @@ func startTwoPlayerGame(t *testing.T, timing Timing) (a, b *wsClient, view map[s
 	}
 	a.send(map[string]any{"t": "startGame"})
 	a.next("game")
-	a.send(map[string]any{"t": "orders", "orders": map[string]any{}})
-	b.send(map[string]any{"t": "orders", "orders": map[string]any{}})
+	// Aufstellung, dann die Verstärkung der ersten Runde: nach beiden blinken
+	// die neuen Armeen, beide bestätigen, dann beginnt die nächste Phase.
+	for _, next := range []string{"reinforce", "planning"} {
+		a.send(map[string]any{"t": "orders", "orders": map[string]any{}})
+		b.send(map[string]any{"t": "orders", "orders": map[string]any{}})
+		confirmed := false
+		for {
+			m := a.next("game")
+			v := m["view"].(map[string]any)
+			gate, _ := m["gate"].(map[string]any)
+			if gate != nil && !confirmed {
+				if gate["kind"] != "reinforce" || v["phase"] != next || m["deadline"].(float64) != 0 {
+					t.Fatalf("erwartet Bestätigung vor %s ohne Uhr: %v", next, m)
+				}
+				a.send(map[string]any{"t": "orders", "orders": map[string]any{}})
+				a.next("error") // vor der Bestätigung keine Befehle
+				a.send(map[string]any{"t": "confirm"})
+				b.send(map[string]any{"t": "confirm"})
+				confirmed = true
+			}
+			if gate == nil && v["phase"] == next && confirmed {
+				if m["deadline"].(float64) == 0 {
+					t.Fatalf("%s braucht eine Uhr", next)
+				}
+				if next == "planning" {
+					return a, b, v
+				}
+				break
+			}
+		}
+	}
+	panic("unerreichbar")
+}
+
+// fastGates: Pausen an den Übergängen fast null, damit Tests schnell laufen.
+func fastGates(timing Timing) Timing {
+	timing.Highlight = time.Millisecond
+	timing.StagePause = time.Millisecond
+	return timing
+}
+
+// confirmGates bestätigt für c jedes Tor, an dem c gefragt ist, und liefert
+// die Nachricht, für die stop true ergibt. kinds sammelt die gesehenen Tore.
+func confirmGates(t *testing.T, c *wsClient, me string, kinds *[]string, stop func(m map[string]any) bool) map[string]any {
+	t.Helper()
 	for {
-		v := a.next("game")["view"].(map[string]any)
-		if v["phase"] == "planning" {
-			return a, b, v
+		m := c.next("game")
+		if gate, _ := m["gate"].(map[string]any); gate != nil && gate["kind"] != "" {
+			if kinds != nil && (len(*kinds) == 0 || (*kinds)[len(*kinds)-1] != gate["kind"]) {
+				*kinds = append(*kinds, gate["kind"].(string))
+			}
+			players, _ := gate["players"].([]any)
+			for _, p := range players {
+				p := p.(map[string]any)
+				if p["id"] == me && p["ready"] != true {
+					c.send(map[string]any{"t": "confirm"})
+				}
+			}
+		}
+		if stop(m) {
+			return m
 		}
 	}
 }
@@ -71,8 +127,9 @@ func liveOf(m map[string]any) map[string]any {
 }
 
 func TestDiceButtonsDriveBattle(t *testing.T) {
-	timing := DefaultTiming()
+	timing := fastGates(DefaultTiming())
 	timing.AutoDice = 0 // ohne Zeitlimit: nur die Knöpfe würfeln
+	timing.Confirm = 0  // ohne Zeitlimit: alle müssen bestätigen
 	timing.RollPace = time.Millisecond
 	a, b, view := startTwoPlayerGame(t, timing)
 	me := view["you"].(map[string]any)["playerId"].(string)
@@ -86,10 +143,28 @@ func TestDiceButtonsDriveBattle(t *testing.T) {
 	a.send(map[string]any{"t": "orders", "orders": map[string]any{"attacks": []any{map[string]any{"from": from, "to": to, "armies": n}}}})
 	b.send(map[string]any{"t": "orders", "orders": map[string]any{}})
 
+	// Ben bestätigt die Verstärkung und den Kampfbeginn im Hintergrund.
+	bDone := make(chan []string, 1)
+	go func() {
+		var kinds []string
+		confirmGates(t, b, other, &kinds, func(m map[string]any) bool {
+			g, _ := m["gate"].(map[string]any)
+			return g != nil && g["kind"] == "battle" && g["players"].([]any)[0].(map[string]any)["ready"] == true
+		})
+		bDone <- kinds
+	}()
 	// Der Kampf wartet auf beide Knöpfe.
-	var live map[string]any
-	for live == nil || live["waiting"] != true {
-		live = liveOf(a.next("game"))
+	var kinds []string
+	m := confirmGates(t, a, me, &kinds, func(m map[string]any) bool {
+		l := liveOf(m)
+		return l != nil && l["waiting"] == true
+	})
+	live := liveOf(m)
+	got := <-bDone
+	// Bens Strom kann noch Nachrichten von der Verstärkung davor enthalten.
+	got = slices.DeleteFunc(got, func(k string) bool { return k == "reinforce" })
+	if len(got) < 2 || got[0] != "stage" || got[1] != "battle" {
+		t.Fatalf("Übergänge vor dem Kampf: %v", got)
 	}
 	if live["attacker"] != me || live["target"] != to || live["canRetreat"] != true {
 		t.Fatalf("falscher Kampf: %v", live)
@@ -111,15 +186,39 @@ func TestDiceButtonsDriveBattle(t *testing.T) {
 			break // Kampf schon mit dem ersten Wurf entschieden
 		}
 	}
-	// Durchkämpfen: der Rest läuft ohne Knöpfe bis zum Rückblick.
-	a.send(map[string]any{"t": "dice", "action": "blitz"})
-	deadline := time.After(10 * time.Second)
-	for {
-		select {
-		case <-deadline:
-			t.Fatal("Auflösung endet nicht")
-		default:
+	// Durchkämpfen: der Rest läuft ohne Knöpfe. Am Ende bleibt der Kampf
+	// offen, bis der Sieger bestätigt.
+	if live != nil {
+		a.send(map[string]any{"t": "dice", "action": "blitz"})
+	}
+	var result map[string]any
+	for result == nil {
+		m := a.next("game")
+		if g, _ := m["gate"].(map[string]any); g != nil && g["kind"] == "result" {
+			result = m
 		}
+	}
+	l := liveOf(result)
+	if l == nil || l["over"] != true {
+		t.Fatalf("Kampffenster muss beim Ergebnis offen bleiben: %v", result)
+	}
+	winner := l["winner"].(string)
+	waiting := result["gate"].(map[string]any)["players"].([]any)
+	if len(waiting) != 1 || waiting[0].(map[string]any)["id"] != winner {
+		t.Fatalf("nur der Sieger bestätigt: %v", waiting)
+	}
+	loser := b
+	if winner == other {
+		loser = a
+	}
+	loser.send(map[string]any{"t": "confirm"})
+	loser.next("error")
+	winnerConn := a
+	if winner == other {
+		winnerConn = b
+	}
+	winnerConn.send(map[string]any{"t": "confirm"})
+	for {
 		v := a.next("game")["view"].(map[string]any)
 		if v["phase"] == "review" || v["phase"] == "finished" {
 			return
@@ -128,8 +227,9 @@ func TestDiceButtonsDriveBattle(t *testing.T) {
 }
 
 func TestAutoDiceAfterTimeout(t *testing.T) {
-	timing := DefaultTiming()
+	timing := fastGates(DefaultTiming())
 	timing.AutoDice = 50 * time.Millisecond
+	timing.Confirm = 50 * time.Millisecond
 	timing.RollPace = time.Millisecond
 	a, b, view := startTwoPlayerGame(t, timing)
 	me := view["you"].(map[string]any)["playerId"].(string)
@@ -142,7 +242,7 @@ func TestAutoDiceAfterTimeout(t *testing.T) {
 	from, to, n := attackFor(t, view, me, other)
 	a.send(map[string]any{"t": "orders", "orders": map[string]any{"attacks": []any{map[string]any{"from": from, "to": to, "armies": n}}}})
 	b.send(map[string]any{"t": "orders", "orders": map[string]any{}})
-	// Niemand drückt: nach der Wartezeit wird automatisch gewürfelt.
+	// Niemand drückt oder bestätigt: nach der Wartezeit geht es von selbst weiter.
 	for {
 		v := a.next("game")["view"].(map[string]any)
 		if v["phase"] == "review" || v["phase"] == "finished" {
