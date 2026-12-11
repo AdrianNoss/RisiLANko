@@ -9,6 +9,7 @@ interface Overview {
   rejectedMaps: { folder: string; problems: string[] }[];
   sessions: AdminSession[];
   maxSessions: number;
+  internal: boolean;
   settings: Settings;
 }
 
@@ -226,6 +227,43 @@ function sessionRow(s: AdminSession): HTMLElement {
   );
 }
 
+/** Interner Modus: Server-Passwort setzen, ändern oder entfernen. */
+function internalPanel(active: boolean): HTMLElement {
+  const input = h('input', { type: 'password', maxlength: '64', placeholder: active ? 'Neues Server-Passwort' : 'Server-Passwort', 'aria-label': 'Server-Passwort', autocomplete: 'new-password' });
+  const status = h('p', { class: 'hint' });
+  const save = async (password: string) => {
+    const pw = sessionStorage.getItem(PASSWORD_KEY) ?? '';
+    const res = await fetch('/api/admin/server-password', { method: 'POST', headers: { 'X-Admin-Password': pw, 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+    if (!res.ok) {
+      status.className = 'error';
+      status.textContent = ((await res.json()) as { error?: string }).error ?? 'Speichern fehlgeschlagen.';
+      return;
+    }
+    await login(pw);
+  };
+  return h(
+    'section',
+    { class: 'panel' },
+    h('h2', {}, 'Interner Modus'),
+    h('p', {}, active ? 'Aktiv: Startseite und Sessions nur mit Server-Passwort.' : 'Aus: Jeder im Netz sieht die Startseite.'),
+    h('p', { class: 'hint' }, 'Wer das Passwort einmal eingibt, bleibt 30 Tage angemeldet. Ein neues Passwort meldet alle Geräte ab; wer gerade in einer Session ist, bleibt verbunden. Gilt bis zum Neustart, dauerhaft über RISILANKO_SERVER_PASSWORD.'),
+    h(
+      'form',
+      {
+        class: 'row',
+        onsubmit: (e: Event) => {
+          e.preventDefault();
+          if (input.value) void save(input.value);
+        },
+      },
+      input,
+      h('button', { type: 'submit', class: 'primary' }, active ? 'Ändern' : 'Einschalten'),
+      active ? h('button', { type: 'button', class: 'text', onclick: () => { if (window.confirm('Internen Modus ausschalten? Dann ist der Server für alle im Netz offen.')) void save(''); } }, 'Ausschalten') : '',
+    ),
+    status,
+  );
+}
+
 function renderOverview(o: Overview): void {
   $('#app').replaceChildren(
     h(
@@ -257,6 +295,7 @@ function renderOverview(o: Overview): void {
         o.sessions.length === 0 ? h('p', { class: 'hint' }, 'Keine Session offen.') : h('ul', { class: 'admin-sessions' }, ...o.sessions.map(sessionRow)),
         h('p', { class: 'hint' }, 'Leere Sessions verschwinden nach einer Weile von selbst.'),
       ),
+      internalPanel(o.internal),
       placeholder('Spielvarianten', 'Weltherrschaft, Rundenlimit, Mission und Team ein- und ausschalten, Missionsliste bearbeiten.'),
       settingsPanel(o.settings),
       placeholder('Voreinstellungen', 'Kombinationen als Preset speichern, zum Beispiel „Schnelle Runde“ oder „Langer Abend“.'),

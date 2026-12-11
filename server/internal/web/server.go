@@ -34,6 +34,8 @@ type Config struct {
 	MaxSessions int
 	// Leere Sessions verschwinden nach dieser Zeit; 0 = DefaultSessionIdle
 	SessionIdle time.Duration
+	// Server-Passwort für den internen Modus; leer = offen
+	ServerPassword string
 }
 
 const (
@@ -57,6 +59,11 @@ type Server struct {
 	timing    Timing
 	diceRules game.DiceRules
 	allowed   lobby.Allowed
+
+	// Interner Modus (internal.go)
+	gateMu    sync.Mutex
+	serverPW  *passwordHash // nil = offen
+	serverKey string
 }
 
 func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejected, log *slog.Logger) *Server {
@@ -76,6 +83,9 @@ func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejecte
 		s.defaultMap = sums[0].ID
 	}
 	s.allowed = lobby.New(s.mapSummaries, s.defaultMap).AllowedVariants()
+	if err := s.setServerPassword(cfg.ServerPassword); err != nil {
+		log.Error("Server-Passwort nicht übernommen", "err", err)
+	}
 	return s
 }
 
@@ -140,12 +150,16 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /ws", s.handleWS)
-	mux.HandleFunc("GET /api/maps", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.mapSummaries()) })
-	mux.HandleFunc("GET /api/sessions", s.handleListSessions)
-	mux.HandleFunc("POST /api/sessions", s.handleCreateSession)
-	mux.HandleFunc("POST /api/sessions/{id}/access", s.handleSessionAccess)
-	mux.HandleFunc("GET /maps/{id}/map.json", s.handleMapJSON)
-	mux.HandleFunc("GET /maps/{id}/map.svg", s.handleMapSVG)
+	mux.HandleFunc("GET /api/server", s.handleServerStatus)
+	mux.HandleFunc("POST /api/server/login", s.handleServerLogin)
+	mux.HandleFunc("POST /api/server/logout", s.handleServerLogout)
+	mux.HandleFunc("GET /api/maps", s.requireServer(func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.mapSummaries()) }))
+	mux.HandleFunc("GET /api/sessions", s.requireServer(s.handleListSessions))
+	mux.HandleFunc("POST /api/sessions", s.requireServer(s.handleCreateSession))
+	mux.HandleFunc("POST /api/sessions/{id}/access", s.requireServer(s.handleSessionAccess))
+	mux.HandleFunc("GET /maps/{id}/map.json", s.requireServer(s.handleMapJSON))
+	mux.HandleFunc("GET /maps/{id}/map.svg", s.requireServer(s.handleMapSVG))
+	mux.HandleFunc("POST /api/admin/server-password", s.requireAdmin(s.handleAdminServerPassword))
 	mux.HandleFunc("GET /api/admin/overview", s.requireAdmin(s.handleAdminOverview))
 	mux.HandleFunc("POST /api/admin/sessions/{id}/end-game", s.requireAdmin(s.handleAdminEndGame))
 	mux.HandleFunc("DELETE /api/admin/sessions/{id}", s.requireAdmin(s.handleAdminDeleteSession))
@@ -291,7 +305,7 @@ func (s *Server) handleSessionAccess(w http.ResponseWriter, r *http.Request) {
 	}
 	if !room.checkPassword(req.Password) {
 		// Bremst das Durchprobieren von Passwörtern.
-		time.Sleep(400 * time.Millisecond)
+		time.Sleep(wrongPasswordDelay)
 		writeError(w, http.StatusForbidden, "Falsches Passwort.")
 		return
 	}
@@ -304,6 +318,7 @@ func (s *Server) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		got := r.Header.Get("X-Admin-Password")
 		if s.cfg.AdminPassword == "" || subtle.ConstantTimeCompare([]byte(got), []byte(s.cfg.AdminPassword)) != 1 {
+			time.Sleep(wrongPasswordDelay)
 			writeError(w, http.StatusUnauthorized, "Falsches Admin-Passwort.")
 			return
 		}
@@ -331,6 +346,7 @@ func (s *Server) handleAdminOverview(w http.ResponseWriter, _ *http.Request) {
 		"rejectedMaps": nonNil(s.rejected),
 		"sessions":     sessions,
 		"maxSessions":  s.cfg.MaxSessions,
+		"internal":     s.internalMode(),
 		"settings":     settings,
 	})
 }
@@ -393,6 +409,8 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	room := s.room(r.URL.Query().Get("session"))
 	reason := ""
 	switch {
+	case !s.serverAuthorized(r):
+		reason = "server"
 	case room == nil:
 		reason = "missing"
 	case !room.allows(hello.Access):
