@@ -311,7 +311,6 @@ export const EN: Record<string, string> = {
   "Spielvarianten, die der Gastgeber wählen darf": "Game variants the host may choose",
   "Sprache": "Language",
   "Sprache der Oberfläche": "Interface language",
-  "Sprache des Sprechers": "Narrator language",
   "Sprecher": "Narrator",
   "Standardtabelle": "Default table",
   "Start": "Start",

@@ -1,12 +1,13 @@
 import { lang, t } from './i18n.ts';
-import { segmentRow, sliderRow, switchRow } from './controls.ts';
+import { sliderRow, switchRow } from './controls.ts';
 import { masterLevel, onMasterChange } from './sound.ts';
 import LINES from './narrator-lines.json';
 
 /**
  * Der Sprecher: eigene Ansagetexte (narrator-lines.json) und vorab erzeugte
  * Audiodateien (public/audio/narrator, siehe scripts/narrator/generate.py).
- * Einstellungen (an/aus, Sprache, Lautstärke) bleiben pro Browser gespeichert.
+ * Gesprochen wird immer Englisch; der angezeigte Text folgt der Oberfläche.
+ * Einstellungen (an/aus, Lautstärke) bleiben pro Browser gespeichert.
  */
 export type NarratorLang = 'de' | 'en';
 export type NarratorMoment = keyof (typeof LINES)['de'];
@@ -18,19 +19,17 @@ interface Line {
 
 interface Settings {
   on: boolean;
-  lang: NarratorLang;
   volume: number;
 }
 
 const STORAGE_KEY = 'risilanko.narrator';
 
 function loadSettings(): Settings {
-  const fallback: Settings = { on: true, lang: lang(), volume: 0.8 };
+  const fallback: Settings = { on: true, volume: 0.8 };
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<Settings>;
     return {
       on: typeof raw.on === 'boolean' ? raw.on : fallback.on,
-      lang: raw.lang === 'en' || raw.lang === 'de' ? raw.lang : fallback.lang,
       volume: typeof raw.volume === 'number' && raw.volume >= 0 && raw.volume <= 1 ? raw.volume : fallback.volume,
     };
   } catch {
@@ -81,9 +80,9 @@ function fill(text: string, vars: Record<string, string>): string {
   return text.replace(/\{(\w+)\}/g, (_, key: string) => vars[key] ?? '');
 }
 
-/** Name eines Kontinents in der Sprechersprache, sonst der Kartenname. */
+/** Name eines Kontinents in der Sprache der Oberfläche, sonst der Kartenname. */
 function continentName(id: string, mapName: string): string {
-  const names = LINES.continents[settings.lang] as Record<string, string>;
+  const names = LINES.continents[lang()] as Record<string, string>;
   return names[id] ?? mapName;
 }
 
@@ -93,16 +92,19 @@ function continentName(id: string, mapName: string): string {
  * Name aus der Karte (Rückfall für Karten ohne vertonte Kontinente).
  */
 export function say(moment: NarratorMoment, vars: Record<string, string> = {}): string {
-  const variants = LINES[settings.lang][moment] as Line[];
-  const index = Math.floor(Math.random() * variants.length);
-  const line = variants[index] ?? variants[0]!;
+  const spokenVariants = LINES.en[moment] as Line[];
+  const index = Math.floor(Math.random() * spokenVariants.length);
+  const spokenLine = spokenVariants[index] ?? spokenVariants[0]!;
+  // Anzeigetext: bei englischer Oberfläche dieselbe Variante, sonst eine deutsche.
+  const shownVariants = LINES[lang()][moment] as Line[];
+  const line = lang() === 'en' ? spokenLine : (shownVariants[index] ?? shownVariants[0]!);
   const continentId = vars.continent ?? '';
-  const known = continentId in (LINES.continents[settings.lang] as Record<string, string>);
+  const known = continentId in (LINES.continents.en as Record<string, string>);
   const text = fill(line.text, { ...vars, continent: continentName(continentId, vars.continentName ?? continentId) });
   if (settings.on && masterLevel() > 0) {
-    const spoken = line.speak ?? line.text;
-    if (!spoken.includes('{continent}')) play(`/audio/narrator/${settings.lang}/${moment}-${index}.mp3`);
-    else if (known) play(`/audio/narrator/${settings.lang}/${moment}-${continentId}-${index}.mp3`);
+    const spoken = spokenLine.speak ?? spokenLine.text;
+    if (!spoken.includes('{continent}')) play(`/audio/narrator/en/${moment}-${index}.mp3`);
+    else if (known) play(`/audio/narrator/en/${moment}-${continentId}-${index}.mp3`);
   }
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
@@ -128,10 +130,6 @@ export function narratorSettings(): HTMLElement[] {
       if (!on) stop();
       save();
     }, t('Sagt Phasen, Kampfstufen und Siege an')),
-    segmentRow<NarratorLang>(t('Sprache des Sprechers'), [['de', 'Deutsch'], ['en', 'English']], settings.lang, (lang) => {
-      settings.lang = lang;
-      save();
-    }),
     sliderRow(t('Lautstärke Sprecher'), settings.volume, (v) => {
       settings.volume = v;
       if (current) current.volume = v * masterLevel();

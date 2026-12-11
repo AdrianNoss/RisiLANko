@@ -30,7 +30,7 @@
 - **Spielvarianten:** Weltherrschaft, Rundenlimit mit Punkten, geheime Missionen, Teams
 - **Auswertung nach der Partie:** Rangliste und Grafen über Gebiete, Armeen, Nachschub, Verluste und Eroberungen für alle
 - **Feldpost:** Chat an alle, ans Team oder privat, als einfahrbares Fenster
-- **Sprecher und Klang:** Ansagen auf Deutsch oder Englisch, Kampflärm und Marschmusik oder eigene Musik per Upload im Admin-Panel, alles abschaltbar
+- **Sprecher und Klang:** Ansagen eines englischen Sprechers (Text auch auf Deutsch), Kampflärm und Marschmusik oder eigene Musik per Upload im Admin-Panel, alles abschaltbar
 - **Sessions mit Passwort** und ein **interner Modus**, in dem nur Eingeladene den Server sehen
 - **Admin-Panel** für Sessions, Regelwerte, Würfeltabelle und freigegebene Varianten
 - **Deutsch und Englisch:** Die Oberfläche folgt der Browsersprache und lässt sich im Einstellungsdialog umstellen
@@ -176,7 +176,7 @@ Die Feldpost (Chat) fährt per Klick auf den Reiter am rechten Rand oder mit der
 
 Ein Sprecher sagt Phasen, Kampfstufen, eroberte Kontinente, ausgeschiedene Spieler und den Sieg an.
 
-Dazu kommen Schlachtlärm und Musik (ein leiser Marsch für Pfeife und Trommeln, eigene Komposition). Alles zum Ton steckt im Einstellungsdialog hinter dem Zahnrad oben rechts: ein Gesamtschalter „Ton“ mit Gesamtlautstärke, dazu Sprecher (mit Sprache Deutsch oder Englisch), Schlachtlärm und Musik, je mit eigenem Schalter und eigener Lautstärke. Die Einstellungen gelten pro Browser und bleiben gespeichert.
+Dazu kommen Schlachtlärm und Musik (ein leiser Marsch für Pfeife und Trommeln, eigene Komposition). Alles zum Ton steckt im Einstellungsdialog hinter dem Zahnrad oben rechts: ein Gesamtschalter „Ton“ mit Gesamtlautstärke, dazu Sprecher, Schlachtlärm und Musik, je mit eigenem Schalter und eigener Lautstärke. Die Einstellungen gelten pro Browser und bleiben gespeichert.
 
 <p align="center"><img src="docs/screenshots/einstellungen.jpg" alt="Einstellungsdialog für Ton, Sprecher, Schlachtlärm und Musik" width="70%"></p>
 
@@ -186,7 +186,7 @@ Dazu kommen Schlachtlärm und Musik (ein leiser Marsch für Pfeife und Trommeln,
 
 ### Sprache
 
-Die Oberfläche gibt es auf Deutsch und Englisch, samt Gebiets- und Kontinentnamen auf der Karte, Meldungen des Servers und geheimen Missionen. Beim ersten Besuch entscheidet die Browsersprache: Deutsch für deutsche Browser, sonst Englisch. Im Einstellungsdialog unter „Sprache“ lässt sie sich umstellen; die Wahl gilt pro Browser. Mitspieler mit verschiedenen Sprachen können am selben Tisch sitzen. Der Sprecher folgt anfangs der Oberfläche, seine Sprache ist aber getrennt einstellbar.
+Die Oberfläche gibt es auf Deutsch und Englisch, samt Gebiets- und Kontinentnamen auf der Karte, Meldungen des Servers und geheimen Missionen. Beim ersten Besuch entscheidet die Browsersprache: Deutsch für deutsche Browser, sonst Englisch. Im Einstellungsdialog unter „Sprache“ lässt sie sich umstellen; die Wahl gilt pro Browser. Mitspieler mit verschiedenen Sprachen können am selben Tisch sitzen. Der Sprecher spricht immer Englisch; sein eingeblendeter Text folgt der Oberfläche.
 
 <p align="center"><img src="docs/screenshots/englisch.jpg" alt="Planungsphase mit englischer Oberfläche" width="90%"></p>
 
@@ -300,15 +300,14 @@ sudo apt install ffmpeg
 python3.11 -m venv .venv-narrator
 .venv-narrator/bin/pip install -r scripts/narrator/requirements.txt
 .venv-narrator/bin/python scripts/narrator/generate.py            # alle Ansagen
-.venv-narrator/bin/python scripts/narrator/generate.py --lang en  # nur Englisch
+.venv-narrator/bin/python scripts/narrator/generate.py --only stage3-1.mp3  # einzelne Ansage neu
 ```
 
-Stimmen:
+Gesprochen wird nur Englisch, auch bei deutscher Oberfläche; die deutschen Texte in `narrator-lines.json` sind reine Anzeigetexte und werden nicht vertont.
 
-- **Deutsch:** [Piper](https://github.com/OHF-Voice/piper1-gpl) mit der Stimme `de_DE-karlsson-low` (trainiert auf dem gemeinfreien M-AILABS-Hörbuchdatensatz). Schnell, läuft auf jedem Rechner.
-- **Englisch:** [Chatterbox Multilingual](https://github.com/resemble-ai/chatterbox) (MIT-Lizenz). Als Klangvorlage dient `scripts/narrator/ref-onyx.flac`, selbst eine Synthesestimme (Kokoro, Stimme `am_onyx`, Apache 2.0). Chatterbox würfelt etwas, deshalb erzeugt der Generator jede englische Ansage bis zu dreimal und behält per Spracherkennung (faster-whisper) den saubersten Take. Ohne Grafikkarte dauert das etwa 10 bis 30 Sekunden pro Ansage. Chatterbox legt ein unhörbares Wasserzeichen in die Aufnahmen.
+Stimme: [Chatterbox Multilingual](https://github.com/resemble-ai/chatterbox) (MIT-Lizenz). Als Klangvorlage dient `scripts/narrator/ref-onyx.flac`, selbst eine Synthesestimme (Kokoro, Stimme `am_onyx`, Apache 2.0). Chatterbox würfelt etwas, deshalb erzeugt der Generator jede englische Ansage bis zu dreimal und behält per Spracherkennung (faster-whisper) den saubersten Take. Ohne Grafikkarte dauert das etwa 10 bis 30 Sekunden pro Ansage. Chatterbox legt ein unhörbares Wasserzeichen in die Aufnahmen.
 
-Beide sind generische, frei lizenzierte Synthesestimmen und ahmen weder bekannte Sprecher noch das Originalspiel nach.
+Das ist eine generische, frei lizenzierte Synthesestimme und ahmt weder bekannte Sprecher noch das Originalspiel nach.
 
 ### Banner
 
