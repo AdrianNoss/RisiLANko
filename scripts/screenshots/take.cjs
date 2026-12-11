@@ -64,20 +64,21 @@ async function clickTerritory(page, selector, shift = false) {
 }
 
 // Wählt ein eigenes Gebiet als Ausgangspunkt, von dem aus es Ziele gibt.
-async function pickSource(page) {
+async function pickSource(page, targets = '.map-territory.target') {
   const ids = await page.locator('.map-territory.mine').evaluateAll((els) => els.map((e) => e.getAttribute('data-territory')));
   for (const id of ids) {
     if (!(await clickTerritory(page, `.map-territory[data-territory="${id}"]`))) continue;
-    if (await page.locator('.map-territory.target').count()) return id;
+    if (await page.locator(targets).count()) return id;
   }
   return null;
 }
 
 // Plant einen Angriff per Klickfolge: Ausgangsgebiet, Ziel, Armeen bestätigen.
-async function planAttack(page) {
-  if (!(await pickSource(page))) return null;
-  const target = await page.locator('.map-territory.target').first().getAttribute('data-territory');
-  if (!(await clickTerritory(page, '.map-territory.target'))) return null;
+// Ohne Angabe greift niemand einen Paktpartner an.
+async function planAttack(page, targets = '.map-territory.target:not(.pact-target)') {
+  if (!(await pickSource(page, targets))) return null;
+  const target = await page.locator(targets).first().getAttribute('data-territory');
+  if (!(await clickTerritory(page, targets))) return null;
   await page.click('.amount-dialog button[type=submit]');
   return target;
 }
@@ -158,6 +159,27 @@ async function autopilot(page) {
   await clickTerritory(anna, '.map-territory.mine', true);
   await anna.waitForTimeout(300);
   await shot(anna, 'verstaerkung');
+
+  // Bündnisse: Anna bietet Ben einen Waffenstillstand an, Ben nimmt an. Clara
+  // bietet Anna ebenfalls einen an; Anna sieht das Angebot im Fenster (Taste B).
+  const offerPact = async (p, to, rounds) => {
+    await p.keyboard.press('b');
+    await p.selectOption('.pact-form select >> nth=0', { label: to });
+    await p.selectOption('.pact-form select >> nth=1', String(rounds));
+    await p.click('button:has-text("Pakt anbieten")');
+    await p.waitForTimeout(300);
+    await p.keyboard.press('b');
+  };
+  await offerPact(anna, 'Ben', 3);
+  await ben.keyboard.press('b');
+  await ben.click('.pact-offer button:has-text("Annehmen")');
+  await ben.keyboard.press('b');
+  await offerPact(clara, 'Anna', 2);
+  await anna.keyboard.press('b');
+  await anna.waitForSelector('.pact-offer');
+  await anna.waitForTimeout(400);
+  await shot(anna, 'buendnisse');
+  await anna.keyboard.press('b');
   for (const p of pages) await p.click('button:has-text("Befehle abgeben")');
   for (const p of pages) await p.waitForSelector('.gate-card:not([hidden]) .confirm-button');
   await confirmAll(pages);
@@ -210,8 +232,9 @@ async function autopilot(page) {
   await shot(clara, 'einstellungen');
   await clara.click('button:has-text("Fertig")');
 
-  // Kampf: Ben greift auch an, alle geben ab
-  await planAttack(ben);
+  // Kampf: Ben greift auch an, und zwar seine Paktpartnerin Anna. Damit
+  // bricht er den Pakt, und alle sehen es.
+  if (!(await planAttack(ben, '.map-territory.target.pact-target'))) await planAttack(ben);
   // Clara ist schon bereit; Anna und Ben geben ab.
   for (const p of [anna, ben]) await p.click('button:has-text("Befehle abgeben")');
   // Erst sehen alle die geplanten Angriffe und bestätigen.

@@ -44,6 +44,10 @@ type Event struct {
 	Spoils bool `json:"spoils,omitempty"`
 }
 
+// Event-Arten für Bündnisse: breach = Player bricht den Pakt mit Opponent
+// (Angriff auf Target).
+const EventBreach = "breach"
+
 // JointForce ist ein Angreifer in einem gemeinsamen Angriff.
 type JointForce struct {
 	Player string   `json:"player"`
@@ -348,6 +352,19 @@ func (g *Game) Resolve(roller Roller, emit func(Event)) {
 	}
 	if len(public) > 0 {
 		r.add(Event{Kind: "march", Attacks: public, Changes: g.change(slices.Sorted(maps.Keys(marched))...)})
+		// Wer einen Paktpartner angreift, bricht den Pakt, sichtbar für alle.
+		// Greifen sich beide an, sind beide Paktbrecher.
+		var broken [][2]string
+		for _, f := range forces {
+			victim := g.Territories[f.target].Owner
+			if !slices.Contains(broken, [2]string{f.player, victim}) && g.breakPact(f.player, victim, f.target) {
+				broken = append(broken, [2]string{f.player, victim})
+				r.add(Event{Kind: EventBreach, Player: f.player, Opponent: victim, Target: f.target})
+			}
+		}
+		for _, b := range broken {
+			g.endPact(b[0], b[1])
+		}
 		if r.pacer != nil {
 			involved := map[string]bool{}
 			for _, a := range public {
@@ -716,6 +733,16 @@ func (r *resolution) normal(forces []*force) {
 	}
 }
 
+// surgeBreach prüft, ob ein Vorstoß von player auf target einen Pakt bricht, und
+// meldet den Bruch.
+func (r *resolution) surgeBreach(player, target string) {
+	victim := r.g.Territories[target].Owner
+	if r.g.breakPact(player, victim, target) {
+		r.g.endPact(player, victim)
+		r.add(Event{Kind: EventBreach, Player: player, Opponent: victim, Target: target})
+	}
+}
+
 // surges: Vorstöße laufen nur, wenn das Startgebiet jetzt dem Spieler gehört,
 // mit höchstens den dort angekommenen Armeen (eine bleibt zurück).
 func (r *resolution) surges(orders map[string]*Orders) {
@@ -742,6 +769,7 @@ func (r *resolution) surges(orders map[string]*Orders) {
 			continue
 		}
 		src.Armies -= n
+		r.surgeBreach(pl.player, pl.s.To)
 		r.battle(StageSurge, pl.player, []string{pl.s.From}, pl.s.To, n)
 	}
 }
@@ -910,6 +938,7 @@ func (r *resolution) finishRound() {
 		p.Cards = nil
 		r.add(Event{Kind: "eliminated", Player: p.ID, Opponent: r.lastLoser[p.ID]})
 	}
+	g.expirePacts()
 	for _, p := range g.Players {
 		p.Orders, p.Submitted = nil, false
 	}

@@ -402,7 +402,7 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .ready-chip { padding: 2px 8px; border-radius: 8px; font-size: 0.72rem; font-weight: 500; white-space: nowrap; color: var(--on-surface-variant); border: 1px solid var(--outline-variant); }
 .ready-chip.yes { background: #cfe5c4; border-color: #cfe5c4; color: #1f4a1a; }
 .ready-chip.offline { background: #f2d4cf; border-color: #f2d4cf; color: #6b1d16; }
-.win-badge { margin-right: 0.4rem; padding: 2px 8px; border-radius: 8px; font-size: 0.72rem; font-weight: 500; background: var(--surface-highest); color: var(--on-surface-variant); }
+.win-badge { white-space: nowrap; margin-right: 0.4rem; padding: 2px 8px; border-radius: 8px; font-size: 0.72rem; font-weight: 500; background: var(--surface-highest); color: var(--on-surface-variant); }
 .win-badge.done { background: #cfe5c4; color: #1f4a1a; }
 .g-player.mine { background: var(--primary-container); color: var(--on-primary-container); }
 .g-player.out { opacity: 0.45; }
@@ -1193,3 +1193,30 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .music-table input[type='radio'] { width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }
 .music-admin .scroll + .flag { display: block; margin-top: 0.5rem; }
 .music-admin .flag + .hint { display: block; margin-bottom: 0.4rem; }
+/* Bündnisse: Paktzeichen in der Feldherrenleiste, Fenster unten, Warnungen beim Planen. */
+.icon { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.15em; flex: none; }
+.g-player-marks { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.pact-mark { color: var(--success); display: inline-flex; }
+.breach-mark { color: #b3261e; display: inline-flex; align-items: center; font-size: 0.72rem; font-weight: 700; }
+.top-left.fit-compact .g-player-marks,
+.top-left.fit-tiny .g-player-marks { position: absolute; left: -3px; top: -4px; padding: 0 2px; border-radius: 8px; background: var(--surface-highest); font-size: 0.7rem; }
+.map-territory.target.pact-target { stroke: #b3261e; stroke-dasharray: 2 5; }
+.pact-warn { color: #b3261e; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 0.3rem; }
+p.pact-warn { display: flex; margin: 0 0 0.4rem; }
+.gate-breach { color: #b3261e; font-weight: 600; display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.g-log li.breach { color: #b3261e; }
+.bottom-dock > .g-pacts { width: min(24rem, 100%); }
+.game:has(.battle:not([hidden])) .g-pacts { display: none; }
+.g-pacts .win-body > * + * { margin-top: 0.6rem; }
+.g-pacts h3 { margin: 0.8rem 0 0.2rem; font-size: 0.85rem; color: var(--on-surface-variant); }
+.pact-offer { padding: 0.6rem 0.8rem; border-radius: var(--radius-m); background: var(--success-container); }
+.pact-offer p { margin: 0 0 0.5rem; }
+.pact-list, .pact-breaches { list-style: none; padding: 0; margin: 0; }
+.pact-list li, .pact-breaches li { padding: 0.15rem 0; }
+.pact-list li.mine { font-weight: 500; }
+.pact-list .pact-icon { color: var(--success); }
+.pact-breaches .breach-icon { color: #b3261e; }
+.pact-out { justify-content: space-between; font-size: 0.9rem; }
+.pact-form { flex-wrap: wrap; gap: 0.4rem; }
+.pact-form select { flex: 1 1 7rem; min-width: 0; }
+.pact-rule { margin: 0.3rem 0 0; font-size: 0.8rem; }

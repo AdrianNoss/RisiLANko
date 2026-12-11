@@ -14,6 +14,8 @@ type PublicPlayer struct {
 	// Punktzahl fürs Rundenlimit
 	Score int `json:"score"`
 	Team  int `json:"team,omitempty"`
+	// So oft hat der Spieler einen Pakt gebrochen.
+	Breaches int `json:"breaches,omitempty"`
 	// Missionen werden erst nach Spielende aufgedeckt.
 	Mission *Mission `json:"mission,omitempty"`
 }
@@ -25,6 +27,8 @@ type Private struct {
 	Budget   int      `json:"budget"`
 	Orders   *Orders  `json:"orders"`
 	Mission  *Mission `json:"mission,omitempty"`
+	// Offene Pakt-Angebote von und an den Spieler
+	Offers []PactOffer `json:"offers"`
 }
 
 // View ist die Ansicht einer Partie für einen Spieler oder Zuschauer.
@@ -47,6 +51,9 @@ type View struct {
 	Rules ClientRules `json:"rules"`
 	// Verlauf aller Runden, nur nach Partieende (Auswertung).
 	History []RoundStats `json:"history,omitempty"`
+	// Bündnisse: alle geschlossenen Pakte (laufend und kommend) und alle Brüche.
+	Pacts    []Pact   `json:"pacts"`
+	Breaches []Breach `json:"breaches"`
 }
 
 type ClientRules struct {
@@ -80,6 +87,8 @@ func (g *Game) ViewFor(playerID string) View {
 	if g.Phase == PhaseFinished {
 		v.History = g.History
 	}
+	v.Pacts = append([]Pact{}, g.Pacts...)
+	v.Breaches = append([]Breach{}, g.Breaches...)
 	if g.Phase == PhaseResolving || g.Phase == PhaseReview || g.Phase == PhaseMove || g.Phase == PhaseFinished {
 		v.Before, v.Events, v.Live = g.Before, g.Events, g.Live
 	}
@@ -88,7 +97,7 @@ func (g *Game) ViewFor(playerID string) View {
 			ID: p.ID, Name: p.Name, Color: p.Color, Cards: len(p.Cards),
 			Territories: g.territoryCount(p.ID), Armies: g.armyCount(p.ID),
 			Eliminated: p.Eliminated, Submitted: p.Submitted,
-			Score: g.Score(p.ID), Team: p.Team,
+			Score: g.Score(p.ID), Team: p.Team, Breaches: g.breachCount(p.ID),
 		}
 		if g.Phase == PhaseFinished {
 			pp.Mission = p.Mission
@@ -102,7 +111,13 @@ func (g *Game) ViewFor(playerID string) View {
 			if cards == nil {
 				cards = []Card{}
 			}
-			v.You = &Private{PlayerID: p.ID, Cards: cards, Budget: p.Budget, Orders: p.Orders, Mission: p.Mission}
+			offers := []PactOffer{}
+			for _, o := range g.Offers {
+				if o.From == p.ID || o.To == p.ID {
+					offers = append(offers, o)
+				}
+			}
+			v.You = &Private{PlayerID: p.ID, Cards: cards, Budget: p.Budget, Orders: p.Orders, Mission: p.Mission, Offers: offers}
 		}
 	}
 	return v

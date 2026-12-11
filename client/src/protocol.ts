@@ -60,6 +60,8 @@ export type ClientMessage =
   | { t: 'orders'; orders: Orders }
   | { t: 'backToLobby' }
   | { t: 'dice'; action: 'roll' | 'retreat' | 'blitz' }
+  /** Bündnisse: offer (an to für rounds Runden), accept/decline (Angebot von to), withdraw (eigenes Angebot an to) */
+  | { t: 'pact'; action: 'offer' | 'accept' | 'decline' | 'withdraw'; to: string; rounds?: number }
   /** Bestätigt das offene Tor (Gate) */
   | { t: 'confirm' };
 
@@ -142,7 +144,8 @@ export interface JointForce {
 }
 
 export interface GameEvent {
-  kind: 'reinforce' | 'march' | 'clash' | 'battle' | 'spoils' | 'move' | 'card' | 'eliminated' | 'victory';
+  /** breach: player bricht den Pakt mit opponent (Angriff auf target) */
+  kind: 'reinforce' | 'march' | 'breach' | 'clash' | 'battle' | 'spoils' | 'move' | 'card' | 'eliminated' | 'victory';
   /** 1 Grenzgefecht, 2 Mehrfrontenangriff, 3 normaler Angriff, 4 Vorstoß */
   stage?: number;
   player?: string;
@@ -207,6 +210,8 @@ export interface PublicPlayer {
   /** Punkte fürs Rundenlimit: Gebiete plus doppelter Kontinentbonus */
   score: number;
   team?: number;
+  /** So oft hat der Spieler einen Pakt gebrochen */
+  breaches?: number;
   /** Erst nach Spielende sichtbar */
   mission?: Mission;
 }
@@ -228,10 +233,37 @@ export interface GameView {
   before?: Record<string, TerritoryState>;
   events?: GameEvent[];
   live?: LiveBattle;
-  you?: { playerId: string; cards: Card[]; budget: number; orders: Orders | null; mission?: Mission };
+  you?: { playerId: string; cards: Card[]; budget: number; orders: Orders | null; mission?: Mission; offers?: PactOffer[] };
   rules: { setSoldiers: number; setRiders: number; setCannons: number; setMixed: number; territoryBonus: number; maxSurges: number; forcedTradeAt: number; reinforceCap?: number };
   /** Verlauf aller Runden, nur nach Partieende */
   history?: RoundStats[];
+  /** Bündnisse: alle geschlossenen Pakte (laufend und kommend), öffentlich */
+  pacts?: Pact[];
+  /** Alle Paktbrüche der Partie, öffentlich */
+  breaches?: Breach[];
+}
+
+/** Waffenstillstand zwischen a und b von Runde since bis einschließlich until. */
+export interface Pact {
+  a: string;
+  b: string;
+  since: number;
+  until: number;
+}
+
+/** Offenes Pakt-Angebot, sichtbar nur für Anbieter und Empfänger. */
+export interface PactOffer {
+  from: string;
+  to: string;
+  rounds: number;
+}
+
+/** player hat in Runde round den Pakt mit victim gebrochen (Angriff auf target). */
+export interface Breach {
+  round: number;
+  player: string;
+  victim: string;
+  target: string;
 }
 
 /** Stand am Ende einer Runde; Listen nach players geordnet, Runde 0 = nach der Verteilphase. */
