@@ -438,13 +438,13 @@ NAME_OFFSET = {
 # --- Zeichnen ----------------------------------------------------------------
 
 TINTS = {
-    "nordamerika": "#d8c49a",
-    "suedamerika": "#c9c08e",
-    "europa": "#d6b9a0",
-    "afrika": "#dcc38c",
-    "asien": "#c7b899",
-    "ozeanien": "#cdbf9f",
-    "antarktis": "#e6e0d0",
+    "nordamerika": "#d8bd6a",
+    "suedamerika": "#d98c86",
+    "europa": "#8fb0d3",
+    "afrika": "#e2a35e",
+    "asien": "#a3c48c",
+    "ozeanien": "#b897c9",
+    "antarktis": "#dcdcd4",
 }
 
 
@@ -585,6 +585,10 @@ def render(game, shapes, touching):
         ".marker{fill-opacity:.35;stroke-dasharray:4 4}"
         ".paper{mix-blend-mode:multiply;pointer-events:none}"
         ".frame{fill:none;stroke:#2e2115}"
+        ".legend-box{fill:#efe3c6;stroke:#2e2115;stroke-width:2.5}.legend-inner{fill:none;stroke:#2e2115;stroke-width:1}"
+        ".legend-swatch{stroke:#2e2115;stroke-width:1.2}"
+        ".legend-title{font-family:Georgia,'Palatino Linotype',serif;font-size:19px;font-variant:small-caps;fill:#2e2115;text-anchor:middle;font-weight:bold}"
+        ".legend-text{font-family:Georgia,'Palatino Linotype',serif;font-size:16px;fill:#2e2115}"
         ".ink-thin{fill:none;stroke:#3b2c1c;stroke-width:1.2}"
         ".rose-dark{fill:#3b2c1c}.rose-light{fill:#efe3c6;stroke:#3b2c1c;stroke-width:1}"
         ".rose-n{font-family:Georgia,'Palatino Linotype',serif;font-size:22px;fill:#3b2c1c;text-anchor:middle;font-weight:bold}"
@@ -612,7 +616,8 @@ def render(game, shapes, touching):
     out.append(f'<path class="coast" d="{path_d(land)}" pointer-events="none"/>\n')
     out.append(f'<path class="cont" d="{"".join(cont_lines)}" pointer-events="none"/>\n')
     out.append(f'<image class="paper" href="data:image/jpeg;base64,{texture()}" x="0" y="0" width="{W:g}" height="{H:g}" preserveAspectRatio="none"/>\n')
-    out.append(compass(310, 790, 62) + "\n")
+    out.append(compass(850, 800, 62) + "\n")
+    out.append(legend(game, 36, 745))
     out.append('<g id="names">')
     for tid in names:
         x, y = label[tid]
@@ -623,6 +628,24 @@ def render(game, shapes, touching):
     out.append(f'<rect class="frame" x="4" y="4" width="{W - 8:g}" height="{H - 8:g}" stroke-width="5"/>')
     out.append(f'<rect class="frame" x="13" y="13" width="{W - 26:g}" height="{H - 26:g}" stroke-width="1.2"/>\n')
     out.append("</svg>\n")
+    return "".join(out)
+
+
+def legend(game, x, y):
+    """Kartusche mit Kontinentfarben und Bonus."""
+    rows = game["continents"]
+    w, line = 250, 25
+    hgt = 46 + line * len(rows)
+    out = [f'<g id="legend" transform="translate({x},{y})" pointer-events="none">']
+    out.append(f'<rect width="{w}" height="{hgt}" class="legend-box"/>')
+    out.append(f'<rect x="5" y="5" width="{w - 10}" height="{hgt - 10}" class="legend-inner"/>')
+    out.append(f'<text x="{w / 2}" y="31" class="legend-title">Kontinente</text>')
+    for i, c in enumerate(rows):
+        ry = 48 + i * line
+        out.append(f'<rect x="18" y="{ry}" width="26" height="17" fill="{TINTS.get(c["id"], "#ccc")}" class="legend-swatch"/>')
+        out.append(f'<text x="54" y="{ry + 14}" class="legend-text">{escape(c["name"])}</text>')
+        out.append(f'<text x="{w - 18}" y="{ry + 14}" class="legend-text" style="text-anchor:end">+{c["bonus"]}</text>')
+    out.append("</g>\n")
     return "".join(out)
 
 
