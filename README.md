@@ -1,12 +1,103 @@
-# RisiLANko
+<p align="center">
+  <img src="docs/banner.jpg" alt="RisiLANko – Eroberung im Gleichzug für die LAN-Party" width="100%">
+</p>
 
-Rundenbasiertes Eroberungsspiel für LAN-Partys. Alle spielen im Browser, ein zentraler Server im Docker-Container führt die Partie. Läuft unter Linux und Windows, komplett offline im LAN.
+<p align="center">
+  <b>Rundenbasiertes Eroberungsspiel für LAN-Partys.</b><br>
+  Alle spielen im Browser, ein Server im Docker-Container führt die Partie.<br>
+  Linux und Windows gemischt, bis zu 10 Feldherren je Tisch, komplett offline im LAN.
+</p>
 
-Stand: spielbar im Gleichzug. Lobby mit bis zu 10 Plätzen, Startarmeen verteilen, Planung mit Verstärken, Angriffen, Vorstößen, Verschieben und Kartentausch, Auflösung in vier Kampfstufen mit Rückblick für alle, Nachschubkarten, Ausscheiden und Sieg. Admin-Panel mit Kartenübersicht und „Partie beenden“.
+<p align="center">
+  <a href="#installation">Installation</a> ·
+  <a href="#erste-partie">Erste Partie</a> ·
+  <a href="#spielregeln">Spielregeln</a> ·
+  <a href="#konfiguration">Konfiguration</a> ·
+  <a href="#entwickeln">Entwickeln</a>
+</p>
 
-## So läuft eine Partie
+<p align="center">
+  <img src="docs/screenshots/planung.jpg" alt="Planungsphase auf der Pergamentkarte Erde" width="90%">
+</p>
 
-1. Alle nehmen in der Lobby einen Platz und klicken „Bereit“. Der Gastgeber (wer zuerst beigetreten ist) startet.
+## Was RisiLANko kann
+
+- **Gleichzug statt Warten:** Alle planen gleichzeitig und verdeckt, dann löst der Server die Runde in vier Kampfstufen auf. Keiner sitzt eine halbe Stunde daneben.
+- **Bis zu 10 Feldherren** pro Partie, beliebig viele Partien gleichzeitig auf einem Server
+- **Pergamentkarte „Erde“** mit 60 Gebieten in 7 Kontinenten, Kontinentbonus, Zoom und Verschieben
+- **Kampfansicht für alle:** ein kleines 3D-Diorama mit Holzfiguren, Farbwürfeln, Würfeln-Knopf und Rückzug
+- **Spielvarianten:** Weltherrschaft, Rundenlimit mit Punkten, geheime Missionen, Teams
+- **Feldpost:** Chat an alle, ans Team oder privat, als einfahrbares Fenster
+- **Sprecher und Klang:** Ansagen auf Deutsch oder Englisch, Kampflärm und Marschmusik, alles abschaltbar
+- **Sessions mit Passwort** und ein **interner Modus**, in dem nur Eingeladene den Server sehen
+- **Admin-Panel** für Sessions, Regelwerte, Würfeltabelle und freigegebene Varianten
+- **Ein Container, keine Cloud:** Schriften, Grafiken und Töne kommen vom eigenen Server
+
+## Installation
+
+### Mit Docker (empfohlen)
+
+Voraussetzung ist ein Rechner im LAN mit Docker und Docker Compose, zum Beispiel ein Linux-Server, ein NAS oder ein Windows-PC mit Docker Desktop. Die Mitspieler brauchen nur einen aktuellen Browser.
+
+```sh
+git clone https://github.com/AdrianNoss/RisiLANko.git
+cd RisiLANko
+cp .env.example .env        # Admin-Passwort und Wunschwerte eintragen
+docker compose up -d --build
+```
+
+Danach öffnen alle im Browser `http://<ip-des-servers>:8080`. Das Admin-Panel liegt unter `http://<ip-des-servers>:8080/admin`.
+
+- **Admin-Passwort:** steht in der `.env` unter `RISILANKO_ADMIN_PASSWORD`. Ohne Eintrag erzeugt der Server beim Start eins und schreibt es ins Log: `docker compose logs risilanko`.
+- **Anderer Port:** `RISILANKO_PORT` in der `.env` ändern.
+- **Firewall:** Den Port (Standard 8080, TCP) auf dem Server freigeben, unter Linux etwa `sudo ufw allow 8080/tcp`, unter Windows in der Windows-Firewall eine eingehende Regel anlegen.
+- **Aktualisieren:** `git pull && docker compose up -d --build`
+- **Stoppen:** `docker compose down`
+
+Eigene Karten lassen sich einhängen, ohne das Image neu zu bauen: siehe die auskommentierten `volumes` in `docker-compose.yml`.
+
+### Ohne Docker
+
+Mit Go 1.26 und Node.js 22 lässt sich RisiLANko auch direkt bauen, unter Linux wie unter Windows:
+
+```sh
+cd client && npm ci && npm run build && cd ..
+cd server && go build -o risilanko ./cmd/risilanko && cd ..
+RISILANKO_MAPS_DIR=maps RISILANKO_CLIENT_DIR=client/dist RISILANKO_ADMIN_PASSWORD=geheim ./server/risilanko
+```
+
+Unter Windows (PowerShell) die Variablen vorher mit `$env:RISILANKO_ADMIN_PASSWORD="geheim"` usw. setzen und `go build -o risilanko.exe ./cmd/risilanko` verwenden.
+
+## Erste Partie
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/startseite.jpg" alt="Startseite mit Sessions"></td>
+    <td width="50%"><img src="docs/screenshots/lobby.jpg" alt="Lobby mit Plätzen, Farben und Spielvariante"></td>
+  </tr>
+  <tr>
+    <td><b>Startseite:</b> offene Sessions, ein Schloss zeigt Passwortschutz. Rechts legt man eine neue an.</td>
+    <td><b>Lobby:</b> Platz nehmen, Farbe wählen, „Bereit“. Der Gastgeber wählt Karte und Variante und startet.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/kampf.jpg" alt="Kampfansicht mit Holzfiguren"></td>
+    <td><img src="docs/screenshots/feldpost.jpg" alt="Feldpost als einfahrbares Fenster"></td>
+  </tr>
+  <tr>
+    <td><b>Kampf:</b> Alle sehen jeden Kampf. Angreifer und Verteidiger würfeln per Knopf oder Leertaste.</td>
+    <td><b>Feldpost:</b> Nachrichten an alle, ans Team oder privat. Taste C klappt sie ein und aus.</td>
+  </tr>
+</table>
+
+1. Einer legt auf der Startseite eine Session an, auf Wunsch mit Passwort. Den Direktlink `/s/<code>` zeigt die App-Leiste oben, ein Klick kopiert ihn.
+2. Alle anderen klicken die Session in der Liste an oder öffnen den Link, geben einen Namen ein und nehmen einen Platz.
+3. Sind alle bereit, startet der Gastgeber. Wer zwischendurch den Browser neu lädt, bekommt seinen Platz zurück.
+
+Während der Partie gehört der ganze Bildschirm der Karte. Feldherren (Taste F), Befehle und Bericht (Taste B) und die Feldpost (Taste C) schweben als einklappbare Fenster darüber.
+
+## Spielregeln
+
+1. Auf der Startseite eine Session anlegen oder einer beitreten. In der Lobby nehmen alle einen Platz und klicken „Bereit“. Der Gastgeber (wer zuerst beigetreten ist) startet.
 2. Die Gebiete werden zufällig verteilt. Alle setzen gleichzeitig ihre Startarmeen (Klick auf ein eigenes Gebiet, Umschalt-Klick setzt fünf, Rechtsklick nimmt eine zurück).
 3. Jede Runde planen alle gleichzeitig und verdeckt: Verstärken, Angreifen, Vorstöße, einmal Verschieben, Karten eintauschen. Die Runde endet, wenn alle abgegeben haben oder die Zeit abläuft. Nicht gesetzte Armeen landen zufällig auf eigenen Gebieten.
 4. Der Server löst die Runde auf: Verstärkungen, Ausmarsch, Grenzgefechte, Mehrfrontenangriffe, normale Angriffe, Vorstöße, Verschieben. Jeder Kampf öffnet bei allen die Kampfansicht: ein kleines 3D-Diorama mit Holzfiguren (Fußsoldat 1, Reiter 10, Kanone 20), Salven, Rauch, umfallenden Verlusten, Kampflärm, Schreien und Jubel. Gewürfelt wird mit Farbwürfeln: Jede angreifende Front wirft einen 12-seitigen Würfel (Augen 1 bis 6, je nach Farbe unterschiedlich oft) gegen einen Würfel des Verteidigers; Gleichstand gewinnt der Angreifer. Je größer die Armee, desto stärker die Farbe (Weiß, Gelb, Orange, Rot, Schwarz). Wer einen Vergleich verliert, büßt so viele Armeen ein, wie der schwächste Würfel des Wurfs angibt (Weiß 1 bis Schwarz 5); schrumpft ein Heer unter eine Schwelle, würfelt es ab dem nächsten Wurf mit der schwächeren Farbe. Greifen mehrere Spieler dasselbe Gebiet an, kämpfen sie gemeinsam gegen den Verteidiger (jede Front mit eigenem Würfel); fällt das Gebiet, würfeln die überlebenden Angreifer untereinander um die Kriegsbeute. Die Tabelle lässt sich im Admin-Panel ändern. Angreifer und Verteidiger drücken für jeden Wurf „Würfeln“ (oder die Leertaste); gewürfelt wird, wenn beide bereit sind. Wer nicht rechtzeitig drückt oder getrennt ist, würfelt automatisch (Standard nach 8 Sekunden). Der Angreifer kann jederzeit „Durchkämpfen“ oder „Rückzug“ wählen; beim Rückzug kehren die übrigen Armeen ins Startgebiet zurück.
@@ -16,12 +107,14 @@ Die Regeln stehen in `server/internal/game`. Kurzfassung der Auflösung:
 
 | Stufe | Wann | Ablauf |
 | --- | --- | --- |
-| Grenzgefecht | zwei Spieler greifen sich an derselben Grenze gegenseitig an | beide Angriffsarmeen würfeln mit bis zu 3 Würfeln gegeneinander, Gleichstand kostet beide eine Armee; der Sieger zieht in einer späteren Stufe gegen die zurückgebliebenen Verteidiger weiter |
-| Mehrfrontenangriff | mehrere Spieler greifen dasselbe Gebiet an | der stärkste Angreifer zuerst, wer erobert, verteidigt gegen die nächsten |
-| Angriff | ein Angreifer gegen ein Gebiet | bis zu 3 gegen bis zu 2 Würfel, Gleichstand gewinnt der Verteidiger, gekämpft wird bis zum Ende |
+| Grenzgefecht | zwei Spieler greifen sich an derselben Grenze gegenseitig an | beide Angriffsarmeen werfen je einen Farbwürfel, bei Gleichstand verlieren beide; der Sieger zieht in einer späteren Stufe gegen die zurückgebliebenen Verteidiger weiter |
+| Mehrfrontenangriff | mehrere Spieler greifen dasselbe Gebiet an | alle Angreifer kämpfen gemeinsam gegen den Verteidiger, jede Front mit eigenem Würfel; fällt das Gebiet, würfeln die Überlebenden um die Beute |
+| Angriff | ein Angreifer gegen ein Gebiet | Farbwürfel gegen Farbwürfel, Gleichstand gewinnt der Angreifer; gekämpft wird bis zum Ende oder bis zum Rückzug |
 | Vorstoß | Folgeangriff aus einem Gebiet, das man in dieser Runde erobern will | läuft nur nach erfolgreicher Eroberung, höchstens mit den dort angekommenen Armeen; vorher für andere unsichtbar |
 
-Die Karte lässt sich mit dem Mausrad oder den Knöpfen oben rechts zoomen und mit gedrückter Maustaste verschieben.
+Die Karte lässt sich mit dem Mausrad oder den Knöpfen unten rechts zoomen und mit gedrückter Maustaste verschieben.
+
+Armeen in einem Angriffsbefehl verteidigen ihr Startgebiet nicht mehr. Angriffe eines Spielers aus mehreren Gebieten auf dasselbe Ziel kämpfen gemeinsam.
 
 ### Spielvarianten
 
@@ -34,30 +127,65 @@ Der Gastgeber wählt in der Lobby die Siegbedingung und ob in Teams gespielt wir
 | Geheime Mission | wer sein geheimes Ziel zuerst erfüllt (Gebiete halten, starke Gebiete halten, zwei Kontinente beherrschen oder einen Gegner besiegen); erfüllen es mehrere in derselben Runde, gewinnt, wer mehr Gebiete hat. Fällt der Gegner durch andere, gibt es ein Ersatzziel. Die Zielgrößen richten sich nach der Spielerzahl. |
 | Teams (zusätzlich, bis zu 5 Teams) | Teams gewinnen gemeinsam, greifen sich nicht an und dürfen Armeen ins Teamgebiet verschieben; beim Rundenlimit zählt die Summe der Teampunkte. Nicht mit geheimen Missionen kombinierbar. |
 
+### Feldpost, Sprecher und Klang
+
 Die Feldpost (Chat) fährt per Klick auf den Reiter am rechten Rand oder mit der Taste C aus, ohne die Karte zu verdecken. Nachrichten gehen an alle, ans eigene Team oder an einen einzelnen Spieler; ein Klick auf den Absender antwortet direkt. Bei geschlossener Feldpost zählt ein Abzeichen die ungelesenen Nachrichten.
 
 Ein Sprecher sagt Phasen, Kampfstufen, eroberte Kontinente, ausgeschiedene Spieler und den Sieg an. In der Spielleiste lässt er sich pro Browser ein- und ausschalten, auf Deutsch oder Englisch stellen und leiser drehen.
 
 Daneben schaltet jeder Spieler für sich „Lärm“ (Kampfgeräusche) und „Musik“ (ein leiser Marsch für Pfeife und Trommeln, eigene Komposition) ein und aus und stellt die Lautstärke ein. Lärm, Musketen, Kanonen und Musik entstehen im Browser; Schreie und Jubel sind CC0-Aufnahmen von Freesound (Herkunft in `client/public/audio/sfx/CREDITS.md`, Werkzeug in `scripts/sfx/`).
 
-Armeen in einem Angriffsbefehl verteidigen ihr Startgebiet nicht mehr. Angriffe eines Spielers aus mehreren Gebieten auf dasselbe Ziel kämpfen gemeinsam.
+## Sessions und Zugang
 
-## Spielen auf der LAN-Party
+- **Sessions:** Jede Session ist eine eigene Partie mit eigener Lobby und eigener Feldpost, so laufen mehrere Tische gleichzeitig. Leere Sessions verschwinden nach 30 Minuten, das Admin-Panel kann Sessions schließen und Partien beenden.
+- **Session-Passwort:** Wer eine Session anlegt, kann ein Passwort vergeben. Die Seite fragt es vor dem Betreten ab, auch für Zuschauer. Der Server speichert nur einen Hash.
+- **Interner Modus:** Mit einem Server-Passwort (`RISILANKO_SERVER_PASSWORD` oder im Admin-Panel) ist schon die Startseite gesperrt. Wer es nicht kennt, sieht keine Sessions und kommt auch per Direktlink nicht hinein. Angemeldete Browser bleiben 30 Tage angemeldet, ein neues Passwort meldet alle Geräte ab.
+- **Admin-Panel:** geschützt mit `RISILANKO_ADMIN_PASSWORD`. Falsche Server-, Session- und Admin-Passwörter werden gebremst.
+- **Internet:** RisiLANko ist fürs LAN gebaut. Wer es ins Internet stellt, sollte einen Reverse-Proxy mit HTTPS davorsetzen, sonst gehen Passwörter im Klartext über die Leitung.
+
+<p align="center"><img src="docs/screenshots/admin.jpg" alt="Admin-Panel mit Sessions und Regelwerten" width="80%"></p>
+
+## Konfiguration
+
+Alle Einstellungen kommen als Umgebungsvariablen, mit Docker Compose aus der `.env`.
+
+| Variable | Standard | Bedeutung |
+| --- | --- | --- |
+| `RISILANKO_ADDR` | `:8080` | Adresse und Port |
+| `RISILANKO_MAPS_DIR` | `maps` | Kartenordner |
+| `RISILANKO_CLIENT_DIR` | `client/dist` | Gebauter Browser-Client |
+| `RISILANKO_ADMIN_PASSWORD` | zufällig | Passwort fürs Admin-Panel |
+| `RISILANKO_DEV_ORIGINS` | leer | Zusätzlich erlaubte WebSocket-Origins, kommagetrennt |
+| `RISILANKO_PLAN_SECONDS` | `60` | Planungszeit pro Runde |
+| `RISILANKO_PLACE_SECONDS` | `60` | Zeit zum Verteilen der Startarmeen |
+| `RISILANKO_DICE_SECONDS` | `8` | Wartezeit auf den Würfeln-Knopf, danach wird automatisch gewürfelt; `0` = kein Auto-Würfeln |
+| `RISILANKO_SMALL_BATTLE` | `0` | Kämpfe, in denen beide Seiten weniger Armeen haben, laufen ohne Knopf; `0` = aus |
+| `RISILANKO_MAX_SESSIONS` | `20` | Höchstzahl gleichzeitiger Sessions (Partien) |
+| `RISILANKO_SESSION_IDLE` | `30` | Minuten, nach denen eine leere Session verschwindet |
+| `RISILANKO_SERVER_PASSWORD` | leer | Interner Modus: Startseite und Sessions nur mit diesem Passwort; leer = offen. Im Admin-Panel änderbar (gilt bis zum Neustart) |
+
+Planungszeit, Aufstellungszeit, Würfel-Wartezeit und die Grenze für kleine Kämpfe lassen sich zusätzlich im Admin-Panel unter „Regelwerte“ ändern. Diese Änderungen gelten bis zum Neustart des Servers.
+
+## Entwickeln
+
+Voraussetzungen: Go 1.26 und Node.js 22.
 
 ```sh
-cp .env.example .env      # Admin-Passwort eintragen
-docker compose up -d --build
+# Server (Port 8080)
+cd server && RISILANKO_MAPS_DIR=../maps RISILANKO_ADMIN_PASSWORD=test go run ./cmd/risilanko
+
+# Client mit Hot Reload (Port 5173, leitet /ws, /api und /maps an den Server weiter)
+cd client && npm install && npm run dev
 ```
 
-Danach öffnen alle im Browser `http://<server-ip>:8080`. Das Admin-Panel liegt unter `/admin`. Ohne gesetztes Passwort erzeugt der Server beim Start eins und schreibt es ins Log (`docker compose logs`).
+Tests und Prüfungen:
 
-Die Startseite listet alle Sessions. Jede Session ist eine eigene Partie mit eigener Lobby und eigener Feldpost, so laufen mehrere Tische gleichzeitig auf einem Server. Wer eine Session anlegt, kann ein Passwort vergeben; dann fragt die Seite es vor dem Betreten ab, auch für Zuschauer. Der Server speichert nur einen Hash davon. Jede Session hat einen Direktlink `/s/<code>`, den die App-Leiste zum Kopieren anbietet. Leere Sessions verschwinden nach 30 Minuten, das Admin-Panel kann Sessions schließen. Im Internet Passwörter nur über HTTPS nutzen.
+```sh
+cd server && go vet ./... && go test ./...
+cd client && npm run build
+```
 
-Im **internen Modus** ist schon die Startseite gesperrt: Wer das Server-Passwort nicht kennt, sieht keine Sessions und kommt auch per Direktlink nicht hinein. Der Admin vergibt das Passwort per `RISILANKO_SERVER_PASSWORD` oder im Admin-Panel; ein neues Passwort meldet alle Geräte ab. Angemeldete Browser bleiben 30 Tage angemeldet (Cookie). Falsche Server-, Session- und Admin-Passwörter werden gebremst.
-
-Wer einen Browser neu lädt, bekommt seinen Platz zurück: der Browser merkt sich je Session ein Token und den Zugang.
-
-## Aufbau
+### Aufbau
 
 | Ordner | Inhalt |
 | --- | --- |
@@ -95,45 +223,7 @@ python3 scripts/map/build_erde.py
 
 Für eigene Karten erzeugt `cd server && go run ./cmd/mapsvg ../maps/<id>` eine schematische Platzhaltergrafik aus `map.json` (Kreise statt Flächen), mit der sich eine Karte schon spielen lässt, bevor sie gezeichnet ist.
 
-## Entwickeln
-
-Voraussetzungen: Go 1.26 und Node.js 22.
-
-```sh
-# Server (Port 8080)
-cd server && RISILANKO_MAPS_DIR=../maps RISILANKO_ADMIN_PASSWORD=test go run ./cmd/risilanko
-
-# Client mit Hot Reload (Port 5173, leitet /ws, /api und /maps an den Server weiter)
-cd client && npm install && npm run dev
-```
-
-Tests und Prüfungen:
-
-```sh
-cd server && go vet ./... && go test ./...
-cd client && npm run build
-```
-
-### Umgebungsvariablen des Servers
-
-| Variable | Standard | Bedeutung |
-| --- | --- | --- |
-| `RISILANKO_ADDR` | `:8080` | Adresse und Port |
-| `RISILANKO_MAPS_DIR` | `maps` | Kartenordner |
-| `RISILANKO_CLIENT_DIR` | `client/dist` | Gebauter Browser-Client |
-| `RISILANKO_ADMIN_PASSWORD` | zufällig | Passwort fürs Admin-Panel |
-| `RISILANKO_DEV_ORIGINS` | leer | Zusätzlich erlaubte WebSocket-Origins, kommagetrennt |
-| `RISILANKO_PLAN_SECONDS` | `60` | Planungszeit pro Runde |
-| `RISILANKO_PLACE_SECONDS` | `60` | Zeit zum Verteilen der Startarmeen |
-| `RISILANKO_DICE_SECONDS` | `8` | Wartezeit auf den Würfeln-Knopf, danach wird automatisch gewürfelt; `0` = kein Auto-Würfeln |
-| `RISILANKO_SMALL_BATTLE` | `0` | Kämpfe, in denen beide Seiten weniger Armeen haben, laufen ohne Knopf; `0` = aus |
-| `RISILANKO_MAX_SESSIONS` | `20` | Höchstzahl gleichzeitiger Sessions (Partien) |
-| `RISILANKO_SESSION_IDLE` | `30` | Minuten, nach denen eine leere Session verschwindet |
-| `RISILANKO_SERVER_PASSWORD` | leer | Interner Modus: Startseite und Sessions nur mit diesem Passwort; leer = offen. Im Admin-Panel änderbar (gilt bis zum Neustart) |
-
-Planungszeit, Aufstellungszeit, Würfel-Wartezeit und die Grenze für kleine Kämpfe lassen sich zusätzlich im Admin-Panel unter „Regelwerte“ ändern. Diese Änderungen gelten bis zum Neustart des Servers.
-
-## Sprecher
+### Sprecher
 
 Die Ansagetexte stehen in `client/src/narrator-lines.json`: pro Sprache und Moment mehrere Varianten. `text` ist der angezeigte Text, `speak` (optional) der gesprochene, falls der Anzeigetext Spielernamen enthält. Die Audiodateien liegen fertig in `client/public/audio/narrator/` und werden mit eingecheckt, damit der Docker-Build keine Sprachsynthese braucht. Nach einer Textänderung neu erzeugen.
 
@@ -154,6 +244,10 @@ Stimmen:
 
 Beide sind generische, frei lizenzierte Synthesestimmen und ahmen weder bekannte Sprecher noch das Originalspiel nach.
 
+### Banner
+
+Das Banner oben ist eine HTML-Seite aus einem Ausschnitt der eigenen Karte und wird mit Playwright gerendert: `node scripts/banner/render.cjs`.
+
 ## Eigenständigkeit
 
-RisiLANko ist ein eigenständiges Spiel. Namen, Karte, Gebietsaufteilung, Grafiken und Töne sind eigene Entwürfe; aus anderen Spielen wird nichts übernommen.
+RisiLANko ist ein eigenständiges Spiel. Namen, Karte, Gebietsaufteilung, Grafiken, Banner und Töne sind eigene Entwürfe oder frei lizenziert (Küstendaten von Natural Earth, gemeinfrei; Schreie und Jubel CC0, siehe `client/public/audio/sfx/CREDITS.md`). Aus anderen Spielen wird nichts übernommen.

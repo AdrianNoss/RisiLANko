@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- Banner für die README. Rendern: node scripts/banner/render.cjs (braucht Playwright) -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; }
+  .banner {
+    position: relative;
+    width: 1280px;
+    height: 400px;
+    overflow: hidden;
+    background: #efe3c6;
+    font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', Palatino, 'DejaVu Serif', serif;
+    color: #2f2418;
+  }
+  /* Ausschnitt der eigenen Pergamentkarte "Erde": Atlantik, Europa, Afrika */
+  .map {
+    position: absolute;
+    width: 2000px;
+    left: -230px;
+    top: -40px;
+  }
+  .fade {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, #efe3c6 0%, #efe3c6 36%, rgba(239, 227, 198, 0.85) 46%, rgba(239, 227, 198, 0) 66%),
+      radial-gradient(ellipse at 70% 50%, transparent 55%, rgba(70, 45, 15, 0.35) 100%);
+  }
+  .overlay { position: absolute; inset: 0; }
+  .frame {
+    position: absolute;
+    inset: 12px;
+    border: 3px double #3b2c1c;
+    pointer-events: none;
+  }
+  .text { position: absolute; left: 64px; top: 70px; width: 640px; }
+  h1 {
+    margin: 0;
+    font-size: 104px;
+    line-height: 1;
+    font-weight: 700;
+    font-variant: small-caps;
+    letter-spacing: 0.03em;
+    color: #2f2418;
+  }
+  h1 .lan { color: #8c2a22; }
+  .rule { width: 420px; height: 0; border-top: 2px solid #3b2c1c; margin: 18px 0 16px; position: relative; }
+  .rule::after { content: '✦'; position: absolute; left: 200px; top: -14px; background: #efe3c6; padding: 0 8px; font-size: 18px; color: #8c2a22; }
+  .tagline { white-space: nowrap; font-size: 26px; font-style: italic; margin: 0 0 26px; }
+  .chips { display: flex; gap: 10px; flex-wrap: wrap; font-family: Roboto, 'Segoe UI', system-ui, 'DejaVu Sans', sans-serif; }
+  .chip { white-space: nowrap; padding: 6px 12px; border-radius: 8px; background: #e1d2ad; font-size: 15px; font-weight: 500; }
+  .chip.red { background: #8c2a22; color: #fff6ee; }
+  .token { font-family: Roboto, 'Segoe UI', system-ui, 'DejaVu Sans', sans-serif; font-weight: 700; font-size: 17px; text-anchor: middle; fill: #fbf5e6; stroke: #2a1d10; stroke-width: 3px; paint-order: stroke; }
+</style>
+</head>
+<body>
+<div class="banner" id="banner">
+  <img class="map" src="../../maps/erde/map.svg" alt="">
+  <div class="fade"></div>
+  <svg class="overlay" viewBox="0 0 1280 400" aria-hidden="true">
+    <defs>
+      <marker id="head" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8c2a22"/></marker>
+      <marker id="head2" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f4f8f"/></marker>
+    </defs>
+    <!-- Angriffe zweier Feldherren -->
+    <path d="M768,312 Q735,270 712,240" fill="none" stroke="#8c2a22" stroke-width="5" marker-end="url(#head)"/>
+    <path d="M914,204 Q830,150 762,160" fill="none" stroke="#2f4f8f" stroke-width="5" stroke-dasharray="10 6" marker-end="url(#head2)"/>
+    <g>
+      <circle cx="774" cy="326" r="17" fill="#a8322a" stroke="#2a1d10" stroke-width="2.5"/><text class="token" x="774" y="332">12</text>
+      <circle cx="702" cy="228" r="17" fill="#3f6e3a" stroke="#2a1d10" stroke-width="2.5"/><text class="token" x="702" y="234">4</text>
+      <circle cx="928" cy="210" r="17" fill="#2f4f8f" stroke="#2a1d10" stroke-width="2.5"/><text class="token" x="928" y="216">9</text>
+      <circle cx="746" cy="160" r="17" fill="#3f6e3a" stroke="#2a1d10" stroke-width="2.5"/><text class="token" x="746" y="166">3</text>
+      <circle cx="905" cy="92" r="17" fill="#c79a1c" stroke="#2a1d10" stroke-width="2.5"/><text class="token" x="905" y="98">6</text>
+      <circle cx="1120" cy="300" r="17" fill="#a8322a" stroke="#2a1d10" stroke-width="2.5"/><text class="token" x="1120" y="306">5</text>
+    </g>
+  </svg>
+  <div class="frame"></div>
+  <div class="text">
+    <h1>Risi<span class="lan">LAN</span>ko</h1>
+    <div class="rule"></div>
+    <p class="tagline">Eroberung im Gleichzug für die LAN-Party</p>
+    <div class="chips">
+      <span class="chip red">bis 10 Feldherren</span>
+      <span class="chip">im Browser</span>
+      <span class="chip">ein Docker-Container</span>
+      <span class="chip">offline im LAN</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>
