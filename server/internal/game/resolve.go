@@ -119,12 +119,31 @@ type LiveBattle struct {
 	Deadline      int64 `json:"deadline"`
 	Blitz         bool  `json:"blitz"`
 	Waiting       bool  `json:"waiting"`
+	// Der Kampf ist entschieden; das Fenster bleibt offen, bis der Sieger bestätigt.
+	Over   bool   `json:"over"`
+	Winner string `json:"winner,omitempty"`
+	// Gemeinsamer Angriff hat das Gebiet genommen, gleich folgt der Kampf um die Beute.
+	Spoils bool `json:"spoils,omitempty"`
 }
 
 // Roller entscheidet vor jedem Wurf, ob gewürfelt oder zurückgezogen wird.
 // Der Server wartet hier auf den Würfeln-Knopf; Tests würfeln sofort.
 type Roller interface {
 	Next(b *LiveBattle) Decision
+}
+
+// Pacer kann ein Roller zusätzlich erfüllen, um die Auflösung an den
+// Übergängen anzuhalten: nach der Verstärkung, vor jeder neuen Kampfstufe, vor
+// jedem Kampf und nach jedem entschiedenen Kampf. Tests lassen das weg.
+type Pacer interface {
+	// Reinforced: die Verstärkungen stehen auf der Karte (changed = betroffene Gebiete).
+	Reinforced(changed []string)
+	// Stage: die erste Schlacht einer neuen Kampfstufe steht bevor.
+	Stage(stage int)
+	// BattleStart: der Kampf ist angesagt, noch ohne Wurf.
+	BattleStart(b *LiveBattle)
+	// BattleEnd: der Kampf ist entschieden (b.Over, b.Winner).
+	BattleEnd(b *LiveBattle)
 }
 
 // AutoRoller würfelt sofort und zieht sich nie zurück.
@@ -135,6 +154,8 @@ func (AutoRoller) Next(*LiveBattle) Decision { return DecideRoll }
 type resolution struct {
 	g         *Game
 	roller    Roller
+	pacer     Pacer
+	stage     int
 	emit      func(Event)
 	conquered map[string]bool
 	lastLoser map[string]string // ausgeschiedener Spieler -> wer sein letztes Gebiet nahm
@@ -146,6 +167,19 @@ func (r *resolution) add(ev Event) {
 	if r.emit != nil {
 		r.emit(ev)
 	}
+}
+
+// ChangedTerritories liefert alle Gebiete, die die bisherigen Ereignisse verändert haben.
+func (g *Game) ChangedTerritories() []string {
+	var ids []string
+	for _, ev := range g.Events {
+		for _, c := range ev.Changes {
+			if !slices.Contains(ids, c.Territory) {
+				ids = append(ids, c.Territory)
+			}
+		}
+	}
+	return ids
 }
 
 func (g *Game) snapshot() map[string]TerritoryState {
@@ -166,9 +200,10 @@ func (g *Game) change(ids ...string) []Change {
 }
 
 // EndPhase beendet die laufende Phase. Verteilphase: Armeen werden gesetzt und
-// die erste Runde beginnt. Planung: die Runde wird sofort aufgelöst (ohne
-// Warten auf Würfeln-Knöpfe) und der Rückblick beginnt. Rückblick: die
-// nächste Runde beginnt.
+// die erste Runde beginnt mit der Verstärkung. Verstärkung: Nachschub und
+// Kartentausch werden gesetzt, die Planung beginnt. Planung: die Runde wird
+// sofort aufgelöst (ohne Warten auf Würfeln-Knöpfe) und der Rückblick
+// beginnt. Rückblick: die nächste Runde beginnt.
 func (g *Game) EndPhase() {
 	switch g.Phase {
 	case PhasePlacement:
@@ -176,12 +211,20 @@ func (g *Game) EndPhase() {
 		g.Events = nil
 		g.applyReinforcements()
 		g.recordStats()
-		g.startPlanning()
+		g.startRound()
+	case PhaseReinforce:
+		g.Before = g.snapshot()
+		g.Events = nil
+		g.applyReinforcements()
+		g.Phase = PhasePlanning
+		for _, p := range g.Active() {
+			p.Orders, p.Submitted = nil, false
+		}
 	case PhasePlanning:
 		g.StartResolution()
 		g.Resolve(AutoRoller{}, nil)
 	case PhaseReview:
-		g.startPlanning()
+		g.startRound()
 	}
 }
 
@@ -236,6 +279,7 @@ func (g *Game) applyReinforcements() {
 // jedem Wurf, emit (optional) erfährt jeden fertigen Schritt sofort.
 func (g *Game) Resolve(roller Roller, emit func(Event)) {
 	r := &resolution{g: g, roller: roller, emit: emit, conquered: map[string]bool{}, lastLoser: map[string]string{}}
+	r.pacer, _ = roller.(Pacer)
 
 	// Befehle sichern, bevor die Verstärkung den Besitz verändert (tut sie nicht,
 	// aber Kartentausch entfernt Karten aus der Hand).
@@ -253,6 +297,10 @@ func (g *Game) Resolve(roller Roller, emit func(Event)) {
 		for _, ev := range g.Events {
 			emit(ev)
 		}
+	}
+	// Normalerweise ist der Nachschub schon in der Verstärkungsphase gesetzt.
+	if changed := g.ChangedTerritories(); r.pacer != nil && len(changed) > 0 {
+		r.pacer.Reinforced(changed)
 	}
 
 	// Ausmarsch: gebundene Armeen verlassen ihre Startgebiete.
@@ -361,8 +409,8 @@ func (r *resolution) clash(a, b *force) {
 	default:
 		a.done, b.done = true, true
 	}
-	r.g.Live = nil
 	r.add(ev)
+	r.endLive(live, ev.Winner)
 }
 
 // startLive macht einen Kampf zum laufenden Kampf, den alle sehen.
@@ -374,7 +422,23 @@ func (r *resolution) startLive(ev Event, canRetreat bool) *LiveBattle {
 		Rolls: []Roll{}, CanRetreat: canRetreat,
 	}
 	r.g.Live = live
+	if r.pacer != nil {
+		if ev.Stage != r.stage {
+			r.stage = ev.Stage
+			r.pacer.Stage(ev.Stage)
+		}
+		r.pacer.BattleStart(live)
+	}
 	return live
+}
+
+// endLive meldet den entschiedenen Kampf und schließt ihn danach.
+func (r *resolution) endLive(live *LiveBattle, winner string) {
+	live.Over, live.Winner, live.Waiting, live.Deadline = true, winner, false, 0
+	if r.pacer != nil {
+		r.pacer.BattleEnd(live)
+	}
+	r.g.Live = nil
 }
 
 func (r *resolution) multiFront(forces []*force) {
@@ -486,7 +550,6 @@ func (r *resolution) joint(target string, forces []*force) {
 		ev.Rolls = append(ev.Rolls, roll)
 		live.Rolls, live.Joint, live.Armies, live.Defenders = ev.Rolls, jointNow(forces), alive(), t.Armies
 	}
-	r.g.Live = nil
 	for _, f := range forces {
 		f.done = true
 	}
@@ -494,6 +557,7 @@ func (r *resolution) joint(target string, forces []*force) {
 		ev.Winner = defender
 		ev.Changes = r.g.change(target)
 		r.add(ev)
+		r.endLive(live, defender)
 		return
 	}
 	// Das Gebiet ist gefallen.
@@ -507,10 +571,13 @@ func (r *resolution) joint(target string, forces []*force) {
 	last := &ev
 	if len(left) > 1 && !r.allAllied(left) {
 		ev.Spoils = true
+		live.Spoils = true
 		r.add(ev)
+		r.endLive(live, "")
 		left, last = r.spoils(target, left)
 	} else {
 		ev.Winner = left[0].player
+		defer r.endLive(live, ev.Winner)
 	}
 	defer func() { r.add(*last) }()
 	champ := left[0]
@@ -591,7 +658,6 @@ func (r *resolution) spoils(target string, left []*force) ([]*force, *Event) {
 			ev.Rolls = append(ev.Rolls, roll)
 			live.Rolls, live.Armies, live.Defenders = ev.Rolls, champ.armies, ch.armies
 		}
-		r.g.Live = nil
 		switch {
 		case champ.armies > 0:
 			ev.Winner = champ.player
@@ -599,6 +665,7 @@ func (r *resolution) spoils(target string, left []*force) ([]*force, *Event) {
 			ev.Winner = ch.player
 			champ, allies = ch, nil
 		}
+		r.endLive(live, ev.Winner)
 		pending = &ev
 	}
 	out := []*force{champ}
@@ -741,7 +808,6 @@ func (r *resolution) battle(stage int, player string, sources []string, target s
 		ev.Rolls = append(ev.Rolls, roll)
 		live.Rolls, live.Armies, live.Defenders = ev.Rolls, armies, t.Armies
 	}
-	r.g.Live = nil
 	changed := []string{target}
 	switch {
 	case ev.Retreat:
@@ -765,6 +831,7 @@ func (r *resolution) battle(stage int, player string, sources []string, target s
 	}
 	ev.Changes = r.g.change(changed...)
 	r.add(ev)
+	r.endLive(live, ev.Winner)
 }
 
 // fronts teilt die Armeen eines Angriffs auf seine Startgebiete auf: jede

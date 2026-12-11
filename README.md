@@ -90,6 +90,22 @@ Unter Windows (PowerShell) die Variablen vorher mit `$env:RISILANKO_ADMIN_PASSWO
     <td><b>Kampf:</b> Alle sehen jeden Kampf. Angreifer und Verteidiger würfeln per Knopf oder Leertaste.</td>
     <td><b>Feldpost:</b> Nachrichten an alle, ans Team oder privat. Taste C klappt sie ein und aus.</td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/verstaerkung.jpg" alt="Verstärkungsphase mit Nachschub und Karten"></td>
+    <td><img src="docs/screenshots/bestaetigen.jpg" alt="Neue Armeen blinken, alle bestätigen"></td>
+  </tr>
+  <tr>
+    <td><b>Verstärkung:</b> Jede Runde beginnt mit einer eigenen Phase für Nachschub und Kartentausch.</td>
+    <td><b>Lage ansehen:</b> Danach blinken alle neuen Armeen auf der Karte, und es geht erst weiter, wenn alle bestätigt haben.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/kampfansage.jpg" alt="Kampfansage, der Verteidiger nimmt den Kampf an"></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td><b>Kampfansage:</b> Die beteiligten Gebiete blinken, der Sprecher nennt die Angriffsart, der Verteidiger nimmt den Kampf an. Am Ende klickt der Sieger OK.</td>
+    <td></td>
+  </tr>
 </table>
 
 1. Einer legt auf der Startseite eine Session an, auf Wunsch mit Passwort. Den Direktlink `/s/<code>` zeigt die App-Leiste oben, ein Klick kopiert ihn.
@@ -101,9 +117,11 @@ Während der Partie gehört der ganze Bildschirm der Karte. Feldherren (Taste F)
 ## Spielregeln
 
 1. Auf der Startseite eine Session anlegen oder einer beitreten. In der Lobby nehmen alle einen Platz und klicken „Bereit“. Der Gastgeber (wer zuerst beigetreten ist) startet.
-2. Die Gebiete werden zufällig verteilt. Alle setzen gleichzeitig ihre Startarmeen (Klick auf ein eigenes Gebiet, Umschalt-Klick setzt fünf, Rechtsklick nimmt eine zurück).
-3. Jede Runde planen alle gleichzeitig und verdeckt: Verstärken, Angreifen, Vorstöße, einmal Verschieben, Karten eintauschen. Die Runde endet, wenn alle abgegeben haben oder die Zeit abläuft. Nicht gesetzte Armeen landen zufällig auf eigenen Gebieten.
-4. Der Server löst die Runde auf: Verstärkungen, Ausmarsch, Grenzgefechte, Mehrfrontenangriffe, normale Angriffe, Vorstöße, Verschieben. Jeder Kampf öffnet bei allen die Kampfansicht: ein kleines 3D-Diorama mit Holzfiguren (Fußsoldat 1, Reiter 10, Kanone 20), Salven, Rauch, umfallenden Verlusten, Kampflärm, Schreien und Jubel. Gewürfelt wird mit Farbwürfeln: Jede angreifende Front wirft einen 12-seitigen Würfel (Augen 1 bis 6, je nach Farbe unterschiedlich oft) gegen einen Würfel des Verteidigers; Gleichstand gewinnt der Angreifer. Je größer die Armee, desto stärker die Farbe (Weiß, Gelb, Orange, Rot, Schwarz). Wer einen Vergleich verliert, büßt so viele Armeen ein, wie der schwächste Würfel des Wurfs angibt (Weiß 1 bis Schwarz 5); schrumpft ein Heer unter eine Schwelle, würfelt es ab dem nächsten Wurf mit der schwächeren Farbe. Greifen mehrere Spieler dasselbe Gebiet an, kämpfen sie gemeinsam gegen den Verteidiger (jede Front mit eigenem Würfel); fällt das Gebiet, würfeln die überlebenden Angreifer untereinander um die Kriegsbeute. Die Tabelle lässt sich im Admin-Panel ändern. Angreifer und Verteidiger drücken für jeden Wurf „Würfeln“ (oder die Leertaste); gewürfelt wird, wenn beide bereit sind. Wer nicht rechtzeitig drückt oder getrennt ist, würfelt automatisch (Standard nach 8 Sekunden). Der Angreifer kann jederzeit „Durchkämpfen“ oder „Rückzug“ wählen; beim Rückzug kehren die übrigen Armeen ins Startgebiet zurück.
+2. Die Gebiete werden zufällig verteilt. Alle setzen gleichzeitig ihre Startarmeen (Klick auf ein eigenes Gebiet, Umschalt-Klick setzt fünf, Rechtsklick nimmt eine zurück). Dafür gibt es 3 Minuten. Danach blinken alle gesetzten Armeen auf der Karte auf, und erst wenn alle „Weiter“ geklickt haben, beginnt die erste Runde.
+3. Jede Runde beginnt mit der Verstärkung: Alle setzen gleichzeitig ihren Nachschub und tauschen Karten ein. Nicht gesetzte Armeen landen zufällig auf eigenen Gebieten. Danach blinken die neuen Armeen bei allen auf, alle bestätigen, und die Befehlsphase beginnt: Alle planen gleichzeitig und verdeckt Angriffe, Vorstöße und einmal Verschieben. Jede Phase endet, wenn alle abgegeben haben oder die Zeit abläuft (Standard je 3 Minuten).
+4. Der Server löst die Runde auf: Ausmarsch, Grenzgefechte, Mehrfrontenangriffe, normale Angriffe, Vorstöße, Verschieben. Jeder Kampf öffnet bei allen die Kampfansicht: ein kleines 3D-Diorama mit Holzfiguren (Fußsoldat 1, Reiter 10, Kanone 20), Salven, Rauch, umfallenden Verlusten, Kampflärm, Schreien und Jubel. Gewürfelt wird mit Farbwürfeln: Jede angreifende Front wirft einen 12-seitigen Würfel (Augen 1 bis 6, je nach Farbe unterschiedlich oft) gegen einen Würfel des Verteidigers; Gleichstand gewinnt der Angreifer. Je größer die Armee, desto stärker die Farbe (Weiß, Gelb, Orange, Rot, Schwarz). Wer einen Vergleich verliert, büßt so viele Armeen ein, wie der schwächste Würfel des Wurfs angibt (Weiß 1 bis Schwarz 5); schrumpft ein Heer unter eine Schwelle, würfelt es ab dem nächsten Wurf mit der schwächeren Farbe. Greifen mehrere Spieler dasselbe Gebiet an, kämpfen sie gemeinsam gegen den Verteidiger (jede Front mit eigenem Würfel); fällt das Gebiet, würfeln die überlebenden Angreifer untereinander um die Kriegsbeute. Die Tabelle lässt sich im Admin-Panel ändern. Angreifer und Verteidiger drücken für jeden Wurf „Würfeln“ (oder die Leertaste); gewürfelt wird, wenn beide bereit sind. Wer nicht rechtzeitig drückt oder getrennt ist, würfelt automatisch (Standard nach 8 Sekunden). Der Angreifer kann jederzeit „Durchkämpfen“ oder „Rückzug“ wählen; beim Rückzug kehren die übrigen Armeen ins Startgebiet zurück.
+
+   Zwischen den Schritten hält die Auflösung an, damit alle mitkommen: Der Sprecher sagt die Kampfstufe an, kurze Pause. Vor jedem Kampf blinken Angreifer- und Zielgebiet, der Sprecher nennt die Art des Angriffs, und der Verteidiger nimmt den Kampf mit „Zum Kampf“ an. Ist der Kampf entschieden, bleibt das Fenster offen, bis der Sieger „OK“ klickt. Wer getrennt ist, hält nichts auf; nach spätestens 60 Sekunden geht es von selbst weiter (`RISILANKO_CONFIRM_SECONDS`, im Admin-Panel änderbar).
 5. Wer ein Gebiet erobert hat, zieht eine Nachschubkarte. Wer alle Gebiete hält, gewinnt.
 
 Die Regeln stehen in `server/internal/game`. Kurzfassung der Auflösung:
@@ -175,10 +193,12 @@ Alle Einstellungen kommen als Umgebungsvariablen, mit Docker Compose aus der `.e
 | `RISILANKO_CLIENT_DIR` | `client/dist` | Gebauter Browser-Client |
 | `RISILANKO_ADMIN_PASSWORD` | zufällig | Passwort fürs Admin-Panel |
 | `RISILANKO_DEV_ORIGINS` | leer | Zusätzlich erlaubte WebSocket-Origins, kommagetrennt |
-| `RISILANKO_PLAN_SECONDS` | `60` | Planungszeit pro Runde |
-| `RISILANKO_PLACE_SECONDS` | `60` | Zeit zum Verteilen der Startarmeen |
+| `RISILANKO_PLAN_SECONDS` | `180` | Planungszeit pro Runde |
+| `RISILANKO_PLACE_SECONDS` | `180` | Zeit zum Verteilen der Startarmeen |
+| `RISILANKO_REINFORCE_SECONDS` | `180` | Zeit für die Verstärkungsphase jeder Runde (Nachschub setzen, Karten tauschen) |
 | `RISILANKO_DICE_SECONDS` | `8` | Wartezeit auf den Würfeln-Knopf, danach wird automatisch gewürfelt; `0` = kein Auto-Würfeln |
 | `RISILANKO_SMALL_BATTLE` | `0` | Kämpfe, in denen beide Seiten weniger Armeen haben, laufen ohne Knopf; `0` = aus |
+| `RISILANKO_CONFIRM_SECONDS` | `60` | Höchste Wartezeit auf Bestätigungen zwischen den Phasen und vor und nach jedem Kampf, danach geht es von selbst weiter; `0` = ohne Grenze |
 | `RISILANKO_MAX_SESSIONS` | `20` | Höchstzahl gleichzeitiger Sessions (Partien) |
 | `RISILANKO_SESSION_IDLE` | `30` | Minuten, nach denen eine leere Session verschwindet |
 | `RISILANKO_SERVER_PASSWORD` | leer | Interner Modus: Startseite und Sessions nur mit diesem Passwort; leer = offen. Im Admin-Panel änderbar (gilt bis zum Neustart) |

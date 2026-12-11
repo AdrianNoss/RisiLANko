@@ -29,6 +29,26 @@
       { "text": "Vorstöße!" },
       { "text": "Die Sieger stoßen weiter vor!" }
     ],
+    "battleClash": [
+      { "text": "Grenzgefecht!" },
+      { "text": "Die Heere treffen an der Grenze aufeinander!" }
+    ],
+    "battleJoint": [
+      { "text": "Gemeinsamer Angriff!" },
+      { "text": "Mehrere Heere greifen zugleich an!" }
+    ],
+    "battleAttack": [
+      { "text": "Angriff!" },
+      { "text": "Ein Heer greift an!" }
+    ],
+    "battleSurge": [
+      { "text": "Vorstoß!" },
+      { "text": "Die Truppen stoßen nach!" }
+    ],
+    "battleSpoils": [
+      { "text": "Kampf um die Beute!" },
+      { "text": "Die Sieger streiten um die Beute!" }
+    ],
     "move": [
       { "text": "Truppen marschieren." },
       { "text": "Die Truppen ziehen um." }
@@ -79,6 +99,26 @@
     "stage4": [
       { "text": "Surge attacks!" },
       { "text": "The victors push onward!" }
+    ],
+    "battleClash": [
+      { "text": "Border clash!" },
+      { "text": "The armies meet at the border!" }
+    ],
+    "battleJoint": [
+      { "text": "Joint assault!" },
+      { "text": "Several armies strike at once!" }
+    ],
+    "battleAttack": [
+      { "text": "Attack!" },
+      { "text": "An army attacks!" }
+    ],
+    "battleSurge": [
+      { "text": "Surge!" },
+      { "text": "The troops push onward!" }
+    ],
+    "battleSpoils": [
+      { "text": "Battle for the spoils!" },
+      { "text": "The victors fight over the spoils!" }
     ],
     "move": [
       { "text": "Troops on the move." },

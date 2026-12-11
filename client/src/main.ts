@@ -8,7 +8,7 @@ import { GameScreen } from './game.ts';
 import { settingsButton } from './settingsdialog.ts';
 import { renderGone, renderPasswordGate, renderServerGate, sessionUrl, startHome } from './home.ts';
 import { loadMapInto } from './mapview.ts';
-import type { GameView, LobbyState, ServerMessage, SessionInfo, Variant, VictoryMode } from './protocol.ts';
+import type { Gate, GameView, LobbyState, ServerMessage, SessionInfo, Variant, VictoryMode } from './protocol.ts';
 
 /** Session aus der Adresse /s/<id>; leer = Startseite mit allen Sessions. */
 const sessionId = /^\/s\/([a-z0-9]{1,32})\/?$/.exec(location.pathname)?.[1] ?? '';
@@ -24,6 +24,7 @@ const state = {
   shownMapId: '',
   game: null as GameView | null,
   deadline: 0,
+  gate: null as Gate | null,
   session: null as SessionInfo | null,
   denied: null as { reason: 'server' | 'missing' | 'password' | 'closed'; message?: string } | null,
 };
@@ -68,6 +69,7 @@ function handleMessage(msg: ServerMessage): void {
     case 'game':
       state.game = msg.view;
       state.deadline = msg.deadline;
+      state.gate = msg.gate ?? null;
       break;
   }
   render();
@@ -140,7 +142,7 @@ function render(): void {
   if (state.game) {
     if (!screen) screen = new GameScreen(main, conn, () => state.playerId);
     if (state.lobby) screen.setLobby(state.lobby);
-    screen.update(state.game, state.deadline);
+    screen.update(state.game, state.deadline, state.gate);
     return;
   }
   if (screen) {

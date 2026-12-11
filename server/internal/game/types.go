@@ -9,7 +9,10 @@ type Phase string
 const (
 	// PhasePlacement: Startarmeen werden gleichzeitig verteilt.
 	PhasePlacement Phase = "placement"
-	// PhasePlanning: alle planen gleichzeitig und verdeckt.
+	// PhaseReinforce: zu Beginn jeder Runde setzen alle gleichzeitig ihren
+	// Nachschub und tauschen Karten ein.
+	PhaseReinforce Phase = "reinforce"
+	// PhasePlanning: alle planen gleichzeitig und verdeckt ihre Angriffe.
 	PhasePlanning Phase = "planning"
 	// PhaseResolving: die Runde wird Kampf für Kampf aufgelöst, alle schauen zu.
 	PhaseResolving Phase = "resolving"
