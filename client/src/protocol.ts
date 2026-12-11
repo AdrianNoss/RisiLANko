@@ -65,7 +65,7 @@ export type ServerMessage =
   /** Antwort auf hello: Token für den Wiedereinstieg nach Neuladen */
   | { t: 'welcome'; playerId: string; token: string; name: string; session: SessionInfo }
   /** Verbindung abgelehnt (missing, password) oder Session geschlossen (closed) */
-  | { t: 'denied'; reason: 'missing' | 'password' | 'closed'; message?: string }
+  | { t: 'denied'; reason: 'server' | 'missing' | 'password' | 'closed'; message?: string }
   | { t: 'lobby'; state: LobbyState }
   | ({ t: 'chat' } & ChatLine)
   | { t: 'error'; message: string }

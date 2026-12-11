@@ -37,8 +37,9 @@ type welcomeMsg struct {
 	Session SessionInfo `json:"session"`
 }
 
-// deniedMsg: Verbindung abgelehnt oder beendet. Reason ist missing (Session
-// gibt es nicht), password (Zugang fehlt) oder closed (Session geschlossen).
+// deniedMsg: Verbindung abgelehnt oder beendet. Reason ist server (interner
+// Modus ohne Anmeldung), missing (Session gibt es nicht), password (Zugang
+// fehlt) oder closed (Session geschlossen).
 type deniedMsg struct {
 	T       string `json:"t"`
 	Reason  string `json:"reason"`

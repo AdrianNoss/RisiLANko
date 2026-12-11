@@ -17,7 +17,13 @@ async function readJSON<T>(res: Response): Promise<T> {
  * Startseite: alle Sessions mit Schloss bei Passwortschutz, dazu ein Formular
  * für eine neue. Die Liste frischt sich alle paar Sekunden auf.
  */
-export function startHome(root: HTMLElement): void {
+export async function startHome(root: HTMLElement): Promise<void> {
+  // Interner Modus: erst das Server-Passwort, dann die Liste.
+  const server = await readJSON<{ internal: boolean; authorized: boolean }>(await fetch('/api/server')).catch(() => ({ internal: false, authorized: true }));
+  if (!server.authorized) {
+    renderServerGate(root, () => void startHome(root));
+    return;
+  }
   const list = h('ul', { class: 'session-list', 'aria-live': 'polite' });
   const error = h('p', { class: 'error' });
   const name = h('input', { type: 'text', maxlength: '40', placeholder: 'Name der Session', 'aria-label': 'Name der Session' });
@@ -43,7 +49,20 @@ export function startHome(root: HTMLElement): void {
     h(
       'div',
       { class: 'home' },
-      h('section', { class: 'panel sessions-panel' }, h('h2', {}, 'Offene Sessions'), list),
+      h(
+        'section',
+        { class: 'panel sessions-panel' },
+        h('h2', {}, 'Offene Sessions'),
+        list,
+        server.internal
+          ? h(
+              'p',
+              { class: 'hint internal-note' },
+              'Interner Server: nur mit Server-Passwort. ',
+              h('button', { type: 'button', class: 'text', onclick: async () => { await fetch('/api/server/logout', { method: 'POST' }); location.reload(); } }, 'Abmelden'),
+            )
+          : '',
+      ),
       h(
         'section',
         { class: 'panel create-panel' },
@@ -70,7 +89,10 @@ export function startHome(root: HTMLElement): void {
     }
   };
   void refresh();
-  window.setInterval(() => void refresh(), 3000);
+  const timer = window.setInterval(() => {
+    if (!root.contains(list)) window.clearInterval(timer);
+    else void refresh();
+  }, 3000);
 }
 
 function sessionItem(s: SessionInfo): HTMLElement {
@@ -127,4 +149,32 @@ export function renderPasswordGate(root: HTMLElement, id: string, onAccess: () =
 /** Hinweis, wenn es die Session nicht (mehr) gibt oder sie geschlossen wurde. */
 export function renderGone(root: HTMLElement, message: string): void {
   root.replaceChildren(h('section', { class: 'join panel' }, h('h2', {}, 'Session nicht verfügbar'), h('p', {}, message), h('p', {}, h('a', { href: '/' }, 'Zur Übersicht'))));
+}
+
+/** Anmeldung am internen Server. Der Server setzt danach ein Cookie. */
+export function renderServerGate(root: HTMLElement, onAccess: () => void): void {
+  const input = h('input', { type: 'password', maxlength: '64', placeholder: 'Server-Passwort', 'aria-label': 'Server-Passwort', autofocus: true, autocomplete: 'current-password' });
+  const error = h('p', { class: 'error' });
+  const submit = async (e: Event) => {
+    e.preventDefault();
+    error.textContent = '';
+    try {
+      await readJSON(await fetch('/api/server/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: input.value }) }));
+      onAccess();
+    } catch (err) {
+      error.textContent = (err as Error).message;
+      input.select();
+    }
+  };
+  root.replaceChildren(
+    h(
+      'section',
+      { class: 'join panel' },
+      h('h2', {}, 'Interner Server'),
+      h('p', { class: 'hint' }, 'Hier spielen nur Eingeladene. Das Server-Passwort bekommst du vom Admin.'),
+      h('form', { onsubmit: submit }, input, h('button', { type: 'submit', class: 'primary' }, 'Anmelden')),
+      error,
+    ),
+  );
+  input.focus();
 }

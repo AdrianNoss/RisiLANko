@@ -53,6 +53,8 @@ Danach öffnen alle im Browser `http://<server-ip>:8080`. Das Admin-Panel liegt 
 
 Die Startseite listet alle Sessions. Jede Session ist eine eigene Partie mit eigener Lobby und eigener Feldpost, so laufen mehrere Tische gleichzeitig auf einem Server. Wer eine Session anlegt, kann ein Passwort vergeben; dann fragt die Seite es vor dem Betreten ab, auch für Zuschauer. Der Server speichert nur einen Hash davon. Jede Session hat einen Direktlink `/s/<code>`, den die App-Leiste zum Kopieren anbietet. Leere Sessions verschwinden nach 30 Minuten, das Admin-Panel kann Sessions schließen. Im Internet Passwörter nur über HTTPS nutzen.
 
+Im **internen Modus** ist schon die Startseite gesperrt: Wer das Server-Passwort nicht kennt, sieht keine Sessions und kommt auch per Direktlink nicht hinein. Der Admin vergibt das Passwort per `RISILANKO_SERVER_PASSWORD` oder im Admin-Panel; ein neues Passwort meldet alle Geräte ab. Angemeldete Browser bleiben 30 Tage angemeldet (Cookie). Falsche Server-, Session- und Admin-Passwörter werden gebremst.
+
 Wer einen Browser neu lädt, bekommt seinen Platz zurück: der Browser merkt sich je Session ein Token und den Zugang.
 
 ## Aufbau
@@ -127,6 +129,7 @@ cd client && npm run build
 | `RISILANKO_SMALL_BATTLE` | `0` | Kämpfe, in denen beide Seiten weniger Armeen haben, laufen ohne Knopf; `0` = aus |
 | `RISILANKO_MAX_SESSIONS` | `20` | Höchstzahl gleichzeitiger Sessions (Partien) |
 | `RISILANKO_SESSION_IDLE` | `30` | Minuten, nach denen eine leere Session verschwindet |
+| `RISILANKO_SERVER_PASSWORD` | leer | Interner Modus: Startseite und Sessions nur mit diesem Passwort; leer = offen. Im Admin-Panel änderbar (gilt bis zum Neustart) |
 
 Planungszeit, Aufstellungszeit, Würfel-Wartezeit und die Grenze für kleine Kämpfe lassen sich zusätzlich im Admin-Panel unter „Regelwerte“ ändern. Diese Änderungen gelten bis zum Neustart des Servers.
 

@@ -4,7 +4,7 @@ import { MAX_NAME_LENGTH, MODE_NAMES, PLAYER_COLORS, TEAM_NAMES, colorById, team
 import { Connection, type ConnectionStatus } from './connection.ts';
 import { $, h } from './dom.ts';
 import { GameScreen } from './game.ts';
-import { renderGone, renderPasswordGate, sessionUrl, startHome } from './home.ts';
+import { renderGone, renderPasswordGate, renderServerGate, sessionUrl, startHome } from './home.ts';
 import { loadMapInto } from './mapview.ts';
 import type { GameView, LobbyState, ServerMessage, SessionInfo, Variant, VictoryMode } from './protocol.ts';
 
@@ -23,7 +23,7 @@ const state = {
   game: null as GameView | null,
   deadline: 0,
   session: null as SessionInfo | null,
-  denied: null as { reason: 'missing' | 'password' | 'closed'; message?: string } | null,
+  denied: null as { reason: 'server' | 'missing' | 'password' | 'closed'; message?: string } | null,
 };
 
 let screen: GameScreen | null = null;
@@ -120,12 +120,15 @@ function render(): void {
       screen.destroy();
       screen = null;
     }
-    if (state.denied.reason === 'password') {
-      renderPasswordGate(main, sessionId, () => {
-        state.denied = null;
-        render();
-        conn.connect();
-      }, false);
+    const retry = () => {
+      state.denied = null;
+      render();
+      conn.connect();
+    };
+    if (state.denied.reason === 'server') {
+      renderServerGate(main, retry);
+    } else if (state.denied.reason === 'password') {
+      renderPasswordGate(main, sessionId, retry);
     } else {
       renderGone(main, state.denied.message ?? 'Diese Session gibt es nicht mehr. Leere Sessions verschwinden nach einer Weile.');
     }
@@ -401,5 +404,5 @@ if (sessionId) {
   conn.connect();
 } else {
   $('#status').hidden = true;
-  startHome($('#app'));
+  void startHome($('#app'));
 }
