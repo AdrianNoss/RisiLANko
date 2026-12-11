@@ -63,7 +63,9 @@ func (s *Server) startGame(playerID string) error {
 		gs[i] = game.Seat{ID: seat.PlayerID, Name: seat.Name, Color: seat.Color, Team: seat.Team}
 	}
 	gv := game.Variant{Mode: game.Mode(variant.Mode), RoundLimit: variant.RoundLimit, Teams: variant.Teams}
-	g, err := game.New(l.Map, gs, game.DefaultRules(), gv, rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())))
+	rules := game.DefaultRules()
+	rules.Dice = s.diceRules
+	g, err := game.New(l.Map, gs, rules, gv, rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())))
 	if err != nil {
 		return err
 	}

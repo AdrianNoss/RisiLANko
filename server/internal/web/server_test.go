@@ -283,3 +283,25 @@ func waitLobby(t *testing.T, c *wsClient, ok func(state map[string]any) bool) {
 		}
 	}
 }
+
+func TestAdminDiceSettings(t *testing.T) {
+	ts := testServer(t)
+	post := func(body string) int {
+		req, _ := http.NewRequest("POST", ts.URL+"/api/admin/settings", strings.NewReader(body))
+		req.Header.Set("X-Admin-Password", "geheim")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.StatusCode
+	}
+	base := `"planSeconds":60,"placeSeconds":60,"autoDiceSeconds":8,"smallBattle":0`
+	bad := `{` + base + `,"dice":{"faces":[[1,1,1,1,1,1],[1,1,1,1,1,1],[0,0,0,0,0,0],[1,1,1,1,1,1],[1,1,1,1,1,1]],"attack":[4,8,13,19],"defense":[7,13,21,0]}}`
+	if code := post(bad); code != http.StatusBadRequest {
+		t.Fatalf("Würfel ohne Seiten muss abgelehnt werden: %d", code)
+	}
+	good := `{` + base + `,"dice":{"faces":[[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1]],"attack":[3,6,9,12],"defense":[5,10,0,0]}}`
+	if code := post(good); code != http.StatusOK {
+		t.Fatalf("gültige Würfeltabelle muss gespeichert werden: %d", code)
+	}
+}

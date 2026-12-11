@@ -42,8 +42,11 @@ type Event struct {
 
 // Roll ist ein Würfelwurf: Augen beider Seiten und Verluste.
 type Roll struct {
-	A     []int `json:"a"`
-	D     []int `json:"d"`
+	A []int `json:"a"`
+	D []int `json:"d"`
+	// Farben der Würfel (DiceWhite bis DiceBlack), passend zu A und D
+	AC    []int `json:"ac"`
+	DC    []int `json:"dc"`
 	ALoss int   `json:"aLoss"`
 	DLoss int   `json:"dLoss"`
 }
@@ -311,19 +314,15 @@ func (r *resolution) clash(a, b *force) {
 	live := r.startLive(ev, false)
 	for a.armies > 0 && b.armies > 0 {
 		r.roller.Next(live) // im Grenzgefecht gibt es keinen Rückzug
-		ad := r.dice(min(3, a.armies))
-		bd := r.dice(min(3, b.armies))
-		roll := Roll{A: ad, D: bd}
-		for i := 0; i < min(len(ad), len(bd)); i++ {
-			switch {
-			case ad[i] > bd[i]:
-				roll.DLoss++
-			case bd[i] > ad[i]:
-				roll.ALoss++
-			default:
-				roll.ALoss++
-				roll.DLoss++
-			}
+		// Beide Heere werfen je einen Farbwürfel; bei Gleichstand verlieren beide.
+		roll := r.colorRoll([]int{a.armies}, b.armies, true)
+		switch {
+		case roll.A[0] > roll.D[0]:
+			roll.DLoss = 1
+		case roll.D[0] > roll.A[0]:
+			roll.ALoss = 1
+		default:
+			roll.ALoss, roll.DLoss = 1, 1
 		}
 		a.armies = max(0, a.armies-roll.ALoss)
 		b.armies = max(0, b.armies-roll.DLoss)
@@ -499,16 +498,19 @@ func (r *resolution) battle(stage int, player string, sources []string, target s
 			ev.Retreat = true
 			break
 		}
-		ad := r.dice(min(3, armies))
-		dd := r.dice(min(2, t.Armies))
-		roll := Roll{A: ad, D: dd}
-		for i := 0; i < min(len(ad), len(dd)); i++ {
-			if ad[i] > dd[i] {
+		// Jede Front wirft einen eigenen Farbwürfel gegen den einen Würfel des
+		// Verteidigers; wer niedriger liegt, verliert eine Armee, Gleichstand
+		// gewinnt der Verteidiger.
+		roll := r.colorRoll(fronts(armies, len(sources)), t.Armies, false)
+		for _, v := range roll.A {
+			if v > roll.D[0] {
 				roll.DLoss++
 			} else {
 				roll.ALoss++
 			}
 		}
+		roll.ALoss = min(roll.ALoss, armies)
+		roll.DLoss = min(roll.DLoss, t.Armies)
 		armies -= roll.ALoss
 		t.Armies -= roll.DLoss
 		ev.Rolls = append(ev.Rolls, roll)
@@ -540,14 +542,34 @@ func (r *resolution) battle(stage int, player string, sources []string, target s
 	r.add(ev)
 }
 
-// dice würfelt n Würfel, absteigend sortiert.
-func (r *resolution) dice(n int) []int {
-	d := make([]int, n)
-	for i := range d {
-		d[i] = r.g.rng.IntN(6) + 1
+// fronts teilt die Armeen eines Angriffs auf seine Startgebiete auf: jede
+// Front mit mindestens einer Armee wirft einen Würfel.
+func fronts(armies, sources int) []int {
+	n := max(1, min(sources, armies))
+	out := make([]int, n)
+	for i := range out {
+		out[i] = armies / n
+		if i < armies%n {
+			out[i]++
+		}
 	}
-	sort.Sort(sort.Reverse(sort.IntSlice(d)))
-	return d
+	return out
+}
+
+// colorRoll wirft einen Farbwürfel je Front und einen für die Gegenseite.
+// clash: beide Seiten sind Angreifer (Grenzgefecht).
+func (r *resolution) colorRoll(fronts []int, defenders int, clash bool) Roll {
+	d := r.g.Rules.Dice
+	roll := Roll{}
+	for _, n := range fronts {
+		c := d.Color(n, true)
+		roll.AC = append(roll.AC, c)
+		roll.A = append(roll.A, d.Roll(r.g.rng, c))
+	}
+	c := d.Color(defenders, clash)
+	roll.DC = []int{c}
+	roll.D = []int{d.Roll(r.g.rng, c)}
+	return roll
 }
 
 // finishRound: Nachschubkarten ziehen, Ausgeschiedene markieren, Sieg prüfen.

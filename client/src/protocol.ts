@@ -106,6 +106,9 @@ export interface Orders {
 export interface Roll {
   a: number[];
   d: number[];
+  /** Würfelfarben 0 Weiß bis 4 Schwarz, passend zu a und d */
+  ac?: number[];
+  dc?: number[];
   aLoss: number;
   dLoss: number;
 }
