@@ -94,7 +94,7 @@ Unter Windows (PowerShell) die Variablen vorher mit `$env:RISILANKO_ADMIN_PASSWO
 2. Alle anderen klicken die Session in der Liste an oder öffnen den Link, geben einen Namen ein und nehmen einen Platz.
 3. Sind alle bereit, startet der Gastgeber. Wer zwischendurch den Browser neu lädt, bekommt seinen Platz zurück.
 
-Während der Partie gehört der ganze Bildschirm der Karte. Feldherren (Taste F), Befehle und Bericht (Taste B) und die Feldpost (Taste C) schweben als einklappbare Fenster darüber.
+Während der Partie gehört der ganze Bildschirm der Karte. Feldherren (Taste F), Befehle und Bericht (Taste B) und die Feldpost (Taste C) schweben als einklappbare Fenster darüber. In der Feldherrenliste steht während der Planung bei jedem, ob er noch plant oder seinen Zug beendet hat und bereit ist; der Fensterkopf zählt mit, wie viele schon bereit sind.
 
 ## Spielregeln
 

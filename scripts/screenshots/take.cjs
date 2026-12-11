@@ -101,6 +101,9 @@ async function clickTerritory(page, selector, shift = false) {
   await anna.click('button.mode:has-text("Angreifen")');
   await clickTerritory(anna, '.map-territory.mine');
   if (await clickTerritory(anna, '.map-territory.target')) await anna.click('.amount-dialog button[type=submit]');
+  // Clara meldet sich bereit, damit die Feldherrenliste beide Zustände zeigt.
+  await pages[2].click('button:has-text("Befehle abgeben")');
+  await anna.waitForSelector('.ready-chip.yes');
   await anna.waitForTimeout(300);
   await shot(anna, 'planung');
 
@@ -132,7 +135,8 @@ async function clickTerritory(page, selector, shift = false) {
   await ben.click('button.mode:has-text("Angreifen")');
   await clickTerritory(ben, '.map-territory.mine');
   if (await clickTerritory(ben, '.map-territory.target')) await ben.click('.amount-dialog button[type=submit]');
-  for (const p of pages) await p.click('button:has-text("Befehle abgeben")');
+  // Clara ist schon bereit; Anna und Ben geben ab.
+  for (const p of [anna, ben]) await p.click('button:has-text("Befehle abgeben")');
   await clara.waitForSelector('.battle:not([hidden])', { timeout: 20000 });
   await clara.waitForTimeout(1500);
   await shot(clara, 'kampf');
