@@ -94,7 +94,7 @@ func TestRandomGamesKeepInvariants(t *testing.T) {
 			t.Fatal(err)
 		}
 		g.EndPhase() // Verteilphase ohne Befehle: alles zufällig
-		for round := 0; round < 400 && g.Phase != PhaseFinished; round++ {
+		for g.Round < 400 && g.Phase != PhaseFinished { // eine Runde besteht aus mehreren Phasen
 			for _, p := range g.Active() {
 				o := randomOrders(g, p, rng)
 				if err := g.Submit(p.ID, o); err != nil {

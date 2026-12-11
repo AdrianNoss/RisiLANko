@@ -21,7 +21,7 @@ func simulate(t *testing.T, seed uint64) *Game {
 		t.Fatal(err)
 	}
 	g.EndPhase()
-	for round := 0; round < 400 && g.Phase != PhaseFinished; round++ {
+	for g.Round < 400 && g.Phase != PhaseFinished { // eine Runde besteht aus mehreren Phasen
 		for _, p := range g.Active() {
 			if err := g.Submit(p.ID, randomOrders(g, p, rng)); err != nil {
 				t.Fatal(err)
