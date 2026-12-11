@@ -209,6 +209,20 @@ export interface GameView {
   live?: LiveBattle;
   you?: { playerId: string; cards: Card[]; budget: number; orders: Orders | null; mission?: Mission };
   rules: { setShields: number; setSwords: number; setCrowns: number; setMixed: number; territoryBonus: number; maxSurges: number };
+  /** Verlauf aller Runden, nur nach Partieende */
+  history?: RoundStats[];
+}
+
+/** Stand am Ende einer Runde; Listen nach players geordnet, Runde 0 = nach der Verteilphase. */
+export interface RoundStats {
+  round: number;
+  territories: number[];
+  armies: number[];
+  income: number[];
+  losses: number[];
+  kills: number[];
+  conquered: number[];
+  lost: number[];
 }
 
 /** Eine Session (Raum) mit eigener Lobby und Partie. */

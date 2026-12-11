@@ -28,6 +28,8 @@ type Game struct {
 	Events []Event
 	// Der Kampf, der gerade läuft (nur in PhaseResolving).
 	Live *LiveBattle
+	// Stand nach jeder Runde, für die Auswertung (Runde 0 = nach der Verteilphase).
+	History []RoundStats
 
 	adj       map[string]map[string]bool
 	continent map[string][]string

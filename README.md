@@ -28,6 +28,7 @@
 - **Pergamentkarte „Erde“** mit 60 Gebieten in 7 Kontinenten, Kontinentbonus, Zoom und Verschieben
 - **Kampfansicht für alle:** ein kleines 3D-Diorama mit Holzfiguren, Farbwürfeln, Würfeln-Knopf und Rückzug
 - **Spielvarianten:** Weltherrschaft, Rundenlimit mit Punkten, geheime Missionen, Teams
+- **Auswertung nach der Partie:** Rangliste und Grafen über Gebiete, Armeen, Nachschub, Verluste und Eroberungen für alle
 - **Feldpost:** Chat an alle, ans Team oder privat, als einfahrbares Fenster
 - **Sprecher und Klang:** Ansagen auf Deutsch oder Englisch, Kampflärm und Marschmusik, alles abschaltbar
 - **Sessions mit Passwort** und ein **interner Modus**, in dem nur Eingeladene den Server sehen
@@ -128,6 +129,12 @@ Der Gastgeber wählt in der Lobby die Siegbedingung und ob in Teams gespielt wir
 | Rundenlimit (3 bis 50 Runden) | nach der letzten Runde die höchste Punktzahl: 1 Punkt je Gebiet, gehaltene Kontinente zählen ihren Bonus doppelt; bei Gleichstand entscheiden die Armeen |
 | Geheime Mission | wer sein geheimes Ziel zuerst erfüllt (Gebiete halten, starke Gebiete halten, zwei Kontinente beherrschen oder einen Gegner besiegen); erfüllen es mehrere in derselben Runde, gewinnt, wer mehr Gebiete hat. Fällt der Gegner durch andere, gibt es ein Ersatzziel. Die Zielgrößen richten sich nach der Spielerzahl. |
 | Teams (zusätzlich, bis zu 5 Teams) | Teams gewinnen gemeinsam, greifen sich nicht an und dürfen Armeen ins Teamgebiet verschieben; beim Rundenlimit zählt die Summe der Teampunkte. Nicht mit geheimen Missionen kombinierbar. |
+
+### Auswertung
+
+Ist die Partie entschieden, öffnet sich bei allen die Auswertung über die gesamte Partie, auch bei Zuschauern. Oben steht die Rangliste mit Gebieten und Armeen am Ende, dem Höchststand, vernichteten und verlorenen Armeen sowie eroberten und verlorenen Gebieten. Darunter zeigen Linien den Verlauf von Gebieten, Armeen und Nachschub Runde für Runde; beim Überfahren erscheinen die Werte aller Feldherren für diese Runde, ein Klick auf einen Namen hebt dessen Linien hervor. Balken vergleichen vernichtete und verlorene Armeen und eroberte Gebiete. Über „Auswertung anzeigen“ im Siegfenster lässt sie sich erneut öffnen.
+
+<p align="center"><img src="docs/screenshots/auswertung.jpg" alt="Auswertung nach Partieende mit Rangliste und Verlaufsgrafen" width="90%"></p>
 
 ### Feldpost, Sprecher und Klang
 
