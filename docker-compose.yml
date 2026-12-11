@@ -9,6 +9,9 @@ services:
     environment:
       # Passwort fürs Admin-Panel. Ohne Angabe erzeugt der Server beim Start eins und schreibt es ins Log.
       RISILANKO_ADMIN_PASSWORD: ${RISILANKO_ADMIN_PASSWORD:-}
+      # Planungszeit pro Runde und Zeit für die Startaufstellung in Sekunden
+      RISILANKO_PLAN_SECONDS: ${RISILANKO_PLAN_SECONDS:-60}
+      RISILANKO_PLACE_SECONDS: ${RISILANKO_PLACE_SECONDS:-60}
     # Eigene Karten statt der eingebauten: Ordner einhängen.
     # volumes:
     #   - ./maps:/app/maps:ro

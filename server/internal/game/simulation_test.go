@@ -1,0 +1,107 @@
+package game
+
+import (
+	"math/rand/v2"
+	"path/filepath"
+	"testing"
+
+	"github.com/AdrianNoss/RisiLANko/server/internal/gamemap"
+)
+
+// randomOrders erzeugt gültige, angriffslustige Befehle für einen Spieler.
+func randomOrders(g *Game, p *Player, rng *rand.Rand) Orders {
+	o := Orders{Reinforce: map[string]int{}}
+	if set, ok := g.bestSet(p.Cards); ok && rng.IntN(2) == 0 {
+		o.Trades = [][3]int{set}
+	}
+	var own []string
+	for _, t := range g.Map.Territories {
+		if g.Territories[t.ID].Owner == p.ID {
+			own = append(own, t.ID)
+		}
+	}
+	pl, err := g.check(p, &o)
+	if err != nil {
+		panic(err)
+	}
+	budget := p.Budget + pl.tradeValue
+	for range budget {
+		o.Reinforce[own[rng.IntN(len(own))]]++
+	}
+	pl, _ = g.check(p, &o)
+	free := map[string]int{}
+	for id, n := range pl.available {
+		free[id] = n - 1
+	}
+	for _, from := range own {
+		for to := range g.adj[from] {
+			if g.Territories[to].Owner != p.ID && free[from] > 1 && rng.IntN(3) == 0 {
+				n := 1 + rng.IntN(free[from])
+				o.Attacks = append(o.Attacks, Attack{From: from, To: to, Armies: n})
+				free[from] -= n
+				if len(o.Surges) < g.Rules.MaxSurges {
+					for next := range g.adj[to] {
+						o.Surges = append(o.Surges, Surge{From: to, To: next, Armies: n})
+						break
+					}
+				}
+			}
+		}
+	}
+	if len(own) > 1 && free[own[0]] > 0 && g.connectedOwn(p.ID, own[0], own[1]) {
+		o.Move = &Move{From: own[0], To: own[1], Armies: free[own[0]]}
+	}
+	return o
+}
+
+// Spielt viele komplette Partien mit Zufallsbefehlen und prüft dabei die Grundregeln.
+func TestRandomGamesKeepInvariants(t *testing.T) {
+	l, err := gamemap.LoadDir(filepath.Join("..", "..", "..", "maps", "erde"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	finished := 0
+	for seed := uint64(1); seed <= 30; seed++ {
+		rng := rand.New(rand.NewPCG(seed, 99))
+		players := 2 + int(seed%9)
+		s := make([]Seat, players)
+		for i := range s {
+			s[i] = Seat{ID: string(rune('a' + i))}
+		}
+		g, err := New(l.Map, s, DefaultRules(), rand.New(rand.NewPCG(seed, seed)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		g.EndPhase() // Verteilphase ohne Befehle: alles zufällig
+		for round := 0; round < 400 && g.Phase != PhaseFinished; round++ {
+			for _, p := range g.Active() {
+				o := randomOrders(g, p, rng)
+				if err := g.Submit(p.ID, o); err != nil {
+					t.Fatalf("Seed %d Runde %d: gültige Befehle abgelehnt: %v", seed, g.Round, err)
+				}
+			}
+			g.EndPhase()
+			for id, st := range g.Territories {
+				if st.Armies < 1 {
+					t.Fatalf("Seed %d Runde %d: %s hat %d Armeen", seed, g.Round, id, st.Armies)
+				}
+				if p := g.Player(st.Owner); p == nil || p.Eliminated {
+					t.Fatalf("Seed %d: %s gehört keinem aktiven Spieler", seed, id)
+				}
+			}
+			if g.Phase == PhaseReview {
+				g.EndPhase()
+			}
+		}
+		if g.Phase == PhaseFinished {
+			finished++
+			if g.territoryCount(g.Winner) != len(g.Territories) {
+				t.Fatalf("Seed %d: Sieger hält nicht alle Gebiete", seed)
+			}
+		}
+	}
+	if finished == 0 {
+		t.Fatal("keine einzige Partie wurde entschieden")
+	}
+	t.Logf("%d von 30 Partien entschieden", finished)
+}

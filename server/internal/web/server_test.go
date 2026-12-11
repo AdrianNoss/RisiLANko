@@ -220,3 +220,13 @@ func TestGameStartsAndRoundsAdvance(t *testing.T) {
 		t.Fatalf("Plätze sind gesperrt: %q", msg)
 	}
 }
+
+func TestAdminEndGame(t *testing.T) {
+	ts := testServer(t)
+	req, _ := http.NewRequest("POST", ts.URL+"/api/admin/end-game", nil)
+	req.Header.Set("X-Admin-Password", "geheim")
+	res, _ := http.DefaultClient.Do(req)
+	if res.StatusCode != http.StatusConflict {
+		t.Fatalf("ohne Partie 409 erwartet, %s", res.Status)
+	}
+}

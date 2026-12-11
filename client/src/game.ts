@@ -703,8 +703,25 @@ export class GameScreen {
     const connected = new Map<string, boolean>();
     for (const s of this.lobby?.seats ?? []) if (s) connected.set(s.playerId, s.connected);
     const planning = this.view.phase === 'planning' || this.view.phase === 'placement';
+    // Während des Rückblicks zeigen die Zahlen den abgespielten Stand, damit nichts vorweggenommen wird.
+    const pb = this.playback && !this.playback.done ? this.playback : null;
+    const stats = (p: PublicPlayer) => {
+      if (!pb) return p;
+      let territories = 0;
+      let armies = 0;
+      for (const st of Object.values(pb.board)) {
+        if (st.owner === p.id) {
+          territories++;
+          armies += st.armies;
+        }
+      }
+      const pendingCards = (this.view.events ?? []).slice(pb.index).filter((e) => e.kind === 'card' && e.player === p.id).length;
+      const pendingOut = (this.view.events ?? []).slice(pb.index).some((e) => e.kind === 'eliminated' && e.player === p.id);
+      return { ...p, territories, armies, cards: p.cards - pendingCards, eliminated: p.eliminated && !pendingOut };
+    };
     list.replaceChildren(
-      ...this.view.players.map((p) => {
+      ...this.view.players.map((raw) => {
+        const p = stats(raw);
         const color = colorById(p.color);
         return h(
           'li',
