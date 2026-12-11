@@ -4,8 +4,12 @@ import { MAX_NAME_LENGTH, MODE_NAMES, PLAYER_COLORS, TEAM_NAMES, colorById, team
 import { Connection, type ConnectionStatus } from './connection.ts';
 import { $, h } from './dom.ts';
 import { GameScreen } from './game.ts';
+import { renderGone, renderPasswordGate, sessionUrl, startHome } from './home.ts';
 import { loadMapInto } from './mapview.ts';
-import type { GameView, LobbyState, ServerMessage, Variant, VictoryMode } from './protocol.ts';
+import type { GameView, LobbyState, ServerMessage, SessionInfo, Variant, VictoryMode } from './protocol.ts';
+
+/** Session aus der Adresse /s/<id>; leer = Startseite mit allen Sessions. */
+const sessionId = /^\/s\/([a-z0-9]{1,32})\/?$/.exec(location.pathname)?.[1] ?? '';
 
 const state = {
   playerId: '',
@@ -18,12 +22,14 @@ const state = {
   shownMapId: '',
   game: null as GameView | null,
   deadline: 0,
+  session: null as SessionInfo | null,
+  denied: null as { reason: 'missing' | 'password' | 'closed'; message?: string } | null,
 };
 
 let screen: GameScreen | null = null;
 let chat: ChatOverlay | null = null;
 
-const conn = new Connection(handleMessage, (status) => {
+const conn = new Connection(sessionId, handleMessage, (status) => {
   state.status = status;
   renderStatus();
 });
@@ -33,6 +39,12 @@ function handleMessage(msg: ServerMessage): void {
     case 'welcome':
       state.playerId = msg.playerId;
       state.name = msg.name;
+      state.session = msg.session;
+      state.denied = null;
+      break;
+    case 'denied':
+      state.denied = { reason: msg.reason, message: msg.message };
+      state.game = null;
       break;
     case 'lobby':
       state.lobby = msg.state;
@@ -72,10 +84,54 @@ function renderStatus(): void {
   el.dataset.status = state.status;
 }
 
+function renderSessionChip(): void {
+  const el = $('#session');
+  const s = state.session;
+  el.hidden = !s;
+  if (!s) return;
+  el.replaceChildren(
+    h('span', { class: 'session-chip-name' }, s.locked ? '🔒 ' : '', s.name),
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'text session-copy',
+        title: 'Link zur Session kopieren',
+        onclick: (e: Event) => {
+          const btn = e.currentTarget as HTMLButtonElement;
+          void navigator.clipboard?.writeText(sessionUrl(s.id)).then(() => {
+            btn.textContent = 'Kopiert';
+            setTimeout(() => (btn.textContent = `/s/${s.id}`), 1500);
+          });
+        },
+      },
+      `/s/${s.id}`,
+    ),
+  );
+}
+
 function render(): void {
   renderStatus();
-  renderChatOverlay();
+  renderSessionChip();
   const main = $('#app');
+  if (state.denied) {
+    chat?.setVisible(false);
+    if (screen) {
+      screen.destroy();
+      screen = null;
+    }
+    if (state.denied.reason === 'password') {
+      renderPasswordGate(main, sessionId, () => {
+        state.denied = null;
+        render();
+        conn.connect();
+      }, false);
+    } else {
+      renderGone(main, state.denied.message ?? 'Diese Session gibt es nicht mehr. Leere Sessions verschwinden nach einer Weile.');
+    }
+    return;
+  }
+  renderChatOverlay();
   if (state.game) {
     if (!screen) screen = new GameScreen(main, conn, () => state.playerId);
     if (state.lobby) screen.setLobby(state.lobby);
@@ -340,5 +396,10 @@ async function renderMap(lobby: LobbyState): Promise<void> {
   }
 }
 
-render();
-conn.connect();
+if (sessionId) {
+  render();
+  conn.connect();
+} else {
+  $('#status').hidden = true;
+  startHome($('#app'));
+}

@@ -11,6 +11,8 @@
 //	RISILANKO_PLACE_SECONDS   Zeit zum Verteilen der Startarmeen, Standard 60
 //	RISILANKO_DICE_SECONDS    Wartezeit auf den Würfeln-Knopf, danach automatisch; 0 = aus; Standard 8
 //	RISILANKO_SMALL_BATTLE    Kämpfe mit weniger Armeen je Seite laufen ohne Knopf; 0 = aus (Standard)
+//	RISILANKO_MAX_SESSIONS    Höchstzahl gleichzeitiger Sessions, Standard 20
+//	RISILANKO_SESSION_IDLE    Minuten, nach denen eine leere Session verschwindet, Standard 30
 package main
 
 import (
@@ -110,6 +112,8 @@ func main() {
 		ClientDir:     env("RISILANKO_CLIENT_DIR", "client/dist"),
 		AdminPassword: adminPassword,
 		ExtraOrigins:  origins,
+		MaxSessions:   intEnv(log, "RISILANKO_MAX_SESSIONS", web.DefaultMaxSessions, 1, 1000),
+		SessionIdle:   time.Duration(intEnv(log, "RISILANKO_SESSION_IDLE", int(web.DefaultSessionIdle/time.Minute), 1, 24*60)) * time.Minute,
 	}, maps, rejected, log)
 
 	httpServer := &http.Server{
@@ -120,6 +124,7 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	go srv.Run(ctx)
 	go func() {
 		<-ctx.Done()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

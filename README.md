@@ -51,7 +51,9 @@ docker compose up -d --build
 
 Danach öffnen alle im Browser `http://<server-ip>:8080`. Das Admin-Panel liegt unter `/admin`. Ohne gesetztes Passwort erzeugt der Server beim Start eins und schreibt es ins Log (`docker compose logs`).
 
-Wer einen Browser neu lädt, bekommt seinen Platz zurück: der Browser merkt sich ein Sitzungs-Token.
+Die Startseite listet alle Sessions. Jede Session ist eine eigene Partie mit eigener Lobby und eigener Feldpost, so laufen mehrere Tische gleichzeitig auf einem Server. Wer eine Session anlegt, kann ein Passwort vergeben; dann fragt die Seite es vor dem Betreten ab, auch für Zuschauer. Der Server speichert nur einen Hash davon. Jede Session hat einen Direktlink `/s/<code>`, den die App-Leiste zum Kopieren anbietet. Leere Sessions verschwinden nach 30 Minuten, das Admin-Panel kann Sessions schließen. Im Internet Passwörter nur über HTTPS nutzen.
+
+Wer einen Browser neu lädt, bekommt seinen Platz zurück: der Browser merkt sich je Session ein Token und den Zugang.
 
 ## Aufbau
 
@@ -123,6 +125,8 @@ cd client && npm run build
 | `RISILANKO_PLACE_SECONDS` | `60` | Zeit zum Verteilen der Startarmeen |
 | `RISILANKO_DICE_SECONDS` | `8` | Wartezeit auf den Würfeln-Knopf, danach wird automatisch gewürfelt; `0` = kein Auto-Würfeln |
 | `RISILANKO_SMALL_BATTLE` | `0` | Kämpfe, in denen beide Seiten weniger Armeen haben, laufen ohne Knopf; `0` = aus |
+| `RISILANKO_MAX_SESSIONS` | `20` | Höchstzahl gleichzeitiger Sessions (Partien) |
+| `RISILANKO_SESSION_IDLE` | `30` | Minuten, nach denen eine leere Session verschwindet |
 
 Planungszeit, Aufstellungszeit, Würfel-Wartezeit und die Grenze für kleine Kämpfe lassen sich zusätzlich im Admin-Panel unter „Regelwerte“ ändern. Diese Änderungen gelten bis zum Neustart des Servers.
 

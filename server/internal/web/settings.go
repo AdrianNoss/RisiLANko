@@ -26,7 +26,7 @@ type Settings struct {
 }
 
 func (s *Server) settingsLocked() Settings {
-	allowed := s.lobby.AllowedVariants()
+	allowed := s.allowed
 	dice := s.diceRules
 	return Settings{
 		PlanSeconds:     int(s.timing.Planning / time.Second),
@@ -77,7 +77,7 @@ func (s *Server) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
 		return
 	}
-	s.gameMu.Lock()
+	s.mu.Lock()
 	s.timing.Planning = time.Duration(v.PlanSeconds) * time.Second
 	s.timing.Placement = time.Duration(v.PlaceSeconds) * time.Second
 	s.timing.AutoDice = time.Duration(v.AutoDiceSeconds) * time.Second
@@ -85,10 +85,27 @@ func (s *Server) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 	if v.Dice != nil {
 		s.diceRules = *v.Dice
 	}
-	s.lobby.SetAllowed(lobby.Allowed{Rounds: v.AllowRounds, Mission: v.AllowMission, Teams: v.AllowTeams})
+	s.allowed = lobby.Allowed{Rounds: v.AllowRounds, Mission: v.AllowMission, Teams: v.AllowTeams}
 	saved := s.settingsLocked()
-	s.gameMu.Unlock()
+	timing, dice, allowed := s.timing, s.diceRules, s.allowed
+	rooms := make([]*Room, 0, len(s.rooms))
+	for _, r := range s.rooms {
+		rooms = append(rooms, r)
+	}
+	s.mu.Unlock()
+	// Gilt für alle Sessions, laufende eingeschlossen.
+	for _, r := range rooms {
+		r.applySettings(timing, dice, allowed)
+	}
 	s.log.Info("Regelwerte geändert", "planung", v.PlanSeconds, "aufstellung", v.PlaceSeconds, "autoWuerfeln", v.AutoDiceSeconds, "kleineKaempfe", v.SmallBattle)
-	s.broadcastLobby()
 	writeJSON(w, saved)
+}
+
+func (r *Room) applySettings(timing Timing, dice game.DiceRules, allowed lobby.Allowed) {
+	r.gameMu.Lock()
+	r.timing = timing
+	r.diceRules = dice
+	r.lobby.SetAllowed(allowed)
+	r.gameMu.Unlock()
+	r.broadcastLobby()
 }

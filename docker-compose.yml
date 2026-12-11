@@ -15,6 +15,8 @@ services:
       # Wartezeit auf den Würfeln-Knopf (0 = kein Auto-Würfeln) und Grenze für Kämpfe ohne Knopf (0 = aus)
       RISILANKO_DICE_SECONDS: ${RISILANKO_DICE_SECONDS:-8}
       RISILANKO_SMALL_BATTLE: ${RISILANKO_SMALL_BATTLE:-0}
+      RISILANKO_MAX_SESSIONS: ${RISILANKO_MAX_SESSIONS:-20}
+      RISILANKO_SESSION_IDLE: ${RISILANKO_SESSION_IDLE:-30}
     # Eigene Karten statt der eingebauten: Ordner einhängen.
     # volumes:
     #   - ./maps:/app/maps:ro

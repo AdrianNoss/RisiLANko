@@ -18,12 +18,18 @@ import (
 	"github.com/AdrianNoss/RisiLANko/server/internal/gamemap"
 )
 
-func testServer(t *testing.T) *httptest.Server {
+// testSrv ist ein Testserver mit einer offenen Session, in die dial verbindet.
+type testSrv struct {
+	*httptest.Server
+	session string
+}
+
+func testServer(t *testing.T) *testSrv {
 	t.Helper()
 	return testServerWith(t, Timing{})
 }
 
-func testServerWith(t *testing.T, timing Timing) *httptest.Server {
+func testServerWith(t *testing.T, timing Timing) *testSrv {
 	t.Helper()
 	maps, rejected, err := gamemap.LoadAll(filepath.Join("..", "..", "..", "maps"))
 	if err != nil {
@@ -32,9 +38,28 @@ func testServerWith(t *testing.T, timing Timing) *httptest.Server {
 	clientDir := t.TempDir()
 	_ = os.WriteFile(filepath.Join(clientDir, "index.html"), []byte("<h1>RisiLANko</h1>"), 0o644)
 	s := New(Config{ClientDir: clientDir, AdminPassword: "geheim", Timing: timing}, maps, rejected, slog.New(slog.NewTextHandler(io.Discard, nil)))
-	ts := httptest.NewServer(s.Handler())
-	t.Cleanup(ts.Close)
+	hs := httptest.NewServer(s.Handler())
+	t.Cleanup(hs.Close)
+	ts := &testSrv{Server: hs}
+	ts.session = createSession(t, ts, "Testpartie", "")["id"]
 	return ts
+}
+
+// createSession legt eine Session an und liefert id und access.
+func createSession(t *testing.T, ts *testSrv, name, password string) map[string]string {
+	t.Helper()
+	body, _ := json.Marshal(map[string]string{"name": name, "password": password})
+	res, err := http.Post(ts.URL+"/api/sessions", "application/json", strings.NewReader(string(body)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var out map[string]string
+	_ = json.NewDecoder(res.Body).Decode(&out)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("Session anlegen: %s %v", res.Status, out)
+	}
+	return out
 }
 
 type wsClient struct {
@@ -42,17 +67,22 @@ type wsClient struct {
 	conn *websocket.Conn
 }
 
-func dial(t *testing.T, ts *httptest.Server, token string) *wsClient {
+func dial(t *testing.T, ts *testSrv, token string) *wsClient {
+	t.Helper()
+	return dialSession(t, ts, ts.session, "", token)
+}
+
+func dialSession(t *testing.T, ts *testSrv, session, access, token string) *wsClient {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(ts.URL, "http")+"/ws", nil)
+	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(ts.URL, "http")+"/ws?session="+session, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { conn.CloseNow() })
 	c := &wsClient{t, conn}
-	c.send(map[string]any{"t": "hello", "token": token})
+	c.send(map[string]any{"t": "hello", "token": token, "access": access})
 	return c
 }
 
@@ -231,7 +261,7 @@ func TestGameStartsAndRoundsAdvance(t *testing.T) {
 
 func TestAdminEndGame(t *testing.T) {
 	ts := testServer(t)
-	req, _ := http.NewRequest("POST", ts.URL+"/api/admin/end-game", nil)
+	req, _ := http.NewRequest("POST", ts.URL+"/api/admin/sessions/"+ts.session+"/end-game", nil)
 	req.Header.Set("X-Admin-Password", "geheim")
 	res, _ := http.DefaultClient.Do(req)
 	if res.StatusCode != http.StatusConflict {

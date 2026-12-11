@@ -45,7 +45,7 @@ export interface LobbyState {
 }
 
 export type ClientMessage =
-  | { t: 'hello'; token?: string }
+  | { t: 'hello'; token?: string; access?: string }
   | { t: 'join'; name: string }
   | { t: 'takeSeat'; seat: number }
   | { t: 'leaveSeat' }
@@ -63,7 +63,9 @@ export type ClientMessage =
 
 export type ServerMessage =
   /** Antwort auf hello: Token für den Wiedereinstieg nach Neuladen */
-  | { t: 'welcome'; playerId: string; token: string; name: string }
+  | { t: 'welcome'; playerId: string; token: string; name: string; session: SessionInfo }
+  /** Verbindung abgelehnt (missing, password) oder Session geschlossen (closed) */
+  | { t: 'denied'; reason: 'missing' | 'password' | 'closed'; message?: string }
   | { t: 'lobby'; state: LobbyState }
   | ({ t: 'chat' } & ChatLine)
   | { t: 'error'; message: string }
@@ -207,4 +209,18 @@ export interface GameView {
   live?: LiveBattle;
   you?: { playerId: string; cards: Card[]; budget: number; orders: Orders | null; mission?: Mission };
   rules: { setShields: number; setSwords: number; setCrowns: number; setMixed: number; territoryBonus: number; maxSurges: number };
+}
+
+/** Eine Session (Raum) mit eigener Lobby und Partie. */
+export interface SessionInfo {
+  id: string;
+  name: string;
+  locked: boolean;
+  mapName: string;
+  players: number;
+  seats: number;
+  spectators: number;
+  inGame: boolean;
+  round: number;
+  created: number;
 }
