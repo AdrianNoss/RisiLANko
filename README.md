@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.jpg" alt="RisiLANko – Lazarus sterb! Edition" width="100%">
+  <img src="docs/banner.jpg" alt="RisiLANko – Lazarus sterb! Edition – Jeder braucht einen Rambo!" width="100%">
 </p>
 
 <p align="center">
