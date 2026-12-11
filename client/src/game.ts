@@ -101,6 +101,7 @@ export class GameScreen {
   private showOrders = false;
   private noBlitz = false;
   private showMission = false;
+  private hideReclaim = false;
   private summaryShown = false;
   private victoryPlayed = false;
   private readonly stage = new BattleStage();
@@ -1379,11 +1380,51 @@ export class GameScreen {
       if (this.showMission) popups.push(h('div', { class: 'bar-pop mission' }, h('h2', {}, t('Geheime Mission')), h('p', {}, tServer(mission.text))));
     }
     if (this.isPlanning()) this.planningPanel(parts, popups);
-    else if (!this.view.you && this.view.phase !== 'finished') parts.push(h('span', { class: 'hint' }, t('Du schaust zu.')));
+    else if (!this.view.you && this.view.phase !== 'finished') {
+      parts.push(h('span', { class: 'hint' }, t('Du schaust zu.')));
+      this.reclaimPanel(parts, popups);
+    }
     else if (this.me()?.eliminated && this.view.phase !== 'finished') parts.push(h('span', { class: 'hint' }, t('Du bist ausgeschieden und schaust zu.')));
     side.replaceChildren(...parts);
     pops.replaceChildren(...popups);
     side.parentElement!.hidden = parts.length === 0 && popups.length === 0;
+  }
+
+  /**
+   * Wer ohne gespeichertes Token zurückkommt (anderes Gerät, gelöschter
+   * Speicher), landet als Zuschauer. Getrennte Feldherren stehen dann zur
+   * Auswahl, ein Klick holt den eigenen Platz zurück.
+   */
+  private reclaimPanel(parts: (HTMLElement | string)[], popups: HTMLElement[]): void {
+    const offline = new Set((this.lobby?.seats ?? []).filter((s) => s && !s.connected).map((s) => s!.playerId));
+    const seats = this.view.players.filter((p) => !p.eliminated && offline.has(p.id));
+    if (!seats.length) return;
+    const toggle = () => {
+      this.hideReclaim = !this.hideReclaim;
+      this.renderSide();
+    };
+    parts.push(h('button', { class: 'bar-btn primary', 'aria-expanded': String(!this.hideReclaim), onclick: toggle }, t('Platz zurückholen')));
+    if (this.hideReclaim) return;
+    popups.push(
+      h(
+        'div',
+        { class: 'bar-pop reclaim' },
+        h('h2', {}, t('Warst du schon dabei?')),
+        h('p', { class: 'hint' }, t('Wähle deinen Feldherrn, dann spielst du an deinem Platz weiter.')),
+        h(
+          'div',
+          { class: 'reclaim-list' },
+          ...seats.map((p) =>
+            h(
+              'button',
+              { class: 'reclaim-btn', style: `--player: ${colorById(p.color)?.hex ?? '#888'}`, onclick: () => this.conn.send({ t: 'reclaim', playerId: p.id }) },
+              h('span', { class: 'crest' }, colorById(p.color)?.crest.slice(0, 1) ?? '?'),
+              p.name,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   /** Der Bericht der Runde: eigenes Fenster unten, standardmäßig zugeklappt. */

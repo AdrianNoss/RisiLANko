@@ -185,6 +185,7 @@ function renderJoin(): HTMLElement {
     { class: 'join panel' },
     h('h2', {}, t('Dem Feldherrentisch beitreten')),
     h('form', { onsubmit: submit }, input, h('button', { type: 'submit' }, t('Beitreten'))),
+    state.lobby?.seats.some((s) => s && !s.connected) ? h('p', { class: 'hint' }, t('Warst du schon dabei? Mit demselben Namen bekommst du deinen Platz zurück.')) : '',
     state.error && h('p', { class: 'error' }, state.error),
   );
 }
