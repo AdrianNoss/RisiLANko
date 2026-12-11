@@ -20,6 +20,7 @@ type clientMessage struct {
 	Ready   bool           `json:"ready,omitempty"`   // setReady
 	MapID   string         `json:"mapId,omitempty"`   // selectMap
 	Text    string         `json:"text,omitempty"`    // chat
+	To      string         `json:"to,omitempty"`      // chat: leer = alle, "team" oder Spieler-ID
 	Orders  *game.Orders   `json:"orders,omitempty"`  // orders
 	Action  string         `json:"action,omitempty"`  // dice: roll, retreat, blitz
 	Team    int            `json:"team,omitempty"`    // setTeam
@@ -39,10 +40,16 @@ type lobbyMsg struct {
 }
 
 type chatMsg struct {
-	T    string `json:"t"`
-	From string `json:"from"`
-	Text string `json:"text"`
-	At   int64  `json:"at"`
+	T      string `json:"t"`
+	From   string `json:"from"`
+	FromID string `json:"fromId"`
+	Text   string `json:"text"`
+	At     int64  `json:"at"`
+	// all, team oder private
+	Scope string `json:"scope"`
+	// Empfänger bei private
+	To     string `json:"to,omitempty"`
+	ToName string `json:"toName,omitempty"`
 }
 
 type errorMsg struct {

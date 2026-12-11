@@ -3,6 +3,7 @@
  * ein JSON-Objekt mit dem Feld "t" als Typ. Gegenstück: server/internal/web/protocol.go.
  */
 import type { ColorId } from './constants.ts';
+import type { ChatLine } from './chat.ts';
 import type { MapSummary } from './map.ts';
 
 export interface SeatInfo {
@@ -53,7 +54,8 @@ export type ClientMessage =
   | { t: 'selectMap'; mapId: string }
   | { t: 'setTeam'; team: number }
   | { t: 'setVariant'; variant: Variant }
-  | { t: 'chat'; text: string }
+  /** to: leer = alle, 'team' oder Spieler-ID */
+  | { t: 'chat'; text: string; to?: string }
   | { t: 'startGame' }
   | { t: 'orders'; orders: Orders }
   | { t: 'backToLobby' }
@@ -63,7 +65,7 @@ export type ServerMessage =
   /** Antwort auf hello: Token für den Wiedereinstieg nach Neuladen */
   | { t: 'welcome'; playerId: string; token: string; name: string }
   | { t: 'lobby'; state: LobbyState }
-  | { t: 'chat'; from: string; text: string; at: number }
+  | ({ t: 'chat' } & ChatLine)
   | { t: 'error'; message: string }
   /** view null = keine Partie (zurück in der Lobby). deadline in Unix-ms, 0 = ohne Zeitlimit */
   | { t: 'game'; view: GameView | null; deadline: number };
