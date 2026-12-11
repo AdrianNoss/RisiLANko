@@ -23,6 +23,7 @@ type player struct {
 	color     string
 	ready     bool
 	connected bool
+	conns     int // offene Verbindungen, etwa zwei Tabs oder eine noch nicht erkannte tote Verbindung
 	joinedAt  int
 	team      int
 }
@@ -122,17 +123,20 @@ func (l *Lobby) Connect(token string) Session {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if p, ok := l.byToken[token]; ok && token != "" {
+		p.conns++
 		p.connected = true
 		return Session{p.id, p.token, p.name}
 	}
-	p := &player{id: randomID(), token: randomID(), seat: -1, connected: true}
+	p := &player{id: randomID(), token: randomID(), seat: -1, connected: true, conns: 1}
 	l.players[p.id] = p
 	l.byToken[p.token] = p
 	return Session{PlayerID: p.id, Token: p.token}
 }
 
-// Disconnect markiert den Spieler als getrennt. Wer einen Platz hat, behält
-// ihn. Zuschauer ohne Platz werden entfernt.
+// Disconnect beendet eine Verbindung des Spielers. Erst wenn keine mehr
+// offen ist, gilt er als getrennt: Nach einem WLAN-Aussetzer meldet sich der
+// Browser oft schon neu, bevor der Server die alte Verbindung aufgibt. Wer
+// einen Platz hat, behält ihn. Zuschauer ohne Platz werden entfernt.
 func (l *Lobby) Disconnect(playerID string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -140,11 +144,58 @@ func (l *Lobby) Disconnect(playerID string) {
 	if !ok {
 		return
 	}
+	if p.conns > 0 {
+		p.conns--
+	}
+	if p.conns > 0 {
+		return
+	}
 	p.connected = false
 	if p.seat < 0 {
 		delete(l.players, p.id)
 		delete(l.byToken, p.token)
 	}
+}
+
+// Reclaim holt einen getrennten Spieler mit Platz zurück, wenn der Browser
+// sein Token verloren hat (anderes Gerät, gelöschter Speicher, privates
+// Fenster). Gesucht wird per targetID oder, wenn leer, per Name. Die
+// Verbindung von playerID wird zu diesem Spieler, der vorläufige Zuschauer
+// verschwindet. ok ist false, wenn niemand passt; dann gilt der Name als neu.
+func (l *Lobby) Reclaim(playerID, targetID, rawName string) (Session, bool, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	p, ok := l.players[playerID]
+	if !ok {
+		return Session{}, false, errors.New("Unbekannter Spieler.")
+	}
+	name := strings.Join(strings.Fields(rawName), " ")
+	var o *player
+	for _, q := range l.players {
+		if q == p || q.seat < 0 {
+			continue
+		}
+		if (targetID != "" && q.id == targetID) || (targetID == "" && name != "" && strings.EqualFold(q.name, name)) {
+			o = q
+		}
+	}
+	if o == nil {
+		if targetID != "" {
+			return Session{}, false, errors.New("Diesen Platz gibt es nicht.")
+		}
+		return Session{}, false, nil
+	}
+	if o.connected {
+		return Session{}, false, fmt.Errorf("%s ist noch verbunden.", o.name)
+	}
+	if p.seat >= 0 {
+		return Session{}, false, errors.New("Du sitzt schon auf einem Platz.")
+	}
+	o.conns += p.conns
+	o.connected = o.conns > 0
+	delete(l.players, p.id)
+	delete(l.byToken, p.token)
+	return Session{o.id, o.token, o.name}, true, nil
 }
 
 func (l *Lobby) Join(playerID, rawName string) error {

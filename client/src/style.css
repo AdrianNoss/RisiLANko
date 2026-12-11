@@ -1224,3 +1224,8 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .sum-rambo-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.35rem 0.6rem; border-radius: var(--radius-m); background: var(--surface); font-size: 0.88rem; }
 .sum-rambo-list li.top { background: var(--primary-container); }
 .sum-rambo-text { color: var(--on-surface-variant); }
+/* Rückkehr ohne Token: getrennte Feldherren zur Auswahl */
+.reclaim .hint { margin: 0 0 0.5rem; }
+.reclaim-list { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.reclaim-btn { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0 0.9rem 0 0.25rem; min-height: 36px; }
+.reclaim-btn .crest { width: 1.6rem; height: 1.6rem; font-size: 0.75rem; }
