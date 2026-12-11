@@ -1,8 +1,9 @@
 <p align="center">
-  <img src="docs/banner.jpg" alt="RisiLANko – Eroberung im Gleichzug für die LAN-Party" width="100%">
+  <img src="docs/banner.jpg" alt="RisiLANko – Lazarus sterb! Edition" width="100%">
 </p>
 
 <p align="center">
+  <i>Lazarus sterb! Edition</i><br><br>
   <b>Rundenbasiertes Eroberungsspiel für LAN-Partys.</b><br>
   Alle spielen im Browser, ein Server im Docker-Container führt die Partie.<br>
   Linux und Windows gemischt, bis zu 10 Feldherren je Tisch, komplett offline im LAN.
