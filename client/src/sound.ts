@@ -179,13 +179,14 @@ export function musket(far = false): void {
   burst(t, 'lowpass', 300, 1, v * 0.8, 0.2, p);
 }
 
-export function cannon(): void {
+export function cannon(far = false): void {
   if (!live()) return;
   const t = ctx!.currentTime;
   const p = r(-0.5, 0.5);
-  tone(t, 'sine', 110, 35, 0.8, 0.9, p);
-  burst(t, 'lowpass', 700, 0.7, 0.8, 1.6, p);
-  burst(t + 0.02, 'bandpass', 2000, 1, 0.25, 0.15, p);
+  const v = far ? 0.25 : 1;
+  tone(t, 'sine', 110, 35, 0.8 * v, 0.9, p);
+  burst(t, 'lowpass', far ? 400 : 700, 0.7, 0.8 * v, far ? 1.1 : 1.6, p);
+  if (!far) burst(t + 0.02, 'bandpass', 2000, 1, 0.25, 0.15, p);
 }
 
 function clash(): void {
@@ -212,46 +213,27 @@ export function cheer(long: boolean, pan = 0): void {
   sample(name, long ? 0.7 : 0.35, pan);
 }
 
-// --- Lärmteppich während eines Kampfes ---
-let amb: AudioBufferSourceNode | null = null;
-let ambGain: GainNode | null = null;
+// --- Kampfgeräusche im Hintergrund ---
+// Kein Dauerrauschen: nur Klingen, vereinzelte Musketen und ab und zu eine
+// Kanone in der Ferne, zufällig verteilt.
 let ambTimer = 0;
+let ambStart = 0;
 
 export function battleNoise(on: boolean): void {
   if (!ctx) return;
-  const c = ctx;
-  if (on && !amb) {
-    amb = c.createBufferSource();
-    amb.buffer = noise;
-    amb.loop = true;
-    const lp = c.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 380;
-    const bp = c.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 900;
-    bp.Q.value = 0.6;
-    ambGain = c.createGain();
-    ambGain.gain.value = 0.0001;
-    ambGain.gain.exponentialRampToValueAtTime(0.3, c.currentTime + 1.5);
-    const bg = c.createGain();
-    bg.gain.value = 0.25;
-    amb.connect(lp).connect(ambGain);
-    amb.connect(bp).connect(bg).connect(ambGain);
-    ambGain.connect(sfxBus);
-    amb.start();
+  if (on && !ambTimer) {
+    ambStart = performance.now();
     ambTimer = window.setInterval(() => {
       if (!live()) return;
-      if (Math.random() < 0.3) clash();
-      if (Math.random() < 0.25) musket(true);
-      if (Math.random() < 0.02) tone(c.currentTime, 'sine', 70, 30, 0.2, 1.2, r(-0.6, 0.6));
+      // Die erste Sekunde baut sich der Lärm langsam auf.
+      const ramp = Math.min(1, (performance.now() - ambStart) / 1000);
+      if (Math.random() < 0.22 * ramp) clash();
+      if (Math.random() < 0.035 * ramp) musket(true);
+      if (Math.random() < 0.006 * ramp) cannon(true);
     }, 140);
-  } else if (!on && amb) {
-    const a = amb;
-    ambGain!.gain.setTargetAtTime(0.0001, c.currentTime, 0.6);
-    window.setTimeout(() => a.stop(), 3000);
-    amb = null;
+  } else if (!on && ambTimer) {
     window.clearInterval(ambTimer);
+    ambTimer = 0;
   }
 }
 
@@ -345,6 +327,8 @@ interface Track {
 /** null = eingebauter Marsch */
 type Entry = Track | null;
 let playlist: Entry[] = [null];
+/** Siegesmusik aus dem Admin-Panel, läuft nur am Partieende. */
+let victory: Track | null = null;
 let queue: Entry[] = [];
 let current: Entry | undefined;
 let playing = false;
@@ -360,14 +344,15 @@ async function loadPlaylist(): Promise<void> {
   try {
     const res = await fetch('/api/music');
     if (!res.ok) return;
-    const data = (await res.json()) as { builtin: boolean; tracks: Track[] };
+    const data = (await res.json()) as { builtin: boolean; tracks: Track[]; victory?: Track | null };
+    victory = data.victory ?? null;
     const next: Entry[] = [...data.tracks];
     if (data.builtin || next.length === 0) next.push(null);
     if (JSON.stringify(next) === JSON.stringify(playlist)) return;
     const before = playlist.length;
     playlist = next;
     queue = [];
-    if (!playing || current === undefined) return;
+    if (!playing || current === undefined || (victory && current?.id === victory.id)) return;
     if (current === null) {
       // Kamen gerade die ersten eigenen Stücke dazu, mit einem davon beginnen.
       if (before === 1 && playlist.length > 1) nextTrack();
@@ -470,6 +455,22 @@ function stopMusic(): void {
   for (const fn of nowListeners) fn();
 }
 
+/**
+ * Spielt am Partieende die Siegesmusik, falls der Admin eine gewählt hat und
+ * der Spieler Musik hört. Danach geht die normale Liste weiter.
+ */
+export function victoryMusic(): void {
+  if (!ctx || !playing || !victory) return;
+  stopMarch();
+  current = victory;
+  const el = audioEl();
+  el.src = `/music/${encodeURIComponent(victory.id)}`;
+  el.play().catch(() => {
+    // Fehler meldet das error-Ereignis, dann geht die Liste weiter.
+  });
+  for (const fn of nowListeners) fn();
+}
+
 /** Titel des laufenden Stücks; null = Marsch, undefined = keine Musik. */
 function nowPlaying(): string | null | undefined {
   if (current === undefined) return undefined;
@@ -531,7 +532,7 @@ export function soundSettings(): { sfx: HTMLElement[]; music: HTMLElement[] } {
         init();
         if (ctx) sfxBus.gain.setTargetAtTime(on ? settings.sfxVolume : 0, ctx.currentTime, 0.2);
         if (!on) battleNoise(false);
-      }, t('Musketen, Kanonen, Schreie und Jubel')),
+      }, t('Klingen, Musketen, Kanonen, Schreie und Jubel')),
       sliderRow(t('Lautstärke Schlachtlärm'), settings.sfxVolume, (v) => {
         settings.sfxVolume = v;
         save();

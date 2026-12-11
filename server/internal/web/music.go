@@ -41,7 +41,10 @@ type Track struct {
 type musicState struct {
 	// Builtin: der eingebaute Marsch läuft zwischen den eigenen Stücken mit.
 	// Ohne eigene Stücke läuft er immer.
-	Builtin bool    `json:"builtin"`
+	Builtin bool `json:"builtin"`
+	// Victory: ID des Stücks, das am Partieende läuft; leer = keins.
+	// Es läuft nicht in der normalen Wiedergabeliste mit.
+	Victory string  `json:"victory"`
 	Tracks  []Track `json:"tracks"`
 }
 
@@ -156,6 +159,9 @@ func openMusic(dir string) (*musicStore, error) {
 		kept = append(kept, t)
 	}
 	m.st.Tracks = kept
+	if m.find(m.st.Victory) < 0 {
+		m.st.Victory = ""
+	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return m, err
@@ -212,7 +218,7 @@ func (m *musicStore) saveLocked() error {
 func (m *musicStore) snapshot() musicState {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	st := musicState{Builtin: m.st.Builtin, Tracks: append([]Track{}, m.st.Tracks...)}
+	st := musicState{Builtin: m.st.Builtin, Victory: m.st.Victory, Tracks: append([]Track{}, m.st.Tracks...)}
 	sort.SliceStable(st.Tracks, func(i, j int) bool { return strings.ToLower(st.Tracks[i].Title) < strings.ToLower(st.Tracks[j].Title) })
 	return st
 }
@@ -225,11 +231,16 @@ type publicTrack struct {
 
 func (s *Server) handleMusicList(w http.ResponseWriter, _ *http.Request) {
 	st := s.music.snapshot()
-	tracks := make([]publicTrack, len(st.Tracks))
-	for i, t := range st.Tracks {
-		tracks[i] = publicTrack{ID: t.ID, Title: t.Title}
+	tracks := []publicTrack{}
+	var victory *publicTrack
+	for _, t := range st.Tracks {
+		if t.ID == st.Victory {
+			victory = &publicTrack{ID: t.ID, Title: t.Title}
+			continue
+		}
+		tracks = append(tracks, publicTrack{ID: t.ID, Title: t.Title})
 	}
-	writeJSON(w, map[string]any{"builtin": st.Builtin || len(tracks) == 0, "tracks": tracks})
+	writeJSON(w, map[string]any{"builtin": st.Builtin || len(tracks) == 0, "tracks": tracks, "victory": victory})
 }
 
 func (s *Server) handleMusicFile(w http.ResponseWriter, r *http.Request) {
@@ -426,9 +437,14 @@ func (s *Server) handleAdminMusicDelete(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	t := m.st.Tracks[i]
+	victory := m.st.Victory
 	m.st.Tracks = append(m.st.Tracks[:i], m.st.Tracks[i+1:]...)
+	if victory == t.ID {
+		m.st.Victory = ""
+	}
 	if err := m.saveLocked(); err != nil {
 		m.st.Tracks = append(m.st.Tracks[:i], append([]Track{t}, m.st.Tracks[i:]...)...)
+		m.st.Victory = victory
 		writeError(w, http.StatusInternalServerError, "Löschen fehlgeschlagen.")
 		return
 	}
@@ -440,8 +456,10 @@ func (s *Server) handleAdminMusicDelete(w http.ResponseWriter, r *http.Request) 
 }
 
 func (s *Server) handleAdminMusicSettings(w http.ResponseWriter, r *http.Request) {
+	// Felder ohne Angabe bleiben, wie sie sind.
 	var req struct {
-		Builtin bool `json:"builtin"`
+		Builtin *bool   `json:"builtin"`
+		Victory *string `json:"victory"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "Ungültige Anfrage.")
@@ -450,12 +468,23 @@ func (s *Server) handleAdminMusicSettings(w http.ResponseWriter, r *http.Request
 	m := s.music
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.st.Builtin = req.Builtin
+	if req.Victory != nil && *req.Victory != "" && m.find(*req.Victory) < 0 {
+		writeError(w, http.StatusNotFound, "Dieses Stück gibt es nicht mehr.")
+		return
+	}
+	old := m.st
+	if req.Builtin != nil {
+		m.st.Builtin = *req.Builtin
+	}
+	if req.Victory != nil {
+		m.st.Victory = *req.Victory
+	}
 	if err := m.saveLocked(); err != nil {
+		m.st.Builtin, m.st.Victory = old.Builtin, old.Victory
 		writeError(w, http.StatusInternalServerError, "Speichern fehlgeschlagen.")
 		return
 	}
-	writeJSON(w, map[string]bool{"builtin": m.st.Builtin})
+	writeJSON(w, map[string]any{"builtin": m.st.Builtin, "victory": m.st.Victory})
 }
 
 // adminMusic ist der Musikteil der Admin-Übersicht.
@@ -468,6 +497,7 @@ func (s *Server) adminMusic() map[string]any {
 	return map[string]any{
 		"enabled":    s.music.dir != "",
 		"builtin":    st.Builtin,
+		"victory":    st.Victory,
 		"tracks":     nonNil(st.Tracks),
 		"maxTrackMB": maxTrackBytes >> 20,
 		"usedBytes":  used,

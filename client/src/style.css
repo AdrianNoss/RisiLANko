@@ -1151,3 +1151,7 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
   .top-left { top: 4.2rem; }
   .top-right { top: 7.6rem; }
 }
+.music-table .center { text-align: center; }
+.music-table input[type='radio'] { width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }
+.music-admin .scroll + .flag { display: block; margin-top: 0.5rem; }
+.music-admin .flag + .hint { display: block; margin-bottom: 0.4rem; }

@@ -25,6 +25,8 @@ interface MusicTrack {
 interface MusicAdmin {
   enabled: boolean;
   builtin: boolean;
+  /** ID der Siegesmusik, leer = keine */
+  victory: string;
   tracks: MusicTrack[];
   maxTrackMB: number;
   usedBytes: number;
@@ -244,6 +246,26 @@ function musicPanel(m: MusicAdmin): HTMLElement {
     target.replaceChildren(...errors.flatMap((e, i) => (i ? [h('br'), e] : [e])));
   };
 
+  // Siegesmusik: genau ein Stück oder keins.
+  const setVictory = async (id: string) => {
+    const res = await fetch('/api/admin/music-settings', {
+      method: 'POST',
+      headers: adminHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ victory: id }),
+    });
+    if (!res.ok) return fail(await errorText(res));
+    status.className = 'hint';
+    status.textContent = id ? t('Siegesmusik gespeichert.') : t('Keine Siegesmusik.');
+  };
+  const victoryRadio = (id: string, label: string) => {
+    const r = h('input', { type: 'radio', name: 'victory', value: id, 'aria-label': label });
+    r.checked = m.victory === id;
+    r.addEventListener('change', () => {
+      if (r.checked) void setVictory(id);
+    });
+    return r;
+  };
+
   const rows = m.tracks.map((tr) => {
     const title = h('input', { type: 'text', value: tr.title, maxlength: '80', 'aria-label': t('Titel') });
     title.addEventListener('change', async () => {
@@ -268,7 +290,7 @@ function musicPanel(m: MusicAdmin): HTMLElement {
         await reload();
       },
     }, t('Löschen'));
-    return h('tr', {}, h('td', {}, title), h('td', {}, player), h('td', { class: 'num' }, megabytes(tr.size)), h('td', {}, del));
+    return h('tr', {}, h('td', {}, title), h('td', {}, player), h('td', { class: 'center' }, victoryRadio(tr.id, t('Siegesmusik: {name}', { name: tr.title }))), h('td', { class: 'num' }, megabytes(tr.size)), h('td', {}, del));
   });
 
   const builtin = h('input', { type: 'checkbox' });
@@ -318,14 +340,16 @@ function musicPanel(m: MusicAdmin): HTMLElement {
     'section',
     { class: 'panel music-admin' },
     h('h2', {}, t('Musik')),
-    h('p', { class: 'hint' }, t('Eigene Stücke laufen während der Partie bei allen, die Musik eingeschaltet haben, in zufälliger Reihenfolge. Ohne eigene Stücke spielt der eingebaute Marsch. Erlaubt sind MP3, OGG, Opus, M4A, AAC, FLAC, WAV und WebM bis {n} MB je Datei. Bitte nur Musik hochladen, die ihr verwenden dürft.', { n: m.maxTrackMB })),
+    h('p', { class: 'hint' }, t('Eigene Stücke laufen während der Partie bei allen, die Musik eingeschaltet haben, in zufälliger Reihenfolge. Ein Stück lässt sich als Siegesmusik fürs Partieende wählen. Ohne eigene Stücke spielt der eingebaute Marsch. Erlaubt sind MP3, OGG, Opus, M4A, AAC, FLAC, WAV und WebM bis {n} MB je Datei. Bitte nur Musik hochladen, die ihr verwenden dürft.', { n: m.maxTrackMB })),
     m.tracks.length === 0
       ? h('p', { class: 'hint' }, t('Noch keine eigenen Stücke.'))
       : h(
           'div',
           { class: 'scroll' },
-          h('table', { class: 'music-table' }, h('thead', {}, h('tr', {}, h('th', {}, t('Titel')), h('th', {}, t('Anhören')), h('th', {}, t('Größe')), h('th', {}))), h('tbody', {}, ...rows)),
+          h('table', { class: 'music-table' }, h('thead', {}, h('tr', {}, h('th', {}, t('Titel')), h('th', {}, t('Anhören')), h('th', { class: 'center' }, t('Siegesmusik')), h('th', {}, t('Größe')), h('th', {}))), h('tbody', {}, ...rows)),
         ),
+    m.tracks.length === 0 ? '' : h('label', { class: 'flag' }, victoryRadio('', t('Keine Siegesmusik')), ' ', t('Keine Siegesmusik')),
+    m.tracks.length === 0 ? '' : h('small', { class: 'hint' }, t('Die Siegesmusik läuft einmal am Ende der Partie, wenn der Sieger feststeht, und nicht in der normalen Wiedergabeliste.')),
     h('label', { class: 'flag' }, builtin, ' ', t('Eingebauten Marsch zwischen den eigenen Stücken mitspielen')),
     drop,
     h('small', { class: 'hint' }, t('Belegt: {used} von {limit}. Die Stücke liegen im Musikordner des Servers und bleiben nach einem Neustart erhalten.', { used: megabytes(m.usedBytes), limit: megabytes(m.limitBytes) })),
