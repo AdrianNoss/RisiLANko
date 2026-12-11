@@ -4,7 +4,7 @@ import { $, h } from './dom.ts';
 import { figures } from './figures.ts';
 import type { GameMap } from './map.ts';
 import { loadMapInto } from './mapview.ts';
-import { STAGE_NAMES, say, type NarratorMoment } from './narrator.ts';
+import { STAGE_NAMES, narratorControls, say, silence, type NarratorMoment } from './narrator.ts';
 import type { Attack, Card, GameEvent, GameView, LiveBattle, LobbyState, Orders, PublicPlayer, TerritoryState } from './protocol.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -82,7 +82,7 @@ export class GameScreen {
       h(
         'div',
         { class: 'game' },
-        h('header', { class: 'game-bar panel' }, h('span', { id: 'g-round' }), h('span', { id: 'g-phase' }), h('span', { id: 'g-clock', class: 'clock' }), h('span', { id: 'g-narrator', class: 'narrator' })),
+        h('header', { class: 'game-bar panel' }, h('span', { id: 'g-round' }), h('span', { id: 'g-phase' }), h('span', { id: 'g-clock', class: 'clock' }), h('span', { id: 'g-narrator', class: 'narrator' }), narratorControls()),
         h('aside', { class: 'panel g-players' }, h('h2', {}, 'Feldherren'), h('ol', { id: 'g-players' })),
         h('section', { class: 'panel g-map' }, h('div', { id: 'g-map', class: 'map' }), h('div', { id: 'g-battle', class: 'battle', hidden: true })),
         h('aside', { class: 'panel g-side', id: 'g-side' }),
@@ -95,6 +95,7 @@ export class GameScreen {
   destroy(): void {
     window.clearInterval(this.clock);
     document.removeEventListener('keydown', this.onKey);
+    silence();
     if (this.playback?.timer) window.clearTimeout(this.playback.timer);
   }
 
@@ -125,6 +126,7 @@ export class GameScreen {
       this.cardSelection.clear();
       this.mode = 'reinforce';
       if (view.phase === 'planning') this.narrate('planning');
+      else if (view.phase === 'placement') this.narrate('placement');
     }
 
     void this.ensureMap(view.mapId).then(() => {
@@ -624,8 +626,8 @@ export class GameScreen {
   private announceContinents(before: Map<string, string>, board: Board): void {
     for (const [continent, owner] of this.continentsHeld(board)) {
       if (before.get(continent) !== owner) {
-        const name = this.map?.continents.find((c) => c.id === continent)?.name ?? continent;
-        this.narrate('continent', { name: this.playerName(owner), continent: name });
+        const continentName = this.map?.continents.find((c) => c.id === continent)?.name ?? continent;
+        this.narrate('continent', { name: this.playerName(owner), continent, continentName });
       }
     }
   }
