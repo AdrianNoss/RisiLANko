@@ -314,16 +314,20 @@ func (r *resolution) clash(a, b *force) {
 	live := r.startLive(ev, false)
 	for a.armies > 0 && b.armies > 0 {
 		r.roller.Next(live) // im Grenzgefecht gibt es keinen Rückzug
-		// Beide Heere werfen je einen Farbwürfel; bei Gleichstand verlieren beide.
+		// Beide Heere werfen je einen Farbwürfel; bei Gleichstand verlieren
+		// beide. Der schwächere Würfel bestimmt die Verluste.
 		roll := r.colorRoll([]int{a.armies}, b.armies, true)
+		hit := r.g.Rules.Dice.DamageOf(append(roll.AC, roll.DC...)...)
 		switch {
 		case roll.A[0] > roll.D[0]:
-			roll.DLoss = 1
+			roll.DLoss = hit
 		case roll.D[0] > roll.A[0]:
-			roll.ALoss = 1
+			roll.ALoss = hit
 		default:
-			roll.ALoss, roll.DLoss = 1, 1
+			roll.ALoss, roll.DLoss = hit, hit
 		}
+		roll.ALoss = min(roll.ALoss, a.armies)
+		roll.DLoss = min(roll.DLoss, b.armies)
 		a.armies = max(0, a.armies-roll.ALoss)
 		b.armies = max(0, b.armies-roll.DLoss)
 		ev.Rolls = append(ev.Rolls, roll)
@@ -499,14 +503,16 @@ func (r *resolution) battle(stage int, player string, sources []string, target s
 			break
 		}
 		// Jede Front wirft einen eigenen Farbwürfel gegen den einen Würfel des
-		// Verteidigers; wer niedriger liegt, verliert eine Armee, Gleichstand
-		// gewinnt der Verteidiger.
+		// Verteidigers. Wer niedriger liegt, verliert so viele Armeen, wie der
+		// schwächste Würfel des Wurfs angibt; Gleichstand gewinnt der
+		// Angreifer. Schrumpft ein Heer, würfelt es danach mit schwächerer Farbe.
 		roll := r.colorRoll(fronts(armies, len(sources)), t.Armies, false)
+		hit := r.g.Rules.Dice.DamageOf(append(roll.AC, roll.DC...)...)
 		for _, v := range roll.A {
-			if v > roll.D[0] {
-				roll.DLoss++
+			if v >= roll.D[0] {
+				roll.DLoss += hit
 			} else {
-				roll.ALoss++
+				roll.ALoss += hit
 			}
 		}
 		roll.ALoss = min(roll.ALoss, armies)

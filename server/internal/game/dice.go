@@ -26,6 +26,9 @@ type DiceRules struct {
 	// Ab so vielen Armeen würfelt der Verteidiger Gelb, Orange, Rot, Schwarz
 	// (0 = diese Farbe gibt es für den Verteidiger nicht).
 	Defense [DiceColors - 1]int `json:"defense"`
+	// Damage[Farbe] = Verluste pro verlorenem Vergleich. Maßstab ist der
+	// schwächste Würfel des Wurfs.
+	Damage [DiceColors]int `json:"damage"`
 }
 
 // DefaultDice ist die Tabelle aus der Recherche zum Gleichzug-Modus.
@@ -40,6 +43,7 @@ func DefaultDice() DiceRules {
 		},
 		Attack:  [DiceColors - 1]int{4, 8, 13, 19},
 		Defense: [DiceColors - 1]int{7, 13, 21, 0},
+		Damage:  [DiceColors]int{1, 2, 3, 4, 5},
 	}
 }
 
@@ -56,6 +60,16 @@ func (d DiceRules) Color(armies int, attacker bool) int {
 		}
 	}
 	return c
+}
+
+// DamageOf liefert die Verluste je Vergleich: den Wert des schwächsten
+// beteiligten Würfels (mindestens 1).
+func (d DiceRules) DamageOf(colors ...int) int {
+	low := DiceBlack
+	for _, c := range colors {
+		low = min(low, c)
+	}
+	return max(1, d.Damage[low])
 }
 
 // Roll würfelt einen Würfel der Farbe c.
@@ -88,6 +102,11 @@ func (d DiceRules) Validate() error {
 		}
 		if total == 0 {
 			return fmt.Errorf("Würfel %s braucht mindestens eine Seite.", names[c])
+		}
+	}
+	for c, n := range d.Damage {
+		if n < 1 || n > 20 {
+			return fmt.Errorf("Der Verlustwert für %s muss zwischen 1 und 20 liegen.", names[c])
 		}
 	}
 	for _, steps := range [][DiceColors - 1]int{d.Attack, d.Defense} {

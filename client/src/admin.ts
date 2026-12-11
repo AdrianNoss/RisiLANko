@@ -44,11 +44,12 @@ function diceEditor(start: DiceRules): { el: HTMLElement; read: () => DiceRules 
   const faces: HTMLInputElement[][] = [];
   const attack: HTMLInputElement[] = [];
   const defense: HTMLInputElement[] = [];
+  const damage: HTMLInputElement[] = [];
   const num = (v: number, min: number, max: number, label: string) =>
     h('input', { type: 'number', min: String(min), max: String(max), value: String(v), required: true, class: 'dice-num', 'aria-label': label });
   const body = h('tbody');
   const fill = (d: DiceRules) => {
-    faces.length = attack.length = defense.length = 0;
+    faces.length = attack.length = defense.length = damage.length = 0;
     body.replaceChildren(
       ...DICE_NAMES.map((name, c) => {
         faces[c] = d.faces[c]!.map((n, i) => num(n, 0, 20, `${name}: Seiten mit ${i + 1} Augen`));
@@ -61,7 +62,8 @@ function diceEditor(start: DiceRules): { el: HTMLElement; read: () => DiceRules 
           a = attack[c - 1]!;
           df = defense[c - 1]!;
         }
-        return h('tr', {}, h('th', {}, h('span', { class: diceClass(c) }, ''), ' ', name), ...cells, h('td', {}, a), h('td', {}, df));
+        damage[c] = num(d.damage?.[c] ?? c + 1, 1, 20, `${name}: Verluste pro Vergleich`);
+        return h('tr', {}, h('th', {}, h('span', { class: diceClass(c) }, ''), ' ', name), ...cells, h('td', {}, a), h('td', {}, df), h('td', {}, damage[c]!));
       }),
     );
   };
@@ -76,17 +78,18 @@ function diceEditor(start: DiceRules): { el: HTMLElement; read: () => DiceRules 
       h(
         'table',
         {},
-        h('thead', {}, h('tr', {}, h('th', {}, 'Farbe'), ...[1, 2, 3, 4, 5, 6].map((p) => h('th', {}, `${p}er`)), h('th', {}, 'Angriff ab'), h('th', {}, 'Verteidigung ab'))),
+        h('thead', {}, h('tr', {}, h('th', {}, 'Farbe'), ...[1, 2, 3, 4, 5, 6].map((p) => h('th', {}, `${p}er`)), h('th', {}, 'Angriff ab'), h('th', {}, 'Verteidigung ab'), h('th', {}, 'Verlust'))),
         body,
       ),
     ),
-    h('small', { class: 'hint' }, 'Zahlen unter 1er bis 6er = wie viele Seiten des Würfels dieses Auge zeigen (Standard: 12 Seiten). Jede Front würfelt einen Würfel nach ihrer Armeezahl gegen den Würfel des Verteidigers; der niedrigere verliert eine Armee, Gleichstand gewinnt der Verteidiger. 0 bei „ab“ = diese Farbe gibt es nicht.'),
+    h('small', { class: 'hint' }, 'Zahlen unter 1er bis 6er = wie viele Seiten des Würfels dieses Auge zeigen (Standard: 12 Seiten). Jede Front würfelt einen Würfel nach ihrer Armeezahl gegen den Würfel des Verteidigers; Gleichstand gewinnt der Angreifer. Wer verliert, büßt so viele Armeen ein, wie „Verlust“ beim schwächsten Würfel des Wurfs angibt. 0 bei „ab“ = diese Farbe gibt es nicht.'),
     h('button', { type: 'button', onclick: () => fill(defaultDice()) }, 'Standardtabelle'),
   );
   const read = (): DiceRules => ({
     faces: faces.map((row) => row.map((i) => Number(i.value))),
     attack: attack.map((i) => Number(i.value)),
     defense: defense.map((i) => Number(i.value)),
+    damage: damage.map((i) => Number(i.value)),
   });
   return { el, read };
 }

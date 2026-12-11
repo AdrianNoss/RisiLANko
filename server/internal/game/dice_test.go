@@ -73,3 +73,16 @@ func TestDiceValidate(t *testing.T) {
 		t.Fatal("Würfel ohne Seiten muss abgelehnt werden")
 	}
 }
+
+func TestDamageOf(t *testing.T) {
+	d := DefaultDice()
+	if got := d.DamageOf(DiceBlack, DiceRed); got != 4 {
+		t.Fatalf("Schwarz gegen Rot: %d, erwartet 4", got)
+	}
+	if got := d.DamageOf(DiceBlack, DiceWhite); got != 1 {
+		t.Fatalf("Schwarz gegen Weiß: %d, erwartet 1", got)
+	}
+	if got := d.DamageOf(DiceOrange, DiceBlack, DiceRed); got != 3 {
+		t.Fatalf("Orange, Schwarz, Rot: %d, erwartet 3", got)
+	}
+}

@@ -8,6 +8,8 @@ export interface DiceRules {
   /** ab so vielen Armeen Gelb, Orange, Rot, Schwarz (0 = nie) */
   attack: number[];
   defense: number[];
+  /** Verluste pro verlorenem Vergleich je Farbe; es zählt der schwächste Würfel des Wurfs */
+  damage: number[];
 }
 
 export function defaultDice(): DiceRules {
@@ -21,6 +23,7 @@ export function defaultDice(): DiceRules {
     ],
     attack: [4, 8, 13, 19],
     defense: [7, 13, 21, 0],
+    damage: [1, 2, 3, 4, 5],
   };
 }
 

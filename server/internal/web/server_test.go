@@ -296,11 +296,11 @@ func TestAdminDiceSettings(t *testing.T) {
 		return res.StatusCode
 	}
 	base := `"planSeconds":60,"placeSeconds":60,"autoDiceSeconds":8,"smallBattle":0`
-	bad := `{` + base + `,"dice":{"faces":[[1,1,1,1,1,1],[1,1,1,1,1,1],[0,0,0,0,0,0],[1,1,1,1,1,1],[1,1,1,1,1,1]],"attack":[4,8,13,19],"defense":[7,13,21,0]}}`
+	bad := `{` + base + `,"dice":{"faces":[[1,1,1,1,1,1],[1,1,1,1,1,1],[0,0,0,0,0,0],[1,1,1,1,1,1],[1,1,1,1,1,1]],"attack":[4,8,13,19],"defense":[7,13,21,0],"damage":[1,2,3,4,5]}}`
 	if code := post(bad); code != http.StatusBadRequest {
 		t.Fatalf("Würfel ohne Seiten muss abgelehnt werden: %d", code)
 	}
-	good := `{` + base + `,"dice":{"faces":[[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1]],"attack":[3,6,9,12],"defense":[5,10,0,0]}}`
+	good := `{` + base + `,"dice":{"faces":[[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1]],"attack":[3,6,9,12],"defense":[5,10,0,0],"damage":[1,1,2,2,3]}}`
 	if code := post(good); code != http.StatusOK {
 		t.Fatalf("gültige Würfeltabelle muss gespeichert werden: %d", code)
 	}
