@@ -12,7 +12,8 @@ import { loadMapInto } from './mapview.ts';
 import { attachZoom } from './mapzoom.ts';
 import { STAGE_NAMES, say, silence, type NarratorMoment } from './narrator.ts';
 import { soundOff, soundOn } from './sound.ts';
-import type { Attack, Card, GameEvent, GameView, LiveBattle, LobbyState, Orders, PublicPlayer, TerritoryState } from './protocol.ts';
+import { unitArt } from './cardart.ts';
+import type { Attack, Card, CardSymbol, GameEvent, GameView, LiveBattle, LobbyState, Orders, PublicPlayer, TerritoryState } from './protocol.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 type Mode = 'reinforce' | 'attack' | 'surge' | 'move';
@@ -25,7 +26,7 @@ const MODE_HELP: Record<Mode, string> = {
   move: t('Erst ein eigenes Gebiet wählen, dann ein eigenes Gebiet, das über eigene Gebiete verbunden ist. Einmal pro Runde.'),
 };
 
-const SYMBOL_NAMES = { schild: t('Schild'), schwert: t('Schwert'), krone: t('Krone') } as const;
+const SYMBOL_NAMES = { soldat: t('Soldat'), reiter: t('Reiter'), kanone: t('Kanone'), joker: t('Joker') } as const;
 
 interface PendingAmount {
   kind: 'attack' | 'surge' | 'move';
@@ -93,8 +94,10 @@ export class GameScreen {
     const players = floatWin({ id: 'players', title: t('Feldherren'), key: 'f', side: 'left', bodyId: 'g-players', bodyTag: 'ol' });
     const orders = floatWin({ id: 'orders', title: t('Befehle und Bericht'), key: 'b', side: 'right', bodyId: 'g-side' });
     players.root.classList.add('g-players');
+    const cards = floatWin({ id: 'cards', title: t('Karten'), key: 'k', side: 'bottom', bodyId: 'g-cards' });
     orders.root.classList.add('g-side');
-    this.windows = [players, orders];
+    cards.root.classList.add('g-cards');
+    this.windows = [players, orders, cards];
     root.replaceChildren(
       h(
         'div',
@@ -365,13 +368,28 @@ export class GameScreen {
     return sum;
   }
 
+  /** Wert eines Satzes wie auf dem Server: drei gleiche Einheiten oder je eine; Joker stehen für jede. */
   private setValue(symbols: (string | undefined)[]): number {
     const r = this.view.rules;
-    const [a, b, c] = symbols;
-    if (!a || !b || !c) return 0;
-    if (a === b && b === c) return a === 'schild' ? r.setShields : a === 'schwert' ? r.setSwords : r.setCrowns;
-    if (a !== b && b !== c && a !== c) return r.setMixed;
-    return 0;
+    if (symbols.length !== 3 || symbols.some((s) => !s)) return 0;
+    const n = (s: string) => symbols.filter((x) => x === s).length;
+    const jokers = n('joker');
+    let best = 0;
+    for (const [unit, value] of [['soldat', r.setSoldiers], ['reiter', r.setRiders], ['kanone', r.setCannons]] as const) {
+      if (n(unit) + jokers === 3) best = Math.max(best, value);
+    }
+    const units = ['soldat', 'reiter', 'kanone'];
+    if (units.every((u) => n(u) <= 1) && units.filter((u) => n(u) === 1).length + jokers === 3) best = Math.max(best, r.setMixed);
+    return best;
+  }
+
+  /** Bester Satz aus den noch nicht eingetauschten Karten, für den Hinweis im Fensterkopf. */
+  private bestSetValue(cards: Card[]): number {
+    let best = 0;
+    for (let i = 0; i < cards.length; i++)
+      for (let j = i + 1; j < cards.length; j++)
+        for (let k = j + 1; k < cards.length; k++) best = Math.max(best, this.setValue([cards[i]?.symbol, cards[j]?.symbol, cards[k]?.symbol]));
+    return best;
   }
 
   private budget(): number {
@@ -923,6 +941,7 @@ export class GameScreen {
     this.renderPlayers();
     this.paintMap();
     this.renderSide();
+    this.renderCards();
     this.renderLive();
   }
 
@@ -1075,7 +1094,6 @@ export class GameScreen {
     out.push(h('p', { class: 'hint' }, MODE_HELP[placement ? 'reinforce' : this.mode]));
     if (this.selected) out.push(h('p', {}, t('Gewählt: {place}', { place: this.tName(this.selected) }), ' ', h('button', { onclick: () => { this.selected = null; this.render(); } }, t('Abwählen'))));
     if (this.pending) out.push(this.amountDialog(this.pending));
-    if (!placement) out.push(...this.cardsPanel());
     out.push(this.ordersList(placement));
     if (this.error) out.push(h('p', { class: 'error' }, this.error));
     out.push(
@@ -1110,20 +1128,31 @@ export class GameScreen {
     );
   }
 
-  private cardsPanel(): HTMLElement[] {
+  /** Eigener Reiter für die Nachschubkarten: Hand, Eintauschen und die Regeln dazu. */
+  private renderCards(): void {
+    const body = document.getElementById('g-cards');
+    const win = this.windows[2];
+    if (!body || !win || !this.view) return;
     const cards = this.view.you?.cards ?? [];
-    if (cards.length === 0) return [];
+    const planning = this.view.phase === 'planning' && !!this.view.you;
     const traded = new Set((this.draft.trades ?? []).flat());
+    const open = cards.filter((c) => !traded.has(c.id));
     const selected = [...this.cardSelection].filter((id) => !traded.has(id));
     const byId = new Map(cards.map((c) => [c.id, c]));
     const value = selected.length === 3 ? this.setValue(selected.map((id) => byId.get(id)?.symbol)) : 0;
-    const card = (c: Card) =>
-      h(
+    const best = planning ? this.bestSetValue(open) : 0;
+    win.setBadge(cards.length ? (best > 0 ? t('{n} · Satz +{v}', { n: open.length, v: best }) : String(open.length)) : '', best > 0);
+
+    const r = this.view.rules;
+    const card = (c: Card) => {
+      const isTraded = traded.has(c.id);
+      return h(
         'button',
         {
-          class: `card card-${c.symbol}${this.cardSelection.has(c.id) ? ' chosen' : ''}`,
-          disabled: traded.has(c.id),
-          title: `${SYMBOL_NAMES[c.symbol]}: ${this.tName(c.territory)}`,
+          class: `card card-${c.symbol}${this.cardSelection.has(c.id) && !isTraded ? ' chosen' : ''}${isTraded ? ' traded' : ''}`,
+          disabled: !planning || isTraded,
+          title: c.territory ? `${SYMBOL_NAMES[c.symbol]}: ${this.tName(c.territory)}` : t('Joker: zählt als Soldat, Reiter oder Kanone'),
+          'aria-pressed': this.cardSelection.has(c.id) ? 'true' : 'false',
           onclick: () => {
             if (this.cardSelection.has(c.id)) this.cardSelection.delete(c.id);
             else if (selected.length < 3) this.cardSelection.add(c.id);
@@ -1131,24 +1160,64 @@ export class GameScreen {
           },
         },
         h('span', { class: 'card-symbol' }, SYMBOL_NAMES[c.symbol]),
-        h('span', { class: 'card-territory' }, this.tName(c.territory)),
+        unitArt(c.symbol, 'card-art'),
+        h('span', { class: 'card-territory' }, c.territory ? this.tName(c.territory) : t('für jede Einheit')),
+        c.territory && this.view.territories[c.territory]?.owner === this.playerId() ? h('span', { class: 'card-owned', title: t('Dein Gebiet: +{n} Armeen beim Eintauschen', { n: r.territoryBonus }) }, `+${r.territoryBonus}`) : '',
       );
-    return [
-      h('h3', {}, t('Nachschubkarten')),
-      h('div', { class: 'cards' }, ...cards.map(card)),
+    };
+    const parts: (HTMLElement | string)[] = [];
+    if (cards.length === 0) {
+      parts.push(h('p', { class: 'hint' }, this.view.you ? t('Noch keine Karten. Wer in einer Runde ein Gebiet erobert, zieht eine.') : t('Zuschauer haben keine Karten.')));
+    } else {
+      parts.push(h('div', { class: 'cards' }, ...cards.map(card)));
+      if (planning) {
+        parts.push(
+          h(
+            'div',
+            { class: 'row trade-row' },
+            h(
+              'button',
+              {
+                class: 'primary',
+                disabled: value === 0,
+                onclick: () => {
+                  this.draft.trades = [...(this.draft.trades ?? []), selected as [number, number, number]];
+                  this.cardSelection.clear();
+                  this.changed();
+                },
+              },
+              value > 0 ? t('Satz eintauschen (+{n})', { n: value }) : selected.length === 3 ? t('Kein gültiger Satz') : t('Drei Karten wählen ({n}/3)', { n: selected.length }),
+            ),
+            traded.size ? h('span', { class: 'hint' }, t('Eingetauscht: +{n} Armeen', { n: this.tradeValue() })) : '',
+          ),
+        );
+      } else if (this.view.phase === 'placement') {
+        parts.push(h('p', { class: 'hint' }, t('Eintauschen geht ab der ersten Planungsrunde.')));
+      }
+    }
+    const rule = (symbols: CardSymbol[], v: number) =>
+      h('li', {}, h('span', { class: 'rule-icons' }, ...symbols.map((s) => unitArt(s, 'rule-art'))), h('b', {}, `+${v}`));
+    parts.push(
       h(
-        'button',
-        {
-          disabled: value === 0,
-          onclick: () => {
-            this.draft.trades = [...(this.draft.trades ?? []), selected as [number, number, number]];
-            this.cardSelection.clear();
-            this.changed();
-          },
-        },
-        value > 0 ? t('Satz eintauschen (+{n})', { n: value }) : t('Drei passende Karten wählen'),
+        'details',
+        { class: 'card-rules' },
+        h('summary', {}, t('Eintauschregeln')),
+        h(
+          'ul',
+          {},
+          rule(['soldat', 'soldat', 'soldat'], r.setSoldiers),
+          rule(['reiter', 'reiter', 'reiter'], r.setRiders),
+          rule(['kanone', 'kanone', 'kanone'], r.setCannons),
+          rule(['soldat', 'reiter', 'kanone'], r.setMixed),
+        ),
+        h(
+          'p',
+          { class: 'hint' },
+          t('Ein Joker ersetzt jede Einheit. Zeigt eine eingetauschte Karte ein Gebiet von dir, kommen dort {n} Armeen dazu. Wer eine Runde mit {k} oder mehr Karten beginnt, tauscht automatisch.', { n: r.territoryBonus, k: r.forcedTradeAt }),
+        ),
       ),
-    ];
+    );
+    body.replaceChildren(...parts);
   }
 
   private ordersList(placement: boolean): HTMLElement {

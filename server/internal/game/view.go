@@ -50,12 +50,13 @@ type View struct {
 }
 
 type ClientRules struct {
-	SetShields     int `json:"setShields"`
-	SetSwords      int `json:"setSwords"`
-	SetCrowns      int `json:"setCrowns"`
+	SetSoldiers    int `json:"setSoldiers"`
+	SetRiders      int `json:"setRiders"`
+	SetCannons     int `json:"setCannons"`
 	SetMixed       int `json:"setMixed"`
 	TerritoryBonus int `json:"territoryBonus"`
 	MaxSurges      int `json:"maxSurges"`
+	ForcedTradeAt  int `json:"forcedTradeAt"`
 }
 
 // ViewFor baut die Ansicht für playerID (leer = Zuschauer). Befehle anderer
@@ -70,8 +71,9 @@ func (g *Game) ViewFor(playerID string) View {
 		Winners:     g.Winners,
 		Variant:     g.Variant,
 		Rules: ClientRules{
-			SetShields: g.Rules.SetShields, SetSwords: g.Rules.SetSwords, SetCrowns: g.Rules.SetCrowns,
+			SetSoldiers: g.Rules.SetSoldiers, SetRiders: g.Rules.SetRiders, SetCannons: g.Rules.SetCannons,
 			SetMixed: g.Rules.SetMixed, TerritoryBonus: g.Rules.TerritoryBonus, MaxSurges: g.Rules.MaxSurges,
+			ForcedTradeAt: g.Rules.ForcedTradeAt,
 		},
 	}
 	if g.Phase == PhaseFinished {

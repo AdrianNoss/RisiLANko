@@ -100,9 +100,12 @@ func New(m *gamemap.Map, seats []Seat, rules Rules, variant Variant, rng *rand.R
 		p.Budget = max(0, start-g.territoryCount(p.ID))
 	}
 
-	symbols := []Symbol{Shield, Sword, Crown}
+	symbols := []Symbol{Soldier, Rider, Cannon}
 	for i, t := range m.Territories {
 		g.deck = append(g.deck, Card{ID: i + 1, Territory: t.ID, Symbol: symbols[i%3]})
+	}
+	for i := range JokersPerDeck {
+		g.deck = append(g.deck, Card{ID: len(m.Territories) + i + 1, Symbol: Joker})
 	}
 	rng.Shuffle(len(g.deck), func(i, j int) { g.deck[i], g.deck[j] = g.deck[j], g.deck[i] })
 	if variant.Mode == ModeMission {
@@ -186,19 +189,31 @@ func (g *Game) AllSubmitted(connected func(playerID string) bool) bool {
 }
 
 // SetValue liefert die Armeen für einen Satz aus drei Karten, 0 wenn ungültig.
+// Gültig sind drei gleiche Einheiten oder je eine von jeder Sorte; ein Joker
+// steht für jede Einheit, und es zählt der beste mögliche Satz.
 func (r Rules) SetValue(cards [3]Card) int {
-	a, b, c := cards[0].Symbol, cards[1].Symbol, cards[2].Symbol
-	switch {
-	case a == b && b == c && a == Shield:
-		return r.SetShields
-	case a == b && b == c && a == Sword:
-		return r.SetSwords
-	case a == b && b == c && a == Crown:
-		return r.SetCrowns
-	case a != b && b != c && a != c:
-		return r.SetMixed
+	count := map[Symbol]int{}
+	for _, c := range cards {
+		count[c.Symbol]++
 	}
-	return 0
+	jokers := count[Joker]
+	best := 0
+	for _, u := range []struct {
+		sym   Symbol
+		value int
+	}{{Soldier, r.SetSoldiers}, {Rider, r.SetRiders}, {Cannon, r.SetCannons}} {
+		if count[u.sym]+jokers == 3 {
+			best = max(best, u.value)
+		}
+	}
+	distinct := 0
+	for _, s := range []Symbol{Soldier, Rider, Cannon} {
+		distinct += min(count[s], 1)
+	}
+	if distinct+jokers == 3 && count[Soldier] <= 1 && count[Rider] <= 1 && count[Cannon] <= 1 {
+		best = max(best, r.SetMixed)
+	}
+	return best
 }
 
 // trade wertet einen Kartentausch aus und entfernt die Karten aus der Hand.
@@ -217,7 +232,7 @@ func (g *Game) trade(p *Player, ids [3]int) (int, string) {
 	g.discard = append(g.discard, set[:]...)
 	bonusAt := ""
 	for _, c := range set {
-		if g.Territories[c.Territory].Owner == p.ID {
+		if c.Territory != "" && g.Territories[c.Territory].Owner == p.ID {
 			bonusAt = c.Territory
 			break
 		}

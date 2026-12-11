@@ -101,8 +101,8 @@ func TestNewDealsAllTerritories(t *testing.T) {
 			t.Errorf("%s: %d Startarmeen zum Setzen, 12 erwartet", p.ID, p.Budget)
 		}
 	}
-	if len(g.deck) != 60 {
-		t.Errorf("60 Karten erwartet, %d", len(g.deck))
+	if len(g.deck) != 60+JokersPerDeck {
+		t.Errorf("60 Gebietskarten und %d Joker erwartet, %d", JokersPerDeck, len(g.deck))
 	}
 }
 
@@ -281,9 +281,9 @@ func TestMoveRunsLast(t *testing.T) {
 func TestTradeAndTerritoryBonus(t *testing.T) {
 	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 1}, "c": {"ben", 1}, "d": {"ben", 1}, "e": {"ben", 1}})
 	anna := g.Player("anna")
-	anna.Cards = []Card{{1, "a", Shield}, {2, "c", Sword}, {3, "d", Crown}, {4, "e", Shield}}
+	anna.Cards = []Card{{1, "a", Soldier}, {2, "c", Rider}, {3, "d", Cannon}, {4, "e", Soldier}}
 	anna.Budget = 3
-	expectReject(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 4}}}, "drei gleiche oder drei verschiedene")
+	expectReject(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 4}}}, "drei gleiche Einheiten")
 	expectReject(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 9}}}, "nicht eintauschen")
 	expectReject(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 3}}, Reinforce: map[string]int{"b": 14}}, "nur 13")
 	mustSubmit(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 3}}, Reinforce: map[string]int{"b": 13}})
@@ -303,7 +303,7 @@ func TestForcedTradeAtFiveCards(t *testing.T) {
 	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 1}, "c": {"ben", 1}, "d": {"ben", 1}, "e": {"ben", 1}})
 	g.Phase = PhaseReview
 	anna := g.Player("anna")
-	anna.Cards = []Card{{1, "c", Shield}, {2, "c", Shield}, {3, "d", Shield}, {4, "e", Sword}, {5, "e", Crown}}
+	anna.Cards = []Card{{1, "c", Soldier}, {2, "c", Soldier}, {3, "d", Soldier}, {4, "e", Rider}, {5, "e", Cannon}}
 	g.EndPhase()
 	if len(anna.Cards) != 2 {
 		t.Fatalf("mit 5 Karten wird ein Satz getauscht, übrig %d", len(anna.Cards))
@@ -316,7 +316,7 @@ func TestForcedTradeAtFiveCards(t *testing.T) {
 func TestEliminationAndVictory(t *testing.T) {
 	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 1}, "c": {"anna", 1}, "d": {"anna", 40}, "e": {"anna", 1}})
 	*g.Territories["c"] = TerritoryState{"ben", 1}
-	g.Player("ben").Cards = []Card{{7, "a", Crown}}
+	g.Player("ben").Cards = []Card{{7, "a", Cannon}}
 	mustSubmit(t, g, "anna", Orders{Attacks: []Attack{{From: "d", To: "c", Armies: 39}}})
 	g.EndPhase()
 	if !g.Player("ben").Eliminated {
@@ -397,5 +397,56 @@ func TestNoRetreatInBorderClash(t *testing.T) {
 	}
 	if c := eventsOf(g, "clash"); len(c) != 1 || c[0].Winner == "" && len(c[0].Rolls) == 0 {
 		t.Fatalf("Grenzgefecht muss ausgekämpft werden: %+v", c)
+	}
+}
+
+func TestSetValueWithJokers(t *testing.T) {
+	r := DefaultRules()
+	c := func(s ...Symbol) [3]Card { return [3]Card{{Symbol: s[0]}, {Symbol: s[1]}, {Symbol: s[2]}} }
+	cases := []struct {
+		set  [3]Card
+		want int
+	}{
+		{c(Soldier, Soldier, Soldier), 4},
+		{c(Rider, Rider, Rider), 6},
+		{c(Cannon, Cannon, Cannon), 8},
+		{c(Soldier, Rider, Cannon), 10},
+		{c(Soldier, Soldier, Rider), 0},
+		{c(Cannon, Cannon, Joker), 8},
+		{c(Soldier, Soldier, Joker), 4},
+		{c(Soldier, Cannon, Joker), 10},
+		{c(Rider, Joker, Joker), 10},
+		{c(Joker, Joker, Joker), 10},
+	}
+	for _, tc := range cases {
+		if got := r.SetValue(tc.set); got != tc.want {
+			t.Errorf("%v: %d statt %d", tc.set, got, tc.want)
+		}
+	}
+}
+
+func TestDeckHasJokersAndThreeUnits(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 1}, "c": {"ben", 1}, "d": {"ben", 1}, "e": {"ben", 1}})
+	count := map[Symbol]int{}
+	for _, c := range g.deck {
+		count[c.Symbol]++
+		if (c.Symbol == Joker) != (c.Territory == "") {
+			t.Fatalf("nur Joker haben kein Gebiet: %+v", c)
+		}
+	}
+	if count[Joker] != JokersPerDeck || len(g.deck) != len(g.Map.Territories)+JokersPerDeck {
+		t.Fatalf("Stapel: %v", count)
+	}
+}
+
+func TestJokerTradeGivesNoTerritoryBonus(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 1}, "c": {"ben", 1}, "d": {"ben", 1}, "e": {"ben", 1}})
+	anna := g.Player("anna")
+	anna.Cards = []Card{{1, "c", Cannon}, {2, "d", Cannon}, {3, "", Joker}}
+	anna.Budget = 3
+	mustSubmit(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 3}}, Reinforce: map[string]int{"b": 11}})
+	g.EndPhase()
+	if g.Territories["b"].Armies != 12 || g.Territories["a"].Armies != 1 {
+		t.Fatalf("drei Kanonen mit Joker = 8, kein Gebietsbonus: a %d, b %d", g.Territories["a"].Armies, g.Territories["b"].Armies)
 	}
 }
