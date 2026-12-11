@@ -214,15 +214,21 @@ async function autopilot(page) {
   await planAttack(ben);
   // Clara ist schon bereit; Anna und Ben geben ab.
   for (const p of [anna, ben]) await p.click('button:has-text("Befehle abgeben")');
-  // Erst die Ansage: Gebiete blinken, der Verteidiger nimmt den Kampf an.
-  await clara.waitForSelector('.battle:not([hidden]) .battle-controls', { timeout: 20000 });
-  const defender = (await clara.locator('.battle-controls').innerText()).match(/bis (\w+) den Kampf/)?.[1];
+  // Erst sehen alle die geplanten Angriffe und bestätigen.
+  await clara.waitForSelector('.gate-card:not([hidden]):has-text("Die Angriffe stehen fest")', { timeout: 20000 });
   await clara.waitForTimeout(1200);
-  const byName = { Anna: anna, Ben: ben, Clara: clara };
-  await shot(byName[defender] ?? clara, 'kampfansage');
+  await shot(clara, 'angriffe');
+  for (const p of pages) await p.waitForSelector('.gate-card:not([hidden]) .confirm-button');
   await confirmAll(pages);
-  await clara.waitForSelector('.battle .die', { timeout: 20000 });
-  await clara.waitForTimeout(1500);
+  // Dann die Ansage: Gebiete blinken, beide Kontrahenten nehmen den Kampf an.
+  await clara.waitForSelector('.gate-card:not([hidden]) .gate-versus', { timeout: 20000 });
+  await clara.waitForTimeout(1200);
+  const asked = [];
+  for (const p of pages) if (await p.locator('.gate-card:not([hidden]) .confirm-button').count()) asked.push(p);
+  await shot(asked[0] ?? clara, 'kampfansage');
+  await confirmAll(pages);
+  await clara.waitForSelector('.battle .die:not(.spinning)', { timeout: 30000 });
+  await clara.waitForTimeout(800);
   await shot(clara, 'kampf');
   // Am Ende bleibt das Fenster offen, bis der Sieger OK klickt.
   for (const p of pages) await autopilot(p);

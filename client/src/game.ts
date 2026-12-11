@@ -72,6 +72,12 @@ export class GameScreen {
   private clock: number;
   private error = '';
   private liveRolls = -1;
+  /** Würfel drehen bis zu diesem Zeitpunkt; erst dann zeigen sie Augen und Verluste. */
+  private spinUntil = 0;
+  private spinTimer = 0;
+  private spinFlicker = 0;
+  private spinLanded = 0;
+  private spinFinish: (() => void) | null = null;
   private liveStage = 0;
   private readonly onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && (this.selected || this.pending) && !(e.target as HTMLElement | null)?.closest('input, textarea, select')) {
@@ -81,6 +87,7 @@ export class GameScreen {
       return;
     }
     if (e.code !== 'Space' || (e.target as HTMLElement | null)?.closest('input, textarea, select, button')) return;
+    if (Date.now() < this.spinUntil) return;
     if (this.myConfirm()) {
       e.preventDefault();
       this.conn.send({ t: 'confirm' });
@@ -148,6 +155,9 @@ export class GameScreen {
     this.deadline = deadline;
     this.gate = gate;
     this.error = '';
+    // Überblick: Fenster einklappen, damit alle die ganze Karte sehen.
+    const overview = !!gate && gate.kind !== 'result';
+    for (const w of this.windows) w.overview(overview);
 
     const key = `${view.phase}:${view.round}`;
     if (key !== this.draftKey) {
@@ -339,7 +349,7 @@ export class GameScreen {
     } else if (this.playback && !this.playback.done) {
       const march = this.view.events?.find((e) => e.kind === 'march');
       const marched = this.view.events?.indexOf(march!) ?? -1;
-      if (march && this.playback.index > marched) {
+      if (march && (this.playback.index > marched || this.gate?.kind === 'attacks')) {
         for (const a of march.attacks ?? []) nodes.push(line(a.from, a.to, 'enemy', String(a.armies))!);
       }
     }
@@ -851,6 +861,7 @@ export class GameScreen {
   private hideBattle(): void {
     const box = document.getElementById('g-battle');
     if (box) box.hidden = true;
+    this.stopSpin();
     this.stage.hide();
   }
 
@@ -906,12 +917,12 @@ export class GameScreen {
     return 'battleAttack';
   }
 
-  /** Karte über der Karte für Verstärkung und Stufenansage; Kämpfe zeigt die Kampfansicht. */
+  /** Karte über der Karte für Überblicke: Verstärkung, Angriffe, Kampfstufe, Kampfansage. */
   private renderGate(): void {
     const box = document.getElementById('g-gate');
     if (!box) return;
     const gate = this.gate;
-    if (!gate || (gate.kind !== 'reinforce' && gate.kind !== 'stage')) {
+    if (!gate || gate.kind === 'result') {
       box.hidden = true;
       return;
     }
@@ -921,20 +932,54 @@ export class GameScreen {
       box.replaceChildren(h('h2', {}, titles[gate.stage ?? 3] ?? ''), h('p', { class: 'hint' }, t('Gleich beginnt der erste Kampf.')));
       return;
     }
-    const title = this.view.phase === 'planning' ? t('Die Verstärkungen stehen') : this.view.round > 1 ? t('Die Truppen sind verschoben') : t('Die Heere stehen');
     const players = gate.players ?? [];
+    const list = h(
+      'ul',
+      { class: 'gate-players' },
+      ...players.map((p) => {
+        const pp = this.player(p.id);
+        return h('li', { style: `--player: ${colorById(pp?.color ?? '')?.hex ?? '#888'}` }, h('span', { class: 'gate-name' }, pp?.name ?? ''), h('span', { class: p.ready ? 'ready-chip yes' : 'ready-chip' }, p.ready ? t('✓ bereit') : t('schaut …')));
+      }),
+    );
+    const controls = (label: string, idle: string) =>
+      h('div', { class: 'row gate-controls' }, this.myConfirm() ? this.confirmButton(label) : h('span', { class: 'hint' }, this.view.you && players.some((p) => p.id === this.playerId()) ? t('Warte auf die anderen …') : idle), h('span', { class: 'hint gate-countdown' }));
+    if (gate.kind === 'battle') {
+      const live = this.view.live;
+      if (!live) {
+        box.hidden = true;
+        return;
+      }
+      const side = (id: string | undefined, n: number, label?: string) => {
+        const pp = this.player(id);
+        return h('span', { class: 'gate-side', style: `--player: ${colorById(pp?.color ?? '')?.hex ?? '#888'}` }, label ?? pp?.name ?? t('Neutral'), h('b', {}, ` ${n}`));
+      };
+      box.replaceChildren(
+        h('h2', {}, this.battleTitle(live.kind, live.stage, live.from, live.target, !!live.joint?.length)),
+        h('p', { class: 'gate-versus' }, side(live.attacker, live.armies, this.jointLabel(live.joint ?? [])), h('span', { class: 'hint' }, ` ${t('gegen')} `), side(live.defender, live.defenders)),
+        h('p', { class: 'hint' }, players.length ? t('Die Kampfansicht öffnet sich, wenn beide Seiten bereit sind.') : t('Gleich beginnt der Kampf.')),
+        players.length ? list : '',
+        controls(t('Zum Kampf! (Leertaste)'), t('Die Kontrahenten machen sich bereit …')),
+      );
+      this.renderClock();
+      return;
+    }
+    if (gate.kind === 'attacks') {
+      const count = this.view.events?.find((e) => e.kind === 'march')?.attacks?.length ?? 0;
+      box.replaceChildren(
+        h('h2', {}, t('Die Angriffe stehen fest')),
+        h('p', {}, count ? t('{n} Angriffe sind auf der Karte eingezeichnet. Die Kämpfe beginnen, wenn alle bestätigt haben.', { n: count }) : t('Alle geplanten Angriffe sind auf der Karte eingezeichnet. Die Kämpfe beginnen, wenn alle bestätigt haben.')),
+        list,
+        controls(t('Weiter (Leertaste)'), t('Die Feldherren sehen sich die Lage an …')),
+      );
+      this.renderClock();
+      return;
+    }
+    const title = this.view.phase === 'planning' ? t('Die Verstärkungen stehen') : this.view.round > 1 ? t('Die Truppen sind verschoben') : t('Die Heere stehen');
     box.replaceChildren(
       h('h2', {}, title),
       h('p', {}, t('Alle neuen Armeen blinken auf der Karte. Es geht weiter, wenn alle bestätigt haben.')),
-      h(
-        'ul',
-        { class: 'gate-players' },
-        ...players.map((p) => {
-          const pp = this.player(p.id);
-          return h('li', { style: `--player: ${colorById(pp?.color ?? '')?.hex ?? '#888'}` }, h('span', { class: 'gate-name' }, pp?.name ?? ''), h('span', { class: p.ready ? 'ready-chip yes' : 'ready-chip' }, p.ready ? t('✓ bereit') : t('schaut …')));
-        }),
-      ),
-      h('div', { class: 'row gate-controls' }, this.myConfirm() ? this.confirmButton(t('Weiter (Leertaste)')) : h('span', { class: 'hint' }, this.view.you ? t('Warte auf die anderen …') : t('Die Feldherren sehen sich die Lage an …')), h('span', { class: 'hint gate-countdown' })),
+      list,
+      controls(t('Weiter (Leertaste)'), t('Die Feldherren sehen sich die Lage an …')),
     );
     this.renderClock();
   }
@@ -947,6 +992,32 @@ export class GameScreen {
     if (!live?.waiting || live.blitz) return false;
     const me = this.playerId();
     return (live.attacker === me && !live.attackerReady) || (live.defender === me && !live.defenderReady);
+  }
+
+  /** Lässt die Würfel ms lang drehen und ruft dann settle auf. */
+  private startSpin(ms: number, settle: () => void): void {
+    this.stopSpin();
+    this.spinUntil = Date.now() + ms;
+    this.spinFlicker = window.setInterval(() => {
+      for (const die of document.querySelectorAll('#g-battle-ui .die.spinning')) die.textContent = String(1 + Math.floor(Math.random() * 6));
+    }, 90);
+    this.spinFinish = () => {
+      this.stopSpin();
+      this.spinLanded = Date.now();
+      settle();
+    };
+    this.spinTimer = window.setTimeout(() => {
+      this.spinFinish?.();
+      if (this.view) this.renderLive();
+    }, ms);
+  }
+
+  /** Beendet das Drehen, ohne das Ergebnis nachzureichen. */
+  private stopSpin(): void {
+    window.clearInterval(this.spinFlicker);
+    window.clearTimeout(this.spinTimer);
+    this.spinFinish = null;
+    this.spinUntil = 0;
   }
 
   private renderLive(): void {
@@ -963,6 +1034,11 @@ export class GameScreen {
       if (this.playback?.stage !== live.stage) this.narrate(`stage${live.stage}` as NarratorMoment);
       if (this.playback) this.playback.stage = live.stage;
     }
+    if (this.gate?.kind === 'battle') {
+      // Erst die Kampfansage; die Kampfansicht öffnet sich nach der Bestätigung.
+      box.hidden = true;
+      return;
+    }
     box.hidden = false;
     const ui = $('#g-battle-ui');
     const me = this.playerId();
@@ -970,13 +1046,25 @@ export class GameScreen {
     const hexOf = (id?: string) => colorById(this.player(id)?.color ?? '')?.hex ?? '#888';
     const liveKey = `live-${live.kind}-${live.target}-${live.from.join('+')}-${live.attacker}`;
     const last = live.rolls[live.rolls.length - 1];
-    if (this.stage.started(liveKey)) {
-      if (fresh && last) this.stage.roll(live.armies, live.defenders, last.aLoss, last.dLoss, !live.waiting);
-    } else {
+    if (!this.stage.started(liveKey)) {
+      this.stopSpin();
       this.stage.start(liveKey, { hex: hexOf(live.attacker), n: live.armies }, { hex: hexOf(live.defender), n: live.defenders });
+    } else if (fresh && last && this.liveRolls >= 0) {
+      // Neuer Wurf: erst drehen die Würfel, dann fallen Augen und Verluste.
+      this.spinFinish?.();
+      const { armies, defenders } = live;
+      const settle = () => {
+        this.stage.roll(armies, defenders, last.aLoss, last.dLoss, !live.waiting);
+        if (live.over) this.stage.finish(live.spoils || live.winner === live.attacker ? 'a' : live.winner && live.winner === live.defender ? 'd' : null);
+        else if (armies === 0 || defenders === 0) this.stage.finish(armies > 0 ? 'a' : defenders > 0 ? 'd' : null);
+      };
+      this.startSpin(live.blitz ? 800 : 1300, settle);
     }
-    if (live.over) this.stage.finish(live.spoils || live.winner === live.attacker ? 'a' : live.winner && live.winner === live.defender ? 'd' : null);
-    else if (live.armies === 0 || live.defenders === 0) this.stage.finish(live.armies > 0 ? 'a' : live.defenders > 0 ? 'd' : null);
+    const spinning = Date.now() < this.spinUntil;
+    if (!spinning && !fresh) {
+      if (live.over) this.stage.finish(live.spoils || live.winner === live.attacker ? 'a' : live.winner && live.winner === live.defender ? 'd' : null);
+      else if (live.armies === 0 || live.defenders === 0) this.stage.finish(live.armies > 0 ? 'a' : live.defenders > 0 ? 'd' : null);
+    }
     this.liveRolls = live.rolls.length;
     const attacker = this.player(live.attacker);
     const defender = this.player(live.defender);
@@ -986,10 +1074,10 @@ export class GameScreen {
       return h(
         'div',
         { class: 'battle-side', style: `--player: ${hex}` },
-        h('div', { class: 'battle-name' }, (p?.id === live.attacker ? this.jointLabel(live.joint ?? []) : undefined) ?? p?.name ?? t('Neutral'), h('b', {}, ` ${n}`)),
-        this.stage.ok ? '' : figures(n, hex),
-        h('div', { class: 'dice' }, ...dice.map((v, i) => h('span', { class: `${diceClass(colors[i])}${fresh ? '' : ' still'}` }, String(v)))),
-        loss > 0 ? h('div', { class: 'loss' }, `−${loss}`) : '',
+        h('div', { class: 'battle-name' }, (p?.id === live.attacker ? this.jointLabel(live.joint ?? []) : undefined) ?? p?.name ?? t('Neutral'), h('b', {}, ` ${spinning ? n + loss : n}`)),
+        this.stage.ok ? '' : figures(spinning ? n + loss : n, hex),
+        h('div', { class: 'dice' }, ...dice.map((v, i) => h('span', { class: spinning ? 'die spinning' : `${diceClass(colors[i])}${Date.now() - this.spinLanded < 400 ? '' : ' still'}` }, String(spinning ? 1 + Math.floor(Math.random() * 6) : v)))),
+        loss > 0 && !spinning ? h('div', { class: 'loss' }, `−${loss}`) : '',
         live.waiting && !live.blitz ? h('div', { class: ready ? 'ready yes' : 'ready' }, ready ? t('bereit') : t('wartet …')) : '',
       );
     };
@@ -998,7 +1086,9 @@ export class GameScreen {
     const isD = live.defender === me;
     const gate = this.gate;
     let result: HTMLElement | string = '';
-    if (live.over) {
+    if (spinning) {
+      controls.push(h('span', { class: 'hint' }, t('Die Würfel rollen …')));
+    } else if (live.over) {
       const winner = this.player(live.winner);
       const retreat = !!winner && winner.id === live.defender && live.armies > 0 && live.defenders > 0;
       result = h(
@@ -1007,10 +1097,8 @@ export class GameScreen {
         live.spoils ? t('{place} ist gefallen. Die Sieger kämpfen um die Beute.', { place: this.tName(live.target) }) : retreat ? t('Rückzug. {name} hält stand.', { name: winner.name }) : winner ? t('{name} siegt.', { name: winner.name }) : t('Beide Heere sind aufgerieben.'),
       );
     }
-    if (gate?.kind === 'battle') {
-      if (this.myConfirm()) controls.push(this.confirmButton(t('Zum Kampf! (Leertaste)')));
-      else if (gate.players?.length && this.gateWaitingFor()) controls.push(h('span', { class: 'hint' }, t('Warte, bis {name} den Kampf annimmt …', { name: this.gateWaitingFor() })));
-      else controls.push(h('span', { class: 'hint' }, t('Der Kampf beginnt …')));
+    if (spinning) {
+      // Während die Würfel drehen, gibt es nichts zu klicken.
     } else if (gate?.kind === 'result') {
       if (this.myConfirm()) controls.push(this.confirmButton(t('OK (Leertaste)')));
       else if (gate.players?.length && this.gateWaitingFor()) controls.push(h('span', { class: 'hint' }, t('Warte auf {name} …', { name: this.gateWaitingFor() })));

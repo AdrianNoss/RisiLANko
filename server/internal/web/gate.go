@@ -13,7 +13,8 @@ import (
 type Gate struct {
 	// reinforce: neue Armeen auf der Karte, alle bestätigen.
 	// stage: Ansage einer neuen Kampfstufe, kurze Pause.
-	// battle: der nächste Kampf ist angesagt, der Verteidiger bestätigt.
+	// attacks: alle geplanten Angriffe sind eingezeichnet, alle bestätigen.
+	// battle: der nächste Kampf ist angesagt, beide Seiten bestätigen.
 	// result: der Kampf ist entschieden, der Sieger bestätigt.
 	Kind  string `json:"kind"`
 	Stage int    `json:"stage,omitempty"`
@@ -171,6 +172,12 @@ func (r *liveRoller) Reinforced(changed []string) {
 	s.waitGate(r.g, gate, s.timing.Highlight, s.timing.Confirm)
 }
 
+func (r *liveRoller) Marched(territories []string) {
+	s := r.s
+	gate := &Gate{Kind: "attacks", Territories: territories, Players: gatePlayers(s.activeIDs(r.g)...)}
+	s.waitGate(r.g, gate, s.timing.Highlight, s.timing.Confirm)
+}
+
 func (r *liveRoller) Stage(stage int) {
 	s := r.s
 	s.waitGate(r.g, &Gate{Kind: "stage", Stage: stage}, s.timing.StagePause, 0)
@@ -185,7 +192,12 @@ func (r *liveRoller) BattleStart(b *game.LiveBattle) {
 	s := r.s
 	gate := &Gate{Kind: "battle", Stage: b.Stage, Territories: append(slices.Clone(b.From), b.Target)}
 	if !r.small(b) {
-		gate.Players = gatePlayers(b.Defender)
+		// Beide Seiten bestätigen, erst dann öffnet sich die Kampfansicht.
+		ids := []string{b.Attacker}
+		for _, j := range b.Joint {
+			ids = append(ids, j.Player)
+		}
+		gate.Players = gatePlayers(append(ids, b.Defender)...)
 	}
 	s.waitGate(r.g, gate, s.timing.Highlight, s.timing.Confirm)
 }

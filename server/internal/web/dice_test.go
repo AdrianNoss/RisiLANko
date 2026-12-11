@@ -150,7 +150,15 @@ func TestDiceButtonsDriveBattle(t *testing.T) {
 		var kinds []string
 		confirmGates(t, b, other, &kinds, func(m map[string]any) bool {
 			g, _ := m["gate"].(map[string]any)
-			return g != nil && g["kind"] == "battle" && g["players"].([]any)[0].(map[string]any)["ready"] == true
+			if g == nil || g["kind"] != "battle" {
+				return false
+			}
+			for _, p := range g["players"].([]any) {
+				if p := p.(map[string]any); p["id"] == other && p["ready"] == true {
+					return true
+				}
+			}
+			return false
 		})
 		bDone <- kinds
 	}()
@@ -164,7 +172,7 @@ func TestDiceButtonsDriveBattle(t *testing.T) {
 	got := <-bDone
 	// Bens Strom kann noch Nachrichten von der Verstärkung davor enthalten.
 	got = slices.DeleteFunc(got, func(k string) bool { return k == "reinforce" })
-	if len(got) < 2 || got[0] != "stage" || got[1] != "battle" {
+	if len(got) < 3 || got[0] != "attacks" || got[1] != "stage" || got[2] != "battle" {
 		t.Fatalf("Übergänge vor dem Kampf: %v", got)
 	}
 	if live["attacker"] != me || live["target"] != to || live["canRetreat"] != true {

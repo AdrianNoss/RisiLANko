@@ -474,7 +474,7 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
   border-radius: var(--radius-s);
   box-shadow: var(--elev-1);
   font-weight: 700;
-  animation: roll 0.25s var(--ease);
+  animation: roll 0.4s var(--ease);
 }
 /* Farbwürfel: je stärker die Armee, desto dunkler der Würfel */
 .die-white { background: #fbf8f1; color: #2a1d10; }
@@ -614,6 +614,9 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 
 .map-territory.fighting { stroke: var(--primary); stroke-width: 7; }
 .die.still { animation: none; }
+.die.spinning { background: #fbf8f1; color: #2a1d10; animation: spin 0.36s linear infinite; }
+@keyframes spin { 0% { transform: rotate(0deg) translateY(0); } 25% { transform: rotate(90deg) translateY(-4px); } 50% { transform: rotate(180deg) translateY(0); } 75% { transform: rotate(270deg) translateY(-4px); } 100% { transform: rotate(360deg) translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .die.spinning { animation: none; } }
 .battle-controls { margin-top: 0.8rem; align-items: center; justify-content: center; }
 .dice-button { min-height: 48px; padding: 0 1.8rem; font-size: 1rem; box-shadow: var(--elev-1); }
 .ready { font-size: 0.8rem; color: var(--on-surface-variant); }
@@ -1072,4 +1075,6 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .gate-players li { display: flex; align-items: center; gap: 0.35rem; border-left: 4px solid var(--player); padding-left: 0.4rem; }
 .gate-name { font-weight: 500; }
 .gate-controls { justify-content: center; align-items: center; margin-top: 0.4rem; }
+.gate-versus { font-size: 1.15rem; margin: 0.5rem 0; }
+.gate-side { border-bottom: 3px solid var(--player); padding: 0 0.2rem; font-weight: 500; }
 .confirm-button { min-height: 48px; padding: 0 1.8rem; font-size: 1rem; box-shadow: var(--elev-1); }

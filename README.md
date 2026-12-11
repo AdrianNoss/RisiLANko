@@ -99,12 +99,20 @@ Unter Windows (PowerShell) die Variablen vorher mit `$env:RISILANKO_ADMIN_PASSWO
     <td><b>Lage ansehen:</b> Danach blinken alle neuen Armeen auf der Karte, und es geht erst weiter, wenn alle bestätigt haben.</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/kampfansage.jpg" alt="Kampfansage, der Verteidiger nimmt den Kampf an"></td>
-    <td><img src="docs/screenshots/bewegung.jpg" alt="Bewegungsphase: Truppen verschieben nach den Kämpfen"></td>
+    <td><img src="docs/screenshots/angriffe.jpg" alt="Alle geplanten Angriffe als Pfeile auf der Karte, alle bestätigen"></td>
+    <td><img src="docs/screenshots/kampfansage.jpg" alt="Kampfansage, beide Kontrahenten nehmen den Kampf an"></td>
   </tr>
   <tr>
-    <td><b>Kampfansage:</b> Die beteiligten Gebiete blinken, der Sprecher nennt die Angriffsart, der Verteidiger nimmt den Kampf an. Am Ende klickt der Sieger OK.</td>
+    <td><b>Angriffe im Überblick:</b> Vor der Kampfphase sehen alle sämtliche geplanten Angriffe, die Fenster klappen ein. Die Kämpfe beginnen, wenn jeder bestätigt hat.</td>
+    <td><b>Kampfansage:</b> Die beteiligten Gebiete blinken, der Sprecher nennt die Angriffsart. Die Kampfansicht öffnet sich erst, wenn beide Kontrahenten bereit sind. Am Ende klickt der Sieger OK.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/bewegung.jpg" alt="Bewegungsphase: Truppen verschieben nach den Kämpfen"></td>
+    <td></td>
+  </tr>
+  <tr>
     <td><b>Bewegungsphase:</b> Nach allen Kämpfen verschiebt jeder einmal Truppen über eigene, verbundene Gebiete. Danach endet die Runde.</td>
+    <td></td>
   </tr>
 </table>
 
@@ -121,7 +129,7 @@ Während der Partie gehört der ganze Bildschirm der Karte. Feldherren (Taste F)
 3. Jede Runde beginnt mit der Verstärkung: Alle setzen gleichzeitig ihren Nachschub und tauschen Karten ein. Nicht gesetzte Armeen landen zufällig auf eigenen Gebieten. Danach blinken die neuen Armeen bei allen auf, alle bestätigen, und die Befehlsphase beginnt: Alle planen gleichzeitig und verdeckt ihre Angriffe und Vorstöße. Gesteuert wird per Klickfolge: erst das eigene Gebiet, aus dem man angreift, dann das Ziel, dann die Zahl der Armeen bestätigen. Ein erneuter Klick auf ein schon angegriffenes Gebiet plant von dort einen Vorstoß (Ziel anklicken, Armeen wählen; eine Armee bleibt nach der Eroberung stehen). Jede Phase endet, wenn alle abgegeben haben oder die Zeit abläuft (Standard je 3 Minuten).
 4. Der Server löst die Runde auf: Ausmarsch, Grenzgefechte, Mehrfrontenangriffe, normale Angriffe, Vorstöße. Jeder Kampf öffnet bei allen die Kampfansicht: ein kleines 3D-Diorama mit Holzfiguren (Fußsoldat 1, Reiter 10, Kanone 20), Salven, Rauch, umfallenden Verlusten, Kampflärm, Schreien und Jubel. Gewürfelt wird mit Farbwürfeln: Jede angreifende Front wirft einen 12-seitigen Würfel (Augen 1 bis 6, je nach Farbe unterschiedlich oft) gegen einen Würfel des Verteidigers; Gleichstand gewinnt der Angreifer. Je größer die Armee, desto stärker die Farbe (Weiß, Gelb, Orange, Rot, Schwarz). Wer einen Vergleich verliert, büßt so viele Armeen ein, wie der schwächste Würfel des Wurfs angibt (Weiß 1 bis Schwarz 5); schrumpft ein Heer unter eine Schwelle, würfelt es ab dem nächsten Wurf mit der schwächeren Farbe. Greifen mehrere Spieler dasselbe Gebiet an, kämpfen sie gemeinsam gegen den Verteidiger (jede Front mit eigenem Würfel); fällt das Gebiet, würfeln die überlebenden Angreifer untereinander um die Kriegsbeute. Die Tabelle lässt sich im Admin-Panel ändern. Angreifer und Verteidiger drücken für jeden Wurf „Würfeln“ (oder die Leertaste); gewürfelt wird, wenn beide bereit sind. Wer nicht rechtzeitig drückt oder getrennt ist, würfelt automatisch (Standard nach 8 Sekunden). Der Angreifer kann jederzeit „Durchkämpfen“ oder „Rückzug“ wählen; beim Rückzug kehren die übrigen Armeen ins Startgebiet zurück.
 
-   Zwischen den Schritten hält die Auflösung an, damit alle mitkommen: Der Sprecher sagt die Kampfstufe an, kurze Pause. Vor jedem Kampf blinken Angreifer- und Zielgebiet, der Sprecher nennt die Art des Angriffs, und der Verteidiger nimmt den Kampf mit „Zum Kampf“ an. Ist der Kampf entschieden, bleibt das Fenster offen, bis der Sieger „OK“ klickt. Wer getrennt ist, hält nichts auf; nach spätestens 60 Sekunden geht es von selbst weiter (`RISILANKO_CONFIRM_SECONDS`, im Admin-Panel änderbar).
+   Zwischen den Schritten hält die Auflösung an, damit alle mitkommen: Zuerst sehen alle sämtliche geplanten Angriffe als Pfeile auf der Karte, und die Kämpfe beginnen erst, wenn jeder bestätigt hat. Dann sagt der Sprecher die Kampfstufe an, kurze Pause. Vor jedem Kampf blinken Angreifer- und Zielgebiet, der Sprecher nennt die Art des Angriffs („An army attacks!“), und erst wenn beide Kontrahenten „Zum Kampf“ geklickt haben, öffnet sich die Kampfansicht. Bei jedem dieser Überblicke klappen die Fenster (Feldherren, Befehle, Karten) ein, damit alle die ganze Karte sehen; ein Klick oder die Taste öffnet sie wieder. Die Würfel drehen vor jedem Ergebnis gut eine Sekunde. Ist der Kampf entschieden, bleibt das Fenster offen, bis der Sieger „OK“ klickt. Wer getrennt ist, hält nichts auf; nach spätestens 60 Sekunden geht es von selbst weiter (`RISILANKO_CONFIRM_SECONDS`, im Admin-Panel änderbar).
 5. Wer ein Gebiet erobert hat, zieht eine Nachschubkarte (siehe unten). Wer alle Gebiete hält, gewinnt.
 6. Nach allen Kämpfen kommt die Bewegungsphase (Standard 3 Minuten): Jeder darf einmal Truppen von einem eigenen Gebiet in ein eigenes Gebiet verschieben, das über eine Kette eigener Gebiete verbunden ist. Im Ausgangsgebiet bleibt mindestens eine Armee. Danach blinken die verschobenen Truppen, alle bestätigen, und die Runde ist zu Ende.
 
