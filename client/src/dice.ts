@@ -1,5 +1,6 @@
+import { t } from './i18n.ts';
 /** Farbwürfel: Farben und Standardtabelle, wie im Server (game/dice.go). */
-export const DICE_NAMES = ['Weiß', 'Gelb', 'Orange', 'Rot', 'Schwarz'] as const;
+export const DICE_NAMES = [t('Weiß'), t('Gelb'), t('Orange'), t('Rot'), t('Schwarz')] as const;
 export const DICE_CLASSES = ['white', 'yellow', 'orange', 'red', 'black'] as const;
 
 export interface DiceRules {

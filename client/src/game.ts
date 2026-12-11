@@ -1,3 +1,4 @@
+import { t, tNodes, tServer } from './i18n.ts';
 import { colorById, teamName } from './constants.ts';
 import type { Connection } from './connection.ts';
 import { $, h } from './dom.ts';
@@ -17,13 +18,13 @@ type Mode = 'reinforce' | 'attack' | 'surge' | 'move';
 type Board = Record<string, TerritoryState>;
 
 const MODE_HELP: Record<Mode, string> = {
-  reinforce: 'Klick auf ein eigenes Gebiet setzt eine Armee, Umschalt-Klick fünf. Rechtsklick nimmt eine zurück.',
-  attack: 'Erst ein eigenes Gebiet wählen, dann ein feindliches Nachbargebiet.',
-  surge: 'Erst ein Gebiet wählen, das du in dieser Runde angreifst, dann dessen Nachbargebiet. Andere sehen Vorstöße erst im Kampf.',
-  move: 'Erst ein eigenes Gebiet wählen, dann ein eigenes Gebiet, das über eigene Gebiete verbunden ist. Einmal pro Runde.',
+  reinforce: t('Klick auf ein eigenes Gebiet setzt eine Armee, Umschalt-Klick fünf. Rechtsklick nimmt eine zurück.'),
+  attack: t('Erst ein eigenes Gebiet wählen, dann ein feindliches Nachbargebiet.'),
+  surge: t('Erst ein Gebiet wählen, das du in dieser Runde angreifst, dann dessen Nachbargebiet. Andere sehen Vorstöße erst im Kampf.'),
+  move: t('Erst ein eigenes Gebiet wählen, dann ein eigenes Gebiet, das über eigene Gebiete verbunden ist. Einmal pro Runde.'),
 };
 
-const SYMBOL_NAMES = { schild: 'Schild', schwert: 'Schwert', krone: 'Krone' } as const;
+const SYMBOL_NAMES = { schild: t('Schild'), schwert: t('Schwert'), krone: t('Krone') } as const;
 
 interface PendingAmount {
   kind: 'attack' | 'surge' | 'move';
@@ -87,8 +88,8 @@ export class GameScreen {
     private readonly playerId: () => string,
   ) {
     // Die Karte füllt den Bildschirm, alles andere schwebt in einklappbaren Fenstern darüber.
-    const players = floatWin({ id: 'players', title: 'Feldherren', key: 'f', side: 'left', bodyId: 'g-players', bodyTag: 'ol' });
-    const orders = floatWin({ id: 'orders', title: 'Befehle und Bericht', key: 'b', side: 'right', bodyId: 'g-side' });
+    const players = floatWin({ id: 'players', title: t('Feldherren'), key: 'f', side: 'left', bodyId: 'g-players', bodyTag: 'ol' });
+    const orders = floatWin({ id: 'orders', title: t('Befehle und Bericht'), key: 'b', side: 'right', bodyId: 'g-side' });
     players.root.classList.add('g-players');
     orders.root.classList.add('g-side');
     this.windows = [players, orders];
@@ -491,7 +492,7 @@ export class GameScreen {
     // Angriffe dürfen nicht mehr Armeen binden, als im Gebiet stehen.
     if (this.rawFree(id) < 0) {
       this.draft.reinforce = before;
-      this.error = 'Diese Armee ist schon für einen Angriff oder das Verschieben eingeplant.';
+      this.error = t('Diese Armee ist schon für einen Angriff oder das Verschieben eingeplant.');
       this.render();
       return;
     }
@@ -508,7 +509,7 @@ export class GameScreen {
     } else if (p.kind === 'surge') {
       const rest = (this.draft.surges ?? []).filter((s) => !(s.from === p.from && s.to === p.to));
       if (rest.length >= this.view.rules.maxSurges) {
-        this.error = `Höchstens ${this.view.rules.maxSurges} Vorstöße pro Runde.`;
+        this.error = t('Höchstens {n} Vorstöße pro Runde.', { n: this.view.rules.maxSurges });
         this.pending = null;
         this.render();
         return;
@@ -686,7 +687,7 @@ export class GameScreen {
       h(
         'div',
         { class: 'battle-side', style: `--player: ${colorById(p?.color ?? '')?.hex ?? '#888'}` },
-        h('div', { class: 'battle-name' }, label ?? p?.name ?? 'Neutral', h('b', {}, ` ${n}`)),
+        h('div', { class: 'battle-name' }, label ?? p?.name ?? t('Neutral'), h('b', {}, ` ${n}`)),
         this.stage.ok ? '' : figures(n, colorById(p?.color ?? '')?.hex ?? '#888'),
         h('div', { class: 'dice' }, ...dice.map((v, i) => h('span', { class: diceClass(colors[i]) }, String(v)))),
         loss > 0 ? h('div', { class: 'loss' }, `−${loss}`) : '',
@@ -694,7 +695,7 @@ export class GameScreen {
     const draw = (roll?: (typeof rolls)[number]) => {
       box.replaceChildren(
         h('div', { class: 'battle-title' }, title),
-        h('div', { class: 'battle-sides' }, side(attacker, a, roll?.a ?? [], roll?.aLoss ?? 0, roll?.ac, this.jointLabel(joint)), h('div', { class: 'battle-vs' }, 'gegen'), side(defender, d, roll?.d ?? [], roll?.dLoss ?? 0, roll?.dc)),
+        h('div', { class: 'battle-sides' }, side(attacker, a, roll?.a ?? [], roll?.aLoss ?? 0, roll?.ac, this.jointLabel(joint)), h('div', { class: 'battle-vs' }, t('gegen')), side(defender, d, roll?.d ?? [], roll?.dLoss ?? 0, roll?.dc)),
       );
     };
     const hex = (p?: PublicPlayer) => colorById(p?.color ?? '')?.hex ?? '#888';
@@ -706,7 +707,7 @@ export class GameScreen {
       if (i >= rolls.length) {
         const winner = this.player(ev.winner);
         this.stage.finish(ev.spoils || (ev.winner && ev.winner === ev.player) ? 'a' : ev.winner && ev.winner === ev.opponent ? 'd' : null);
-        const result = ev.spoils ? `${this.tName(ev.target)} ist gefallen. Die Sieger kämpfen um die Beute.` : winner ? `${winner.name} siegt.` : 'Beide Heere sind aufgerieben.';
+        const result = ev.spoils ? t('{place} ist gefallen. Die Sieger kämpfen um die Beute.', { place: this.tName(ev.target) }) : winner ? t('{name} siegt.', { name: winner.name }) : t('Beide Heere sind aufgerieben.');
         box.append(h('div', { class: 'battle-result' }, result));
         this.playback!.timer = window.setTimeout(done, 700);
         return;
@@ -731,36 +732,36 @@ export class GameScreen {
     };
     switch (ev.kind) {
       case 'reinforce':
-        return h('li', {}, 'Verstärkungen eingesetzt.');
+        return h('li', {}, t('Verstärkungen eingesetzt.'));
       case 'march':
-        return h('li', {}, `${ev.attacks?.length ?? 0} Angriffe rücken aus.`);
+        return h('li', {}, t('{n} Angriffe rücken aus.', { n: ev.attacks?.length ?? 0 }));
       case 'clash':
-        return h('li', {}, 'Grenzgefecht ', name(ev.player), ' gegen ', name(ev.opponent), ': ', ev.winner ? name(ev.winner) : 'beide aufgerieben', ev.winner ? ' gewinnt' : '', '.');
+        return h('li', {}, ...(ev.winner ? tNodes('Grenzgefecht {a} gegen {b}: {w} gewinnt.', { a: name(ev.player), b: name(ev.opponent), w: name(ev.winner) }) : tNodes('Grenzgefecht {a} gegen {b}: beide aufgerieben.', { a: name(ev.player), b: name(ev.opponent) })));
       case 'spoils':
         return ev.opponent
-          ? h('li', {}, `Kriegsbeute um ${this.tName(ev.target)}: `, name(ev.player), ' gegen ', name(ev.opponent), ', ', ev.winner ? name(ev.winner) : 'beide aufgerieben', ev.winner ? ' gewinnt.' : '.')
-          : h('li', {}, name(ev.player), ` nimmt ${this.tName(ev.target)}.`);
+          ? h('li', {}, ...(ev.winner ? tNodes('Kriegsbeute um {place}: {a} gegen {b}, {w} gewinnt.', { place: this.tName(ev.target), a: name(ev.player), b: name(ev.opponent), w: name(ev.winner) }) : tNodes('Kriegsbeute um {place}: {a} gegen {b}, beide aufgerieben.', { place: this.tName(ev.target), a: name(ev.player), b: name(ev.opponent) })))
+          : h('li', {}, ...tNodes('{a} nimmt {place}.', { a: name(ev.player), place: this.tName(ev.target) }));
       case 'battle':
         if (ev.joint?.length) {
           const who = ev.joint.flatMap((j, i) => [i > 0 ? ', ' : '', name(j.player), ` (${j.armies})`]);
-          return h('li', {}, 'Gemeinsamer Angriff von ', ...who, ` auf ${this.tName(ev.target)} (${ev.defenders}), `, ev.spoils ? 'gefallen.' : ev.winner === ev.opponent ? 'abgewehrt.' : 'erobert.');
+          return h('li', {}, ...tNodes('Gemeinsamer Angriff von {who} auf {place} ({d}), {result}', { who: h('span', {}, ...who), place: this.tName(ev.target), d: ev.defenders ?? 0, result: ev.spoils ? t('gefallen.') : ev.winner === ev.opponent ? t('abgewehrt.') : t('erobert.') }));
         }
-        return h('li', {}, `${STAGE_NAMES[ev.stage ?? 3]}: `, name(ev.player), ` (${ev.armies}) auf ${this.tName(ev.target)} (${ev.defenders}), `, ev.retreat ? 'Rückzug.' : ev.winner === ev.player ? 'erobert.' : 'abgewehrt.');
+        return h('li', {}, ...tNodes('{stage}: {a} ({n}) auf {place} ({d}), {result}', { stage: STAGE_NAMES[ev.stage ?? 3] ?? '', a: name(ev.player), n: ev.armies ?? 0, place: this.tName(ev.target), d: ev.defenders ?? 0, result: ev.retreat ? t('Rückzug.') : ev.winner === ev.player ? t('erobert.') : t('abgewehrt.') }));
       case 'move':
-        return h('li', {}, name(ev.player), ` zieht ${ev.armies} nach ${this.tName(ev.target)}.`);
+        return h('li', {}, ...tNodes('{a} zieht {n} nach {place}.', { a: name(ev.player), n: ev.armies ?? 0, place: this.tName(ev.target) }));
       case 'card':
-        return h('li', {}, name(ev.player), ' zieht eine Nachschubkarte.');
+        return h('li', {}, ...tNodes('{a} zieht eine Nachschubkarte.', { a: name(ev.player) }));
       case 'eliminated':
-        return h('li', { class: 'big' }, name(ev.player), ' scheidet aus.');
+        return h('li', { class: 'big' }, ...tNodes('{a} scheidet aus.', { a: name(ev.player) }));
       case 'victory':
-        return h('li', { class: 'big' }, name(ev.player), ' gewinnt die Partie!');
+        return h('li', { class: 'big' }, ...tNodes('{a} gewinnt die Partie!', { a: name(ev.player) }));
     }
   }
 
   private battleTitle(kind: string, stage: number | undefined, from: string[], target: string | undefined, joint: boolean): string {
-    if (kind === 'clash') return `Grenzgefecht zwischen ${this.tName(target)} und ${this.tName(from[0])}`;
-    if (kind === 'spoils') return `Kriegsbeute: Kampf um ${this.tName(target)}`;
-    const prefix = joint ? 'Gemeinsamer Angriff' : (STAGE_NAMES[stage ?? 3] ?? 'Angriff');
+    if (kind === 'clash') return t('Grenzgefecht zwischen {a} und {b}', { a: this.tName(target), b: this.tName(from[0]) });
+    if (kind === 'spoils') return t('Kriegsbeute: Kampf um {place}', { place: this.tName(target) });
+    const prefix = joint ? t('Gemeinsamer Angriff') : (STAGE_NAMES[stage ?? 3] ?? t('Angriff'));
     return `${prefix}: ${from.map((f) => this.tName(f)).join(' + ')} → ${this.tName(target)}`;
   }
 
@@ -822,24 +823,24 @@ export class GameScreen {
       return h(
         'div',
         { class: 'battle-side', style: `--player: ${hex}` },
-        h('div', { class: 'battle-name' }, (p?.id === live.attacker ? this.jointLabel(live.joint ?? []) : undefined) ?? p?.name ?? 'Neutral', h('b', {}, ` ${n}`)),
+        h('div', { class: 'battle-name' }, (p?.id === live.attacker ? this.jointLabel(live.joint ?? []) : undefined) ?? p?.name ?? t('Neutral'), h('b', {}, ` ${n}`)),
         this.stage.ok ? '' : figures(n, hex),
         h('div', { class: 'dice' }, ...dice.map((v, i) => h('span', { class: `${diceClass(colors[i])}${fresh ? '' : ' still'}` }, String(v)))),
         loss > 0 ? h('div', { class: 'loss' }, `−${loss}`) : '',
-        live.waiting && !live.blitz ? h('div', { class: ready ? 'ready yes' : 'ready' }, ready ? 'bereit' : 'wartet …') : '',
+        live.waiting && !live.blitz ? h('div', { class: ready ? 'ready yes' : 'ready' }, ready ? t('bereit') : t('wartet …')) : '',
       );
     };
     const controls: (HTMLElement | string)[] = [];
     const isA = live.attacker === me;
     const isD = live.defender === me;
     if (live.waiting && (isA || isD)) {
-      controls.push(h('button', { class: 'primary dice-button', disabled: !this.myDiceTurn(), onclick: () => this.conn.send({ t: 'dice', action: 'roll' }) }, this.myDiceTurn() ? 'Würfeln (Leertaste)' : 'Warte auf den Gegner …'));
-      if (isA && !live.blitz) controls.push(h('button', { onclick: () => this.conn.send({ t: 'dice', action: 'blitz' }) }, 'Durchkämpfen'));
-      if (isA && live.canRetreat) controls.push(h('button', { onclick: () => this.conn.send({ t: 'dice', action: 'retreat' }) }, 'Rückzug'));
+      controls.push(h('button', { class: 'primary dice-button', disabled: !this.myDiceTurn(), onclick: () => this.conn.send({ t: 'dice', action: 'roll' }) }, this.myDiceTurn() ? t('Würfeln (Leertaste)') : t('Warte auf den Gegner …')));
+      if (isA && !live.blitz) controls.push(h('button', { onclick: () => this.conn.send({ t: 'dice', action: 'blitz' }) }, t('Durchkämpfen')));
+      if (isA && live.canRetreat) controls.push(h('button', { onclick: () => this.conn.send({ t: 'dice', action: 'retreat' }) }, t('Rückzug')));
     } else if (live.blitz) {
-      controls.push(h('span', { class: 'hint' }, 'Es wird durchgekämpft.'));
+      controls.push(h('span', { class: 'hint' }, t('Es wird durchgekämpft.')));
     } else if (live.waiting) {
-      controls.push(h('span', { class: 'hint' }, 'Die Feldherren würfeln …'));
+      controls.push(h('span', { class: 'hint' }, t('Die Feldherren würfeln …')));
     }
     ui.replaceChildren(
       h('div', { class: 'battle-title' }, title),
@@ -847,7 +848,7 @@ export class GameScreen {
         'div',
         { class: 'battle-sides' },
         side(attacker, live.armies, last?.a ?? [], last?.aLoss ?? 0, live.attackerReady, last?.ac),
-        h('div', { class: 'battle-vs' }, 'gegen'),
+        h('div', { class: 'battle-vs' }, t('gegen')),
         side(defender, live.defenders, last?.d ?? [], last?.dLoss ?? 0, live.defenderReady, last?.dc),
       ),
       h('div', { class: 'battle-controls row' }, ...controls, h('span', { id: 'live-countdown', class: 'hint' })),
@@ -873,7 +874,7 @@ export class GameScreen {
       if (team && ids.every((id) => this.player(id)?.team === team)) return teamName(team);
     }
     const names = ids.map((id) => this.playerName(id));
-    return names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names.at(-1)}` : (names[0] ?? '');
+    return names.length > 1 ? t('{a} und {b}', { a: names.slice(0, -1).join(', '), b: names.at(-1) ?? '' }) : (names[0] ?? '');
   }
 
   /** Alle Übrigen gehören zu den Siegern: die Welt ist erobert. */
@@ -887,13 +888,13 @@ export class GameScreen {
     const ids = this.view.winners?.length ? this.view.winners : [this.view.winner ?? ''];
     const who = this.winnerNames();
     const plural = ids.length > 1 && !(v?.teams && this.player(ids[0])?.team);
-    if (this.conquered()) return v?.teams ? `${who} hat die Welt erobert (${ids.map((id) => this.playerName(id)).join(', ')}).` : `${who} hat die Welt erobert.`;
+    if (this.conquered()) return v?.teams ? t('{who} hat die Welt erobert ({names}).', { who, names: ids.map((id) => this.playerName(id)).join(', ') }) : t('{who} hat die Welt erobert.', { who });
     if (v?.mode === 'rounds') {
       const score = v.teams ? this.view.players.filter((p) => ids.includes(p.id)).reduce((a, p) => a + p.score, 0) : (this.player(ids[0])?.score ?? 0);
-      return `Nach ${v.roundLimit} Runden ${plural ? 'siegen' : 'siegt'} ${who} mit ${score} Punkten.`;
+      return t(plural ? 'Nach {n} Runden siegen {who} mit {score} Punkten.' : 'Nach {n} Runden siegt {who} mit {score} Punkten.', { n: v.roundLimit ?? 0, who, score });
     }
-    if (v?.mode === 'mission') return `${who} ${plural ? 'haben ihre' : 'hat die'} geheime Mission erfüllt.`;
-    return `${who} ${plural ? 'siegen' : 'siegt'}.`;
+    if (v?.mode === 'mission') return t(plural ? '{who} haben ihre geheime Mission erfüllt.' : '{who} hat die geheime Mission erfüllt.', { who });
+    return t(plural ? '{who} siegen.' : '{who} siegt.', { who });
   }
 
   private tName(id?: string): string {
@@ -911,9 +912,9 @@ export class GameScreen {
 
   private render(): void {
     if (!this.view || !this.map) return;
-    const phaseNames = { placement: 'Startarmeen verteilen', planning: 'Planung', resolving: 'Kämpfe', review: 'Rückblick', finished: 'Partie entschieden' };
+    const phaseNames = { placement: t('Startarmeen verteilen'), planning: t('Planung'), resolving: t('Kämpfe'), review: t('Rückblick'), finished: t('Partie entschieden') };
     const limit = this.view.variant?.mode === 'rounds' ? this.view.variant.roundLimit : 0;
-    $('#g-round').textContent = this.view.round > 0 ? (limit ? `Runde ${this.view.round} von ${limit}` : `Runde ${this.view.round}`) : 'Aufstellung';
+    $('#g-round').textContent = this.view.round > 0 ? (limit ? t('Runde {n} von {max}', { n: this.view.round, max: limit }) : t('Runde {n}', { n: this.view.round })) : t('Aufstellung');
     $('#g-phase').textContent = phaseNames[this.view.phase];
     this.renderClock();
     this.renderPlayers();
@@ -925,7 +926,7 @@ export class GameScreen {
   private renderClock(): void {
     const liveClock = document.getElementById('live-countdown');
     const live = this.view?.live;
-    if (liveClock && live) liveClock.textContent = live.waiting && live.deadline ? `Automatisch in ${Math.max(0, Math.ceil((live.deadline - Date.now()) / 1000))} s` : '';
+    if (liveClock && live) liveClock.textContent = live.waiting && live.deadline ? t('Automatisch in {n} s', { n: Math.max(0, Math.ceil((live.deadline - Date.now()) / 1000)) }) : '';
     const el = document.getElementById('g-clock');
     if (!el) return;
     if (!this.deadline) {
@@ -965,7 +966,7 @@ export class GameScreen {
     // Bereitmeldungen: wer seine Befehle abgegeben hat, steht als bereit in der Liste.
     const active = this.view.players.filter((p) => !p.eliminated && connected.get(p.id) !== false);
     const ready = active.filter((p) => p.submitted).length;
-    this.windows[0]?.setBadge(planning && active.length ? `${ready}/${active.length} bereit` : '', ready === active.length);
+    this.windows[0]?.setBadge(planning && active.length ? t('{a}/{b} bereit', { a: ready, b: active.length }) : '', ready === active.length);
     list.replaceChildren(
       ...this.view.players.map((raw) => {
         const p = stats(raw);
@@ -977,8 +978,8 @@ export class GameScreen {
           h('span', { class: 'g-player-name' }, p.name, p.team && this.view.variant?.teams ? h('span', { class: 'g-player-team' }, teamName(p.team)) : ''),
           h(
             'span',
-            { class: 'g-player-stats', title: rounds ? 'Gebiete / Armeen / Nachschub / Karten / Punkte' : 'Gebiete / Armeen / Nachschub / Karten' },
-            p.eliminated ? 'ausgeschieden' : `${p.territories} G · ${p.armies} A · +${p.income} · ${p.cards} K${rounds ? ` · ${raw.score} P` : ''}`,
+            { class: 'g-player-stats', title: rounds ? t('Gebiete / Armeen / Nachschub / Karten / Punkte') : t('Gebiete / Armeen / Nachschub / Karten') },
+            p.eliminated ? t('ausgeschieden') : t('{g} G · {a} A · +{i} · {k} K', { g: p.territories, a: p.armies, i: p.income, k: p.cards }) + (rounds ? t(' · {n} P', { n: raw.score }) : ''),
           ),
           this.playerState(p, connected.get(p.id) === false, planning),
         );
@@ -987,11 +988,11 @@ export class GameScreen {
   }
 
   private playerState(p: PublicPlayer, offline: boolean, planning: boolean): HTMLElement | string {
-    if (offline) return h('span', { class: 'g-player-state ready-chip offline' }, 'getrennt');
+    if (offline) return h('span', { class: 'g-player-state ready-chip offline' }, t('getrennt'));
     if (!planning || p.eliminated) return '';
     return p.submitted
-      ? h('span', { class: 'g-player-state ready-chip yes', title: 'Hat den Zug beendet' }, '✓ bereit')
-      : h('span', { class: 'g-player-state ready-chip', title: 'Plant noch' }, 'plant …');
+      ? h('span', { class: 'g-player-state ready-chip yes', title: t('Hat den Zug beendet') }, t('✓ bereit'))
+      : h('span', { class: 'g-player-state ready-chip', title: t('Plant noch') }, t('plant …'));
   }
 
   private renderSide(): void {
@@ -999,8 +1000,8 @@ export class GameScreen {
     if (!side || !this.view) return;
     const parts: (HTMLElement | string)[] = [];
     if (this.playback && (this.view.phase === 'review' || this.view.phase === 'finished' || !this.playback.done)) {
-      parts.push(h('h2', {}, 'Bericht'), h('ol', { class: 'g-log' }, ...this.playback.log.map((el) => el.cloneNode(true) as HTMLElement)));
-      if (!this.playback.done && !this.playback.live) parts.push(h('button', { onclick: () => this.skipPlayback() }, 'Überspringen'));
+      parts.push(h('h2', {}, t('Bericht')), h('ol', { class: 'g-log' }, ...this.playback.log.map((el) => el.cloneNode(true) as HTMLElement)));
+      if (!this.playback.done && !this.playback.live) parts.push(h('button', { onclick: () => this.skipPlayback() }, t('Überspringen')));
     }
     if (this.view.phase === 'finished') {
       const missions = this.view.variant?.mode === 'mission' ? this.view.players.filter((p) => p.mission) : [];
@@ -1008,18 +1009,18 @@ export class GameScreen {
         h(
           'div',
           { class: 'victory' },
-          h('h2', {}, 'Sieg'),
+          h('h2', {}, t('Sieg')),
           h('p', {}, this.victoryText()),
-          missions.length > 0 ? h('ul', { class: 'missions' }, ...missions.map((p) => h('li', {}, h('b', {}, p.name), ': ', p.mission!.text))) : '',
+          missions.length > 0 ? h('ul', { class: 'missions' }, ...missions.map((p) => h('li', {}, h('b', {}, p.name), ': ', tServer(p.mission!.text)))) : '',
         ),
       );
-      if (this.lobby?.hostId === this.playerId()) parts.push(h('button', { class: 'primary', onclick: () => this.conn.send({ t: 'backToLobby' }) }, 'Zurück in die Lobby'));
+      if (this.lobby?.hostId === this.playerId()) parts.push(h('button', { class: 'primary', onclick: () => this.conn.send({ t: 'backToLobby' }) }, t('Zurück in die Lobby')));
     }
     const mission = this.view.you?.mission;
-    if (mission && this.view.phase !== 'finished') parts.unshift(h('div', { class: 'mission' }, h('h2', {}, 'Geheime Mission'), h('p', {}, mission.text)));
+    if (mission && this.view.phase !== 'finished') parts.unshift(h('div', { class: 'mission' }, h('h2', {}, t('Geheime Mission')), h('p', {}, tServer(mission.text))));
     if (this.isPlanning()) parts.push(...this.planningPanel());
-    else if (!this.view.you && this.view.phase !== 'finished') parts.push(h('p', { class: 'hint' }, 'Du schaust zu.'));
-    else if (this.me()?.eliminated && this.view.phase !== 'finished') parts.push(h('p', { class: 'hint' }, 'Du bist ausgeschieden und schaust zu.'));
+    else if (!this.view.you && this.view.phase !== 'finished') parts.push(h('p', { class: 'hint' }, t('Du schaust zu.')));
+    else if (this.me()?.eliminated && this.view.phase !== 'finished') parts.push(h('p', { class: 'hint' }, t('Du bist ausgeschieden und schaust zu.')));
     side.replaceChildren(...parts);
     const log = side.querySelector('.g-log');
     if (log) log.scrollTop = log.scrollHeight;
@@ -1029,14 +1030,14 @@ export class GameScreen {
     const placement = this.view.phase === 'placement';
     const left = this.budget() - this.placed();
     const out: HTMLElement[] = [];
-    out.push(h('h2', {}, placement ? 'Startarmeen' : 'Deine Befehle'));
-    out.push(h('p', { class: 'budget' }, h('b', {}, String(left)), ` von ${this.budget()} Armeen noch zu setzen`));
+    out.push(h('h2', {}, placement ? t('Startarmeen') : t('Deine Befehle')));
+    out.push(h('p', { class: 'budget' }, h('b', {}, String(left)), t(' von {n} Armeen noch zu setzen', { n: this.budget() })));
     if (!placement) {
       const modes: [Mode, string][] = [
-        ['reinforce', 'Verstärken'],
-        ['attack', 'Angreifen'],
-        ['surge', 'Vorstoß'],
-        ['move', 'Verschieben'],
+        ['reinforce', t('Verstärken')],
+        ['attack', t('Angreifen')],
+        ['surge', t('Vorstoß')],
+        ['move', t('Verschieben')],
       ];
       out.push(
         h(
@@ -1063,7 +1064,7 @@ export class GameScreen {
       );
     }
     out.push(h('p', { class: 'hint' }, MODE_HELP[placement ? 'reinforce' : this.mode]));
-    if (this.selected) out.push(h('p', {}, `Gewählt: ${this.tName(this.selected)}`, ' ', h('button', { onclick: () => { this.selected = null; this.render(); } }, 'Abwählen')));
+    if (this.selected) out.push(h('p', {}, t('Gewählt: {place}', { place: this.tName(this.selected) }), ' ', h('button', { onclick: () => { this.selected = null; this.render(); } }, t('Abwählen'))));
     if (this.pending) out.push(this.amountDialog(this.pending));
     if (!placement) out.push(...this.cardsPanel());
     out.push(this.ordersList(placement));
@@ -1072,17 +1073,17 @@ export class GameScreen {
       h(
         'div',
         { class: 'row submit-row' },
-        h('button', { class: 'primary', onclick: () => this.submit() }, this.sent && !this.dirty ? 'Erneut abgeben' : 'Befehle abgeben'),
-        h('span', { class: 'hint' }, this.sent && !this.dirty ? 'Abgegeben. Änderungen sind bis zum Ablauf der Zeit möglich.' : this.dirty ? 'Noch nicht abgegeben.' : ''),
+        h('button', { class: 'primary', onclick: () => this.submit() }, this.sent && !this.dirty ? t('Erneut abgeben') : t('Befehle abgeben')),
+        h('span', { class: 'hint' }, this.sent && !this.dirty ? t('Abgegeben. Änderungen sind bis zum Ablauf der Zeit möglich.') : this.dirty ? t('Noch nicht abgegeben.') : ''),
       ),
     );
     return out;
   }
 
   private amountDialog(p: PendingAmount): HTMLElement {
-    const labels = { attack: 'Angriff', surge: 'Vorstoß', move: 'Verschieben' };
-    const range = h('input', { type: 'range', min: '1', max: String(p.max), value: String(p.max), 'aria-label': 'Armeen' });
-    const num = h('input', { type: 'number', min: '1', max: String(p.max), value: String(p.max), class: 'amount', 'aria-label': 'Armeen' });
+    const labels = { attack: t('Angriff'), surge: t('Vorstoß'), move: t('Verschieben') };
+    const range = h('input', { type: 'range', min: '1', max: String(p.max), value: String(p.max), 'aria-label': t('Armeen') });
+    const num = h('input', { type: 'number', min: '1', max: String(p.max), value: String(p.max), class: 'amount', 'aria-label': t('Armeen') });
     range.addEventListener('input', () => (num.value = range.value));
     num.addEventListener('input', () => (range.value = num.value));
     return h(
@@ -1096,7 +1097,7 @@ export class GameScreen {
       },
       h('p', {}, h('b', {}, labels[p.kind]), `: ${this.tName(p.from)} → ${this.tName(p.to)}`),
       h('div', { class: 'row' }, range, num),
-      h('div', { class: 'row' }, h('button', { type: 'submit', class: 'primary' }, 'Übernehmen'), h('button', { type: 'button', onclick: () => { this.pending = null; this.render(); } }, 'Abbrechen')),
+      h('div', { class: 'row' }, h('button', { type: 'submit', class: 'primary' }, t('Übernehmen')), h('button', { type: 'button', onclick: () => { this.pending = null; this.render(); } }, t('Abbrechen'))),
     );
   }
 
@@ -1124,7 +1125,7 @@ export class GameScreen {
         h('span', { class: 'card-territory' }, this.tName(c.territory)),
       );
     return [
-      h('h3', {}, 'Nachschubkarten'),
+      h('h3', {}, t('Nachschubkarten')),
       h('div', { class: 'cards' }, ...cards.map(card)),
       h(
         'button',
@@ -1136,16 +1137,16 @@ export class GameScreen {
             this.changed();
           },
         },
-        value > 0 ? `Satz eintauschen (+${value})` : 'Drei passende Karten wählen',
+        value > 0 ? t('Satz eintauschen (+{n})', { n: value }) : t('Drei passende Karten wählen'),
       ),
     ];
   }
 
   private ordersList(placement: boolean): HTMLElement {
     const items: HTMLElement[] = [];
-    const remove = (label: string, fn: () => void) => h('button', { class: 'x', title: 'Entfernen', 'aria-label': `${label} entfernen`, onclick: fn }, '×');
+    const remove = (label: string, fn: () => void) => h('button', { class: 'x', title: t('Entfernen'), 'aria-label': t('{what} entfernen', { what: label }), onclick: fn }, '×');
     for (const [id, n] of Object.entries(this.draft.reinforce ?? {})) {
-      items.push(h('li', {}, `+${n} ${this.tName(id)}`, remove('Verstärkung', () => {
+      items.push(h('li', {}, `+${n} ${this.tName(id)}`, remove(t('Verstärkung'), () => {
         const next = { ...this.draft.reinforce };
         delete next[id];
         this.draft.reinforce = next;
@@ -1154,26 +1155,26 @@ export class GameScreen {
     }
     if (!placement) {
       for (const [i, set] of (this.draft.trades ?? []).entries()) {
-        items.push(h('li', {}, `Kartentausch (${set.length} Karten)`, remove('Kartentausch', () => {
+        items.push(h('li', {}, t('Kartentausch ({n} Karten)', { n: set.length }), remove(t('Kartentausch'), () => {
           this.draft.trades = (this.draft.trades ?? []).filter((_, j) => j !== i);
           const room = this.budget() - this.placed();
           if (room < 0) this.draft.reinforce = {};
           this.changed();
         })));
       }
-      for (const a of this.draft.attacks ?? []) items.push(h('li', { class: 'o-attack' }, `Angriff ${this.tName(a.from)} → ${this.tName(a.to)}: ${a.armies}`, remove('Angriff', () => this.removeAttack(a))));
+      for (const a of this.draft.attacks ?? []) items.push(h('li', { class: 'o-attack' }, t('Angriff {a} → {b}: {n}', { a: this.tName(a.from), b: this.tName(a.to), n: a.armies }), remove(t('Angriff'), () => this.removeAttack(a))));
       for (const s of this.draft.surges ?? []) {
-        items.push(h('li', { class: 'o-surge' }, `Vorstoß ${this.tName(s.from)} → ${this.tName(s.to)}: bis ${s.armies}`, remove('Vorstoß', () => {
+        items.push(h('li', { class: 'o-surge' }, t('Vorstoß {a} → {b}: bis {n}', { a: this.tName(s.from), b: this.tName(s.to), n: s.armies }), remove(t('Vorstoß'), () => {
           this.draft.surges = (this.draft.surges ?? []).filter((x) => x !== s);
           this.changed();
         })));
       }
       const m = this.draft.move;
-      if (m) items.push(h('li', { class: 'o-move' }, `Verschieben ${this.tName(m.from)} → ${this.tName(m.to)}: ${m.armies}`, remove('Verschieben', () => {
+      if (m) items.push(h('li', { class: 'o-move' }, t('Verschieben {a} → {b}: {n}', { a: this.tName(m.from), b: this.tName(m.to), n: m.armies }), remove(t('Verschieben'), () => {
         this.draft.move = null;
         this.changed();
       })));
     }
-    return h('ul', { class: 'orders' }, ...(items.length > 0 ? items : [h('li', { class: 'hint' }, 'Noch keine Befehle. Nicht gesetzte Armeen werden am Ende zufällig verteilt.')]));
+    return h('ul', { class: 'orders' }, ...(items.length > 0 ? items : [h('li', { class: 'hint' }, t('Noch keine Befehle. Nicht gesetzte Armeen werden am Ende zufällig verteilt.'))]));
   }
 }

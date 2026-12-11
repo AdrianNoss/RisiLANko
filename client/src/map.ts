@@ -3,12 +3,15 @@
 export interface Continent {
   id: string;
   name: string;
+  /** Übersetzte Namen, z. B. { en: 'North America' } */
+  names?: Record<string, string>;
   bonus: number;
 }
 
 export interface Territory {
   id: string;
   name: string;
+  names?: Record<string, string>;
   continent: string;
   /** id des Elements in der SVG-Grafik */
   svgId: string;
@@ -25,6 +28,7 @@ export interface Link {
 export interface GameMap {
   id: string;
   name: string;
+  names?: Record<string, string>;
   maxPlayers: number;
   continents: Continent[];
   territories: Territory[];
@@ -34,6 +38,7 @@ export interface GameMap {
 export interface MapSummary {
   id: string;
   name: string;
+  names?: Record<string, string>;
   maxPlayers: number;
   territoryCount: number;
 }

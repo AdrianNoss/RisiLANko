@@ -16,17 +16,20 @@ import (
 )
 
 type Continent struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Bonus int    `json:"bonus"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Names enthält übersetzte Namen je Sprachcode, z. B. "en".
+	Names map[string]string `json:"names,omitempty"`
+	Bonus int               `json:"bonus"`
 }
 
 type Territory struct {
-	ID        string     `json:"id"`
-	Name      string     `json:"name"`
-	Continent string     `json:"continent"`
-	SVGID     string     `json:"svgId"`
-	LabelPos  [2]float64 `json:"labelPos"`
+	ID        string            `json:"id"`
+	Name      string            `json:"name"`
+	Names     map[string]string `json:"names,omitempty"`
+	Continent string            `json:"continent"`
+	SVGID     string            `json:"svgId"`
+	LabelPos  [2]float64        `json:"labelPos"`
 }
 
 type LinkType string
@@ -43,24 +46,26 @@ type Link struct {
 }
 
 type Map struct {
-	ID          string      `json:"id"`
-	Name        string      `json:"name"`
-	MaxPlayers  int         `json:"maxPlayers"`
-	Continents  []Continent `json:"continents"`
-	Territories []Territory `json:"territories"`
-	Links       []Link      `json:"links"`
+	ID          string            `json:"id"`
+	Name        string            `json:"name"`
+	Names       map[string]string `json:"names,omitempty"`
+	MaxPlayers  int               `json:"maxPlayers"`
+	Continents  []Continent       `json:"continents"`
+	Territories []Territory       `json:"territories"`
+	Links       []Link            `json:"links"`
 }
 
 // Summary ist die Kurzinfo für Lobby und Admin-Panel.
 type Summary struct {
-	ID             string `json:"id"`
-	Name           string `json:"name"`
-	MaxPlayers     int    `json:"maxPlayers"`
-	TerritoryCount int    `json:"territoryCount"`
+	ID             string            `json:"id"`
+	Name           string            `json:"name"`
+	Names          map[string]string `json:"names,omitempty"`
+	MaxPlayers     int               `json:"maxPlayers"`
+	TerritoryCount int               `json:"territoryCount"`
 }
 
 func (m *Map) Summary() Summary {
-	return Summary{ID: m.ID, Name: m.Name, MaxPlayers: m.MaxPlayers, TerritoryCount: len(m.Territories)}
+	return Summary{ID: m.ID, Name: m.Name, Names: m.Names, MaxPlayers: m.MaxPlayers, TerritoryCount: len(m.Territories)}
 }
 
 // Adjacency liefert die Nachbarn je Gebiet. Verbindungen gelten in beide Richtungen.

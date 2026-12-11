@@ -1,3 +1,4 @@
+import { place, registerPlaceNames, t } from './i18n.ts';
 import type { GameMap } from './map.ts';
 
 /**
@@ -10,13 +11,23 @@ export async function loadMapInto(container: HTMLElement, mapId: string): Promis
     fetch(`/maps/${encodeURIComponent(mapId)}/map.svg`),
     fetch(`/maps/${encodeURIComponent(mapId)}/map.json`),
   ]);
-  if (!svgRes.ok || !jsonRes.ok) throw new Error('Karte konnte nicht geladen werden.');
+  if (!svgRes.ok || !jsonRes.ok) throw new Error(t('Karte konnte nicht geladen werden.'));
   const map = (await jsonRes.json()) as GameMap;
+  // Namen in die Sprache der Oberfläche übertragen, auch die Beschriftung der Grafik.
+  registerPlaceNames([...map.continents, ...map.territories]);
+  for (const c of map.continents) c.name = place(c.name);
+  for (const tr of map.territories) tr.name = place(tr.name);
   const doc = new DOMParser().parseFromString(await svgRes.text(), 'image/svg+xml');
   const svg = doc.documentElement;
   svg.removeAttribute('width');
   svg.removeAttribute('height');
   svg.classList.add('map-svg');
+
+  svg.querySelectorAll('text').forEach((el) => {
+    const text = el.textContent ?? '';
+    const tr = el.classList.contains('legend-title') ? t(text) : place(text);
+    if (tr !== text) el.textContent = tr;
+  });
 
   const names = new Map(map.territories.map((t) => [t.svgId, t]));
   svg.querySelectorAll('[id]').forEach((el) => {

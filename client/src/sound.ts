@@ -1,3 +1,4 @@
+import { t } from './i18n.ts';
 import { sliderRow, switchRow } from './controls.ts';
 
 /**
@@ -381,11 +382,11 @@ function masterChanged(): void {
 /** Gesamtschalter und Gesamtlautstärke für den Einstellungsdialog. */
 export function masterSettings(): HTMLElement[] {
   return [
-    switchRow('Ton', settings.master, (on) => {
+    switchRow(t('Ton'), settings.master, (on) => {
       settings.master = on;
       masterChanged();
-    }, 'Schaltet Sprecher, Schlachtlärm und Musik zusammen ab.'),
-    sliderRow('Gesamtlautstärke', settings.masterVolume, (v) => {
+    }, t('Schaltet Sprecher, Schlachtlärm und Musik zusammen ab.')),
+    sliderRow(t('Gesamtlautstärke'), settings.masterVolume, (v) => {
       settings.masterVolume = v;
       masterChanged();
     }),
@@ -396,28 +397,28 @@ export function masterSettings(): HTMLElement[] {
 export function soundSettings(): { sfx: HTMLElement[]; music: HTMLElement[] } {
   return {
     sfx: [
-      switchRow('Schlachtlärm', settings.sfx, (on) => {
+      switchRow(t('Schlachtlärm'), settings.sfx, (on) => {
         settings.sfx = on;
         save();
         init();
         if (ctx) sfxBus.gain.setTargetAtTime(on ? settings.sfxVolume : 0, ctx.currentTime, 0.2);
         if (!on) battleNoise(false);
-      }, 'Musketen, Kanonen, Schreie und Jubel'),
-      sliderRow('Lautstärke Schlachtlärm', settings.sfxVolume, (v) => {
+      }, t('Musketen, Kanonen, Schreie und Jubel')),
+      sliderRow(t('Lautstärke Schlachtlärm'), settings.sfxVolume, (v) => {
         settings.sfxVolume = v;
         save();
         if (ctx && settings.sfx) sfxBus.gain.value = v;
       }),
     ],
     music: [
-      switchRow('Musik', settings.music, (on) => {
+      switchRow(t('Musik'), settings.music, (on) => {
         settings.music = on;
         save();
         init();
         if (on && inGame) startMusic();
         else stopMusic();
-      }, 'Marsch für Pfeife und Trommeln während der Partie'),
-      sliderRow('Lautstärke Musik', settings.musicVolume, (v) => {
+      }, t('Marsch für Pfeife und Trommeln während der Partie')),
+      sliderRow(t('Lautstärke Musik'), settings.musicVolume, (v) => {
         settings.musicVolume = v;
         save();
         if (ctx && musicTimer) musicBus.gain.value = v * 0.5;
