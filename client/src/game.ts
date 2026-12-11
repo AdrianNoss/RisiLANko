@@ -917,7 +917,7 @@ export class GameScreen {
     return 'battleAttack';
   }
 
-  /** Karte über der Karte für Überblicke: Verstärkung, Angriffe, Kampfstufe, Kampfansage. */
+  /** Schmale Leiste oben über der Karte für Überblicke: Verstärkung, Angriffe, Kampfstufe, Kampfansage. */
   private renderGate(): void {
     const box = document.getElementById('g-gate');
     if (!box) return;
@@ -929,7 +929,8 @@ export class GameScreen {
     box.hidden = false;
     if (gate.kind === 'stage') {
       const titles: Record<number, string> = { 1: t('Grenzgefechte'), 2: t('Mehrfrontenangriffe'), 3: t('Angriffe'), 4: t('Vorstöße') };
-      box.replaceChildren(h('h2', {}, titles[gate.stage ?? 3] ?? ''), h('p', { class: 'hint' }, t('Gleich beginnt der erste Kampf.')));
+      box.title = t('Gleich beginnt der erste Kampf.');
+      box.replaceChildren(h('h2', {}, titles[gate.stage ?? 3] ?? ''));
       return;
     }
     const players = gate.players ?? [];
@@ -953,10 +954,10 @@ export class GameScreen {
         const pp = this.player(id);
         return h('span', { class: 'gate-side', style: `--player: ${colorById(pp?.color ?? '')?.hex ?? '#888'}` }, label ?? pp?.name ?? t('Neutral'), h('b', {}, ` ${n}`));
       };
+      box.title = players.length ? t('Die Kampfansicht öffnet sich, wenn beide Seiten bereit sind.') : t('Gleich beginnt der Kampf.');
       box.replaceChildren(
         h('h2', {}, this.battleTitle(live.kind, live.stage, live.from, live.target, !!live.joint?.length)),
-        h('p', { class: 'gate-versus' }, side(live.attacker, live.armies, this.jointLabel(live.joint ?? [])), h('span', { class: 'hint' }, ` ${t('gegen')} `), side(live.defender, live.defenders)),
-        h('p', { class: 'hint' }, players.length ? t('Die Kampfansicht öffnet sich, wenn beide Seiten bereit sind.') : t('Gleich beginnt der Kampf.')),
+        h('span', { class: 'gate-versus' }, side(live.attacker, live.armies, this.jointLabel(live.joint ?? [])), h('span', { class: 'hint' }, ` ${t('gegen')} `), side(live.defender, live.defenders)),
         players.length ? list : '',
         controls(t('Zum Kampf! (Leertaste)'), t('Die Kontrahenten machen sich bereit …')),
       );
@@ -965,9 +966,9 @@ export class GameScreen {
     }
     if (gate.kind === 'attacks') {
       const count = this.view.events?.find((e) => e.kind === 'march')?.attacks?.length ?? 0;
+      box.title = count ? t('{n} Angriffe sind auf der Karte eingezeichnet. Die Kämpfe beginnen, wenn alle bestätigt haben.', { n: count }) : t('Alle geplanten Angriffe sind auf der Karte eingezeichnet. Die Kämpfe beginnen, wenn alle bestätigt haben.');
       box.replaceChildren(
         h('h2', {}, t('Die Angriffe stehen fest')),
-        h('p', {}, count ? t('{n} Angriffe sind auf der Karte eingezeichnet. Die Kämpfe beginnen, wenn alle bestätigt haben.', { n: count }) : t('Alle geplanten Angriffe sind auf der Karte eingezeichnet. Die Kämpfe beginnen, wenn alle bestätigt haben.')),
         list,
         controls(t('Weiter (Leertaste)'), t('Die Feldherren sehen sich die Lage an …')),
       );
@@ -975,13 +976,29 @@ export class GameScreen {
       return;
     }
     const title = this.view.phase === 'planning' ? t('Die Verstärkungen stehen') : this.view.round > 1 ? t('Die Truppen sind verschoben') : t('Die Heere stehen');
+    box.title = t('Alle neuen Armeen blinken auf der Karte. Es geht weiter, wenn alle bestätigt haben.');
     box.replaceChildren(
       h('h2', {}, title),
-      h('p', {}, t('Alle neuen Armeen blinken auf der Karte. Es geht weiter, wenn alle bestätigt haben.')),
       list,
       controls(t('Weiter (Leertaste)'), t('Die Feldherren sehen sich die Lage an …')),
     );
     this.renderClock();
+  }
+
+  /** Die Leiste sitzt oben oder unten, je nachdem wo sie weniger blinkende Gebiete verdeckt. */
+  private placeGate(): void {
+    const box = document.getElementById('g-gate');
+    if (!box || box.hidden) return;
+    const blinking = [...document.querySelectorAll('#g-map .army-token.blink')].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
+    const covered = () => {
+      const bar = box.getBoundingClientRect();
+      return blinking.filter((r) => r.left < bar.right && r.right > bar.left && r.top < bar.bottom + 8 && r.bottom > bar.top - 8).length;
+    };
+    box.classList.remove('bottom');
+    const top = covered();
+    if (top === 0) return;
+    box.classList.add('bottom');
+    if (covered() >= top) box.classList.remove('bottom');
   }
 
   // --- Live-Kampf mit Würfeln-Knopf ---
@@ -1193,6 +1210,7 @@ export class GameScreen {
     this.renderCards();
     this.renderLive();
     this.renderGate();
+    this.placeGate();
   }
 
   private renderClock(): void {

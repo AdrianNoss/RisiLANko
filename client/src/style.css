@@ -1057,24 +1057,33 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
   .map-territory.blink, .army-token.blink { animation: none; stroke: #f4d35e; stroke-width: 7; }
 }
 .gate-card {
+  /* Schmale Leiste direkt unter der Spielleiste, damit die Karte frei bleibt. */
   position: absolute;
   z-index: 16;
   left: 50%;
-  top: 4.5rem;
+  top: 4.2rem;
   transform: translateX(-50%);
-  width: min(30rem, 92%);
+  width: max-content;
+  max-width: min(60rem, calc(100% - 2rem));
   background: var(--surface-low);
-  border-radius: 28px;
+  border-radius: var(--radius-full);
   box-shadow: var(--elev-3);
-  padding: 1.1rem 1.4rem 1.2rem;
-  text-align: center;
+  padding: 0.35rem 0.5rem 0.35rem 1.3rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem 1rem;
 }
-.gate-card h2 { margin: 0 0 0.4rem; font-family: var(--font-display); color: var(--primary); font-size: 1.5rem; }
-.gate-card p { margin: 0.3rem 0; }
-.gate-players { list-style: none; padding: 0; margin: 0.7rem 0; display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; justify-content: center; }
+.gate-card[hidden] { display: none; }
+/* Weicht nach unten aus (über die Karten-Leiste), wenn oben blinkende Gebiete lägen. */
+.gate-card.bottom { top: auto; bottom: 4.6rem; }
+.gate-card h2 { margin: 0; font-family: var(--font-display); color: var(--primary); font-size: 1.15rem; white-space: nowrap; }
+.gate-players { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; justify-content: center; }
 .gate-players li { display: flex; align-items: center; gap: 0.35rem; border-left: 4px solid var(--player); padding-left: 0.4rem; }
 .gate-name { font-weight: 500; }
-.gate-controls { justify-content: center; align-items: center; margin-top: 0.4rem; }
-.gate-versus { font-size: 1.15rem; margin: 0.5rem 0; }
+.gate-controls { justify-content: center; align-items: center; gap: 0.6rem; }
+.gate-versus { white-space: nowrap; }
 .gate-side { border-bottom: 3px solid var(--player); padding: 0 0.2rem; font-weight: 500; }
+.gate-card .confirm-button { min-height: 40px; padding: 0 1.2rem; font-size: 0.95rem; }
 .confirm-button { min-height: 48px; padding: 0 1.8rem; font-size: 1rem; box-shadow: var(--elev-1); }
