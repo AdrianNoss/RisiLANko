@@ -1,12 +1,15 @@
 import { t } from './i18n.ts';
 import { sliderRow, switchRow } from './controls.ts';
+import { h } from './dom.ts';
 
 /**
  * Kampfgeräusche und Hintergrundmusik. Lärmteppich, Musketen, Kanonen und
  * Klingen sowie der Marsch (eigene Komposition) entstehen mit Web Audio im
  * Browser; Schreie und Jubel sind CC0-Aufnahmen (public/audio/sfx, siehe
- * CREDITS.md). Jeder Spieler schaltet Lärm und Musik für sich ab; die
- * Einstellungen bleiben im Browser gespeichert.
+ * CREDITS.md). Hat der Admin eigene Stücke hochgeladen, spielt jeder Browser
+ * sie in zufälliger Reihenfolge, auf Wunsch abwechselnd mit dem Marsch.
+ * Jeder Spieler schaltet Lärm und Musik für sich ab; die Einstellungen
+ * bleiben im Browser gespeichert.
  */
 interface Settings {
   /** Gesamtschalter und Gesamtlautstärke für alles, auch den Sprecher */
@@ -271,7 +274,7 @@ const NOTES: [number, number, number][] = [];
   }
 }
 const hz = (m: number) => 440 * 2 ** ((m - 69) / 12);
-let musicTimer = 0;
+let musicTimer = 0; // Marsch läuft
 let nextStep = 0;
 let step = 0;
 
@@ -334,19 +337,143 @@ function schedule(): void {
   }
 }
 
+// --- Wiedergabeliste: eigene Stücke vom Server und der Marsch ---
+interface Track {
+  id: string;
+  title: string;
+}
+/** null = eingebauter Marsch */
+type Entry = Track | null;
+let playlist: Entry[] = [null];
+let queue: Entry[] = [];
+let current: Entry | undefined;
+let playing = false;
+let failures = 0;
+let marchTimer = 0;
+let audio: HTMLAudioElement | null = null;
+let pauseTimer = 0;
+/** So lange läuft der Marsch, wenn danach eigene Stücke kommen. */
+const MARCH_ROUNDS = 4;
+const nowListeners: (() => void)[] = [];
+
+async function loadPlaylist(): Promise<void> {
+  try {
+    const res = await fetch('/api/music');
+    if (!res.ok) return;
+    const data = (await res.json()) as { builtin: boolean; tracks: Track[] };
+    const next: Entry[] = [...data.tracks];
+    if (data.builtin || next.length === 0) next.push(null);
+    if (JSON.stringify(next) === JSON.stringify(playlist)) return;
+    const before = playlist.length;
+    playlist = next;
+    queue = [];
+    if (!playing || current === undefined) return;
+    if (current === null) {
+      // Kamen gerade die ersten eigenen Stücke dazu, mit einem davon beginnen.
+      if (before === 1 && playlist.length > 1) nextTrack();
+      else if (playlist.length > 1) armMarchEnd();
+      else window.clearTimeout(marchTimer);
+    } else if (!playlist.some((e) => e?.id === current?.id)) {
+      // Das laufende Stück wurde gelöscht.
+      nextTrack();
+    }
+  } catch {
+    // Ohne Server-Liste bleibt es beim Marsch.
+  }
+}
+
+/** Nächster Eintrag, gemischt, ohne denselben direkt zweimal. */
+function pick(): Entry {
+  if (queue.length === 0) {
+    queue = [...playlist];
+    for (let i = queue.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [queue[i], queue[j]] = [queue[j]!, queue[i]!];
+    }
+    if (queue.length > 1 && queue[0]?.id === current?.id) queue.push(queue.shift()!);
+  }
+  return queue.shift()!;
+}
+
+function audioEl(): HTMLAudioElement {
+  if (audio) return audio;
+  audio = new Audio();
+  audio.preload = 'auto';
+  ctx!.createMediaElementSource(audio).connect(musicBus);
+  audio.addEventListener('ended', () => nextTrack());
+  audio.addEventListener('error', () => {
+    if (!playing || !audio?.getAttribute('src')) return;
+    failures++;
+    nextTrack();
+  });
+  audio.addEventListener('playing', () => {
+    failures = 0;
+  });
+  return audio;
+}
+
+function stopMarch(): void {
+  window.clearInterval(musicTimer);
+  window.clearTimeout(marchTimer);
+  musicTimer = 0;
+  marchTimer = 0;
+}
+
+function armMarchEnd(): void {
+  window.clearTimeout(marchTimer);
+  marchTimer = window.setTimeout(nextTrack, MARCH_ROUNDS * BARS * 2 * BEAT * 1000);
+}
+
+function nextTrack(): void {
+  if (!ctx || !playing) return;
+  stopMarch();
+  // Lässt sich kein Stück abspielen, bleibt es beim Marsch.
+  const entry = failures >= playlist.length ? null : pick();
+  current = entry;
+  if (entry === null) {
+    if (audio) audio.pause();
+    nextStep = ctx.currentTime + 0.1;
+    step = 0;
+    musicTimer = window.setInterval(schedule, 60);
+    if (playlist.length > 1 && failures < playlist.length) armMarchEnd();
+  } else {
+    const el = audioEl();
+    el.src = `/music/${encodeURIComponent(entry.id)}`;
+    el.play().catch(() => {
+      // Fehler meldet das error-Ereignis.
+    });
+  }
+  for (const fn of nowListeners) fn();
+  // Neue oder gelöschte Stücke aus dem Admin-Panel mitbekommen.
+  void loadPlaylist();
+}
+
 function startMusic(): void {
-  if (!ctx || musicTimer) return;
+  if (!ctx || playing) return;
+  playing = true;
+  failures = 0;
+  window.clearTimeout(pauseTimer);
   musicBus.gain.setTargetAtTime(settings.musicVolume * 0.5, ctx.currentTime, 0.5);
-  nextStep = ctx.currentTime + 0.1;
-  step = 0;
-  musicTimer = window.setInterval(schedule, 60);
+  nextTrack();
 }
 
 function stopMusic(): void {
-  if (!ctx || !musicTimer) return;
+  if (!ctx || !playing) return;
+  playing = false;
   musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
-  window.clearInterval(musicTimer);
-  musicTimer = 0;
+  stopMarch();
+  // Nach dem Ausblenden anhalten.
+  pauseTimer = window.setTimeout(() => {
+    if (!playing) audio?.pause();
+  }, 1500);
+  current = undefined;
+  for (const fn of nowListeners) fn();
+}
+
+/** Titel des laufenden Stücks; null = Marsch, undefined = keine Musik. */
+function nowPlaying(): string | null | undefined {
+  if (current === undefined) return undefined;
+  return current === null ? null : current.title;
 }
 
 /** Beim Verlassen der Partie: Lärm und Musik aus. */
@@ -359,6 +486,7 @@ export function soundOff(): void {
 /** Musik wieder an (beim Betreten der Partie), wenn der Spieler sie will. */
 export function soundOn(): void {
   inGame = true;
+  void loadPlaylist();
   if (settings.music && ctx) startMusic();
 }
 
@@ -417,12 +545,27 @@ export function soundSettings(): { sfx: HTMLElement[]; music: HTMLElement[] } {
         init();
         if (on && inGame) startMusic();
         else stopMusic();
-      }, t('Marsch für Pfeife und Trommeln während der Partie')),
+      }, t('Marsch oder eigene Stücke vom Server, während der Partie')),
       sliderRow(t('Lautstärke Musik'), settings.musicVolume, (v) => {
         settings.musicVolume = v;
         save();
-        if (ctx && musicTimer) musicBus.gain.value = v * 0.5;
+        if (ctx && playing) musicBus.gain.value = v * 0.5;
       }),
+      nowPlayingRow(),
     ],
   };
+}
+
+/** Zeile „Läuft gerade“ mit Knopf fürs nächste Stück. */
+function nowPlayingRow(): HTMLElement {
+  const title = h('span', { class: 'setting-hint' });
+  const skip = h('button', { type: 'button', class: 'text', onclick: () => nextTrack() }, t('Nächstes Stück'));
+  const update = () => {
+    const now = nowPlaying();
+    title.textContent = now === undefined ? t('Läuft nur während der Partie.') : now === null ? t('Marsch für Pfeife und Trommeln') : now;
+    skip.style.display = now === undefined || playlist.length < 2 ? 'none' : '';
+  };
+  nowListeners.push(update);
+  update();
+  return h('div', { class: 'setting-row' }, h('span', { class: 'setting-text' }, h('span', { class: 'setting-label' }, t('Läuft gerade')), title), skip);
 }

@@ -12,6 +12,23 @@ interface Overview {
   maxSessions: number;
   internal: boolean;
   settings: Settings;
+  music: MusicAdmin;
+}
+
+interface MusicTrack {
+  id: string;
+  title: string;
+  size: number;
+  added: string;
+}
+
+interface MusicAdmin {
+  enabled: boolean;
+  builtin: boolean;
+  tracks: MusicTrack[];
+  maxTrackMB: number;
+  usedBytes: number;
+  limitBytes: number;
 }
 
 interface AdminSession extends SessionInfo {
@@ -156,6 +173,159 @@ function settingsPanel(current: Settings): HTMLElement {
 }
 
 const PASSWORD_KEY = 'risilanko.admin';
+const adminHeaders = (extra: Record<string, string> = {}) => ({ 'X-Admin-Password': sessionStorage.getItem(PASSWORD_KEY) ?? '', ...extra });
+const AUDIO_ACCEPT = 'audio/*,.mp3,.ogg,.opus,.m4a,.aac,.flac,.wav,.webm';
+
+function megabytes(n: number): string {
+  if (n < 1 << 20) return `${Math.max(1, Math.round(n / 1024))} KB`;
+  return `${(n / (1 << 20)).toLocaleString(undefined, { maximumFractionDigits: 1 })} MB`;
+}
+
+async function errorText(res: Response): Promise<string> {
+  try {
+    const data = (await res.json()) as { error?: string };
+    if (data.error) return tServer(data.error);
+  } catch {
+    // keine JSON-Antwort
+  }
+  return t('Server antwortet mit {n}.', { n: res.status });
+}
+
+/** Eigene Musik: hochladen, umbenennen, anhören, löschen. */
+function musicPanel(m: MusicAdmin): HTMLElement {
+  const status = h('p', { class: 'hint', role: 'status' });
+  const fail = (msg: string) => {
+    status.className = 'error';
+    status.textContent = msg;
+  };
+  const reload = () => login(sessionStorage.getItem(PASSWORD_KEY) ?? '');
+  if (!m.enabled) {
+    return h('section', { class: 'panel' }, h('h2', {}, t('Musik')), h('p', { class: 'hint' }, t('Eigene Musik ist aus, weil kein Musikordner eingerichtet ist (RISILANKO_MUSIC_DIR).')));
+  }
+
+  const files = h('input', { type: 'file', multiple: true, accept: AUDIO_ACCEPT, 'aria-label': t('Musikdateien') });
+  const button = h('button', { type: 'submit', class: 'primary' }, t('Hochladen'));
+  const upload = async (list: File[]) => {
+    button.disabled = true;
+    let done = 0;
+    const errors: string[] = [];
+    for (const f of list) {
+      status.className = 'hint';
+      status.textContent = t('Lade {name} hoch ({i} von {n}) …', { name: f.name, i: done + errors.length + 1, n: list.length });
+      if (f.size > m.maxTrackMB * (1 << 20)) {
+        errors.push(`${f.name}: ${t('Die Datei ist zu groß (höchstens {n} MB).', { n: m.maxTrackMB })}`);
+        continue;
+      }
+      const body = new FormData();
+      body.append('file', f, f.name);
+      try {
+        const res = await fetch('/api/admin/music', { method: 'POST', headers: adminHeaders(), body });
+        if (res.ok) done++;
+        else errors.push(`${f.name}: ${await errorText(res)}`);
+      } catch {
+        errors.push(`${f.name}: ${t('Hochladen fehlgeschlagen.')}`);
+      }
+    }
+    button.disabled = false;
+    if (errors.length === 0) {
+      await reload();
+      return;
+    }
+    if (done > 0) await reload();
+    // Nach dem Neuaufbau steht die Statuszeile im neuen Panel.
+    const target = document.querySelector<HTMLElement>('#music-status') ?? status;
+    target.className = 'error';
+    target.replaceChildren(...errors.flatMap((e, i) => (i ? [h('br'), e] : [e])));
+  };
+
+  const rows = m.tracks.map((tr) => {
+    const title = h('input', { type: 'text', value: tr.title, maxlength: '80', 'aria-label': t('Titel') });
+    title.addEventListener('change', async () => {
+      const res = await fetch(`/api/admin/music/${encodeURIComponent(tr.id)}`, {
+        method: 'PATCH',
+        headers: adminHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ title: title.value }),
+      });
+      if (!res.ok) return fail(await errorText(res));
+      title.value = ((await res.json()) as MusicTrack).title;
+      status.className = 'hint';
+      status.textContent = t('Titel gespeichert.');
+    });
+    const player = h('audio', { controls: true, preload: 'none', src: `/music/${encodeURIComponent(tr.id)}` });
+    const del = h('button', {
+      type: 'button',
+      class: 'text',
+      onclick: async () => {
+        if (!window.confirm(t('„{name}“ löschen?', { name: tr.title }))) return;
+        const res = await fetch(`/api/admin/music/${encodeURIComponent(tr.id)}`, { method: 'DELETE', headers: adminHeaders() });
+        if (!res.ok) return fail(await errorText(res));
+        await reload();
+      },
+    }, t('Löschen'));
+    return h('tr', {}, h('td', {}, title), h('td', {}, player), h('td', { class: 'num' }, megabytes(tr.size)), h('td', {}, del));
+  });
+
+  const builtin = h('input', { type: 'checkbox' });
+  builtin.checked = m.builtin;
+  builtin.disabled = m.tracks.length === 0;
+  builtin.addEventListener('change', async () => {
+    const res = await fetch('/api/admin/music-settings', {
+      method: 'POST',
+      headers: adminHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ builtin: builtin.checked }),
+    });
+    if (!res.ok) {
+      builtin.checked = !builtin.checked;
+      return fail(await errorText(res));
+    }
+    status.className = 'hint';
+    status.textContent = t('Gespeichert.');
+  });
+
+  const drop = h(
+    'form',
+    {
+      class: 'music-upload',
+      onsubmit: (e: Event) => {
+        e.preventDefault();
+        if (files.files?.length) void upload([...files.files]);
+      },
+    },
+    h('span', {}, t('Dateien wählen oder hierher ziehen:')),
+    files,
+    button,
+  );
+  drop.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    drop.classList.add('drag');
+  });
+  drop.addEventListener('dragleave', () => drop.classList.remove('drag'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('drag');
+    const list = [...(e.dataTransfer?.files ?? [])];
+    if (list.length) void upload(list);
+  });
+  status.id = 'music-status';
+
+  return h(
+    'section',
+    { class: 'panel music-admin' },
+    h('h2', {}, t('Musik')),
+    h('p', { class: 'hint' }, t('Eigene Stücke laufen während der Partie bei allen, die Musik eingeschaltet haben, in zufälliger Reihenfolge. Ohne eigene Stücke spielt der eingebaute Marsch. Erlaubt sind MP3, OGG, Opus, M4A, AAC, FLAC, WAV und WebM bis {n} MB je Datei. Bitte nur Musik hochladen, die ihr verwenden dürft.', { n: m.maxTrackMB })),
+    m.tracks.length === 0
+      ? h('p', { class: 'hint' }, t('Noch keine eigenen Stücke.'))
+      : h(
+          'div',
+          { class: 'scroll' },
+          h('table', { class: 'music-table' }, h('thead', {}, h('tr', {}, h('th', {}, t('Titel')), h('th', {}, t('Anhören')), h('th', {}, t('Größe')), h('th', {}))), h('tbody', {}, ...rows)),
+        ),
+    h('label', { class: 'flag' }, builtin, ' ', t('Eingebauten Marsch zwischen den eigenen Stücken mitspielen')),
+    drop,
+    h('small', { class: 'hint' }, t('Belegt: {used} von {limit}. Die Stücke liegen im Musikordner des Servers und bleiben nach einem Neustart erhalten.', { used: megabytes(m.usedBytes), limit: megabytes(m.limitBytes) })),
+    status,
+  );
+}
 
 async function fetchOverview(password: string): Promise<Overview> {
   const res = await fetch('/api/admin/overview', { headers: { 'X-Admin-Password': password } });
@@ -300,6 +470,7 @@ function renderOverview(o: Overview): void {
       placeholder(t('Spielvarianten'), t('Weltherrschaft, Rundenlimit, Mission und Team ein- und ausschalten, Missionsliste bearbeiten.')),
       settingsPanel(o.settings),
       placeholder(t('Voreinstellungen'), t('Kombinationen als Preset speichern, zum Beispiel „Schnelle Runde“ oder „Langer Abend“.')),
+      musicPanel(o.music),
     ),
   );
 }

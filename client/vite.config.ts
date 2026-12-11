@@ -9,6 +9,7 @@ export default defineConfig({
     proxy: {
       '/api': backend,
       '/maps': backend,
+      '/music': backend,
       '/ws': { target: backend, ws: true },
     },
   },
