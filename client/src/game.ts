@@ -11,7 +11,7 @@ import type { GameMap } from './map.ts';
 import { loadMapInto } from './mapview.ts';
 import { attachZoom } from './mapzoom.ts';
 import { STAGE_NAMES, say, silence, type NarratorMoment } from './narrator.ts';
-import { soundOff, soundOn } from './sound.ts';
+import { soundOff, soundOn, victoryMusic } from './sound.ts';
 import { unitArt } from './cardart.ts';
 import type { Attack, Card, CardSymbol, Gate, GameEvent, GameView, LiveBattle, LobbyState, Orders, PublicPlayer, TerritoryState } from './protocol.ts';
 
@@ -99,6 +99,7 @@ export class GameScreen {
 
   private readonly windows: FloatWin[];
   private summaryShown = false;
+  private victoryPlayed = false;
   private readonly stage = new BattleStage();
 
   constructor(
@@ -1309,6 +1310,11 @@ export class GameScreen {
           this.view.history?.length ? h('button', { class: 'primary', onclick: () => openSummary(this.view) }, t('Auswertung anzeigen')) : '',
         ),
       );
+      // Nach dem letzten Kampf einmal die Siegesmusik aus dem Admin-Panel.
+      if (this.view.winner && !this.victoryPlayed && (!this.playback || this.playback.done)) {
+        this.victoryPlayed = true;
+        victoryMusic();
+      }
       // Nach dem letzten Kampf öffnet die Auswertung einmal von selbst.
       if (this.view.history?.length && !this.summaryShown && (!this.playback || this.playback.done)) {
         this.summaryShown = true;

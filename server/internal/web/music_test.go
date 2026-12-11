@@ -51,6 +51,7 @@ func upload(t *testing.T, url, name string, data []byte) (int, map[string]any) {
 type musicList struct {
 	Builtin bool          `json:"builtin"`
 	Tracks  []publicTrack `json:"tracks"`
+	Victory *publicTrack  `json:"victory"`
 }
 
 func getMusic(t *testing.T, url string) musicList {
@@ -191,5 +192,41 @@ func TestSniffAudio(t *testing.T) {
 		if got := sniffAudio([]byte(c.head), c.name); got != c.want {
 			t.Errorf("%q %s: %q, erwartet %q", c.head, c.name, got, c.want)
 		}
+	}
+}
+
+func TestMusicVictorySong(t *testing.T) {
+	dir := t.TempDir()
+	hs := musicServer(t, dir)
+	for _, name := range []string{"Sieg.mp3", "Lager.mp3"} {
+		if code, out := upload(t, hs.URL, name, fakeMP3); code != http.StatusOK {
+			t.Fatalf("Upload: %d %v", code, out)
+		}
+	}
+	var sieg string
+	for _, tr := range getMusic(t, hs.URL).Tracks {
+		if tr.Title == "Sieg" {
+			sieg = tr.ID
+		}
+	}
+	if c := adminCall(t, "POST", hs.URL+"/api/admin/music-settings", `{"victory":"gibtsnicht"}`); c != http.StatusNotFound {
+		t.Fatalf("unbekanntes Stück: %d", c)
+	}
+	if c := adminCall(t, "POST", hs.URL+"/api/admin/music-settings", `{"victory":"`+sieg+`"}`); c != http.StatusOK {
+		t.Fatalf("Siegesmusik: %d", c)
+	}
+	l := getMusic(t, hs.URL)
+	// Die Siegesmusik läuft nicht in der normalen Liste mit; der Marsch-Schalter bleibt unberührt.
+	if l.Victory == nil || l.Victory.ID != sieg || len(l.Tracks) != 1 || l.Tracks[0].Title != "Lager" || !l.Builtin {
+		t.Fatalf("Liste: %+v", l)
+	}
+	if l := getMusic(t, musicServer(t, dir).URL); l.Victory == nil || l.Victory.ID != sieg {
+		t.Fatalf("nach Neustart: %+v", l)
+	}
+	if c := adminCall(t, "DELETE", hs.URL+"/api/admin/music/"+sieg, ""); c != http.StatusOK {
+		t.Fatalf("Löschen: %d", c)
+	}
+	if l := getMusic(t, hs.URL); l.Victory != nil {
+		t.Fatalf("Siegesmusik nach Löschen: %+v", l.Victory)
 	}
 }
