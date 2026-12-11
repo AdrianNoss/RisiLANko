@@ -84,7 +84,7 @@ export type Phase = 'placement' | 'reinforce' | 'planning' | 'resolving' | 'revi
  * Verteidiger bestätigt), result (Kampf entschieden, der Sieger bestätigt).
  */
 export interface Gate {
-  kind: 'reinforce' | 'stage' | 'battle' | 'result';
+  kind: 'reinforce' | 'attacks' | 'stage' | 'battle' | 'result';
   stage?: number;
   territories?: string[];
   players?: { id: string; ready: boolean }[];

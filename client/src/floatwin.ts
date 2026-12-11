@@ -12,6 +12,8 @@ export interface FloatWin {
   toggle(open?: boolean): void;
   /** Kurzer Zusatz im Kopf, z. B. "2/5 bereit"; leer blendet ihn aus. */
   setBadge(text: string, done?: boolean): void;
+  /** Überblick: Fenster vorübergehend einklappen, ohne die gespeicherte Wahl zu ändern. */
+  overview(on: boolean): void;
   destroy(): void;
 }
 
@@ -28,12 +30,20 @@ export function floatWin(opts: { id: string; title: string; key: string; side: '
   const root = h('section', { class: `panel float-win win-${opts.side}`, 'aria-label': opts.title }, head, body);
 
   let open = localStorage.getItem(STORAGE_PREFIX + opts.id) !== 'closed';
+  let overview = false;
   const apply = () => {
-    root.classList.toggle('collapsed', !open);
-    head.setAttribute('aria-expanded', String(open));
-    body.hidden = !open;
+    const shown = open && !overview;
+    root.classList.toggle('collapsed', !shown);
+    head.setAttribute('aria-expanded', String(shown));
+    body.hidden = !shown;
   };
   const toggle = (next = !open) => {
+    if (overview) {
+      // Im Überblick klappt ein Klick das Fenster einfach wieder auf.
+      overview = false;
+      if (open) return apply();
+      next = true;
+    }
     open = next;
     localStorage.setItem(STORAGE_PREFIX + opts.id, open ? 'open' : 'closed');
     apply();
@@ -53,5 +63,10 @@ export function floatWin(opts: { id: string; title: string; key: string; side: '
     badge.hidden = !text;
     badge.classList.toggle('done', done);
   };
-  return { root, body, toggle, setBadge, destroy: () => document.removeEventListener('keydown', onKey) };
+  const setOverview = (on: boolean) => {
+    if (overview === on) return;
+    overview = on;
+    apply();
+  };
+  return { root, body, toggle, setBadge, overview: setOverview, destroy: () => document.removeEventListener('keydown', onKey) };
 }

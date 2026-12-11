@@ -5,3 +5,4 @@ dist/
 .cache/
 .venv-narrator/
 music/
+__pycache__/

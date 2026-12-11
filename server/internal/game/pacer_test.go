@@ -27,6 +27,13 @@ func (p *recordingPacer) fail(format string, args ...any) {
 
 func (p *recordingPacer) Reinforced([]string) { p.log = append(p.log, "reinforce") }
 
+func (p *recordingPacer) Marched(territories []string) {
+	if p.stage != 0 || len(territories) == 0 {
+		p.fail("Angriffe erst zeigen, dann kämpfen: %v", territories)
+	}
+	p.log = append(p.log, "march")
+}
+
 func (p *recordingPacer) Stage(stage int) {
 	if stage <= p.stage {
 		p.fail("Stufe %d nach Stufe %d angesagt", stage, p.stage)
@@ -99,6 +106,9 @@ func TestPacerSeesEveryTransition(t *testing.T) {
 				if e == "battle" {
 					battles++
 				}
+			}
+			if len(p.log) > 0 && p.log[0] != "march" {
+				t.Fatalf("Seed %d: vor den Kämpfen sehen alle die Angriffe: %v", seed, p.log)
 			}
 			if g.Phase == PhaseReview {
 				g.EndPhase() // Bewegungsphase

@@ -21,7 +21,8 @@ type Timing struct {
 	// Wartezeit auf den Würfeln-Knopf, danach wird automatisch gewürfelt.
 	// 0 = kein automatisches Würfeln (wer getrennt ist, würfelt trotzdem automatisch).
 	AutoDice time.Duration
-	// Pause zwischen automatischen Würfen, damit alle mitsehen.
+	// Pause zwischen automatischen Würfen, damit alle mitsehen. Etwas länger
+	// als das Drehen der Würfel im Client (bis 1,3 s).
 	RollPace time.Duration
 	// Kämpfe, in denen beide Seiten weniger Armeen haben, laufen ohne Knopf.
 	// 0 = aus.
@@ -43,7 +44,7 @@ func DefaultTiming() Timing {
 		Planning:   180 * time.Second,
 		Review:     6 * time.Second,
 		AutoDice:   8 * time.Second,
-		RollPace:   600 * time.Millisecond,
+		RollPace:   1500 * time.Millisecond,
 		Confirm:    60 * time.Second,
 		Highlight:  2500 * time.Millisecond,
 		StagePause: 3 * time.Second,

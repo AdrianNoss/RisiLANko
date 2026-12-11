@@ -138,6 +138,9 @@ type Roller interface {
 type Pacer interface {
 	// Reinforced: die Verstärkungen stehen auf der Karte (changed = betroffene Gebiete).
 	Reinforced(changed []string)
+	// Marched: alle offenen Angriffe sind ausgerückt und für alle eingezeichnet
+	// (territories = Start- und Zielgebiete); danach beginnen die Kämpfe.
+	Marched(territories []string)
 	// Stage: die erste Schlacht einer neuen Kampfstufe steht bevor.
 	Stage(stage int)
 	// BattleStart: der Kampf ist angesagt, noch ohne Wurf.
@@ -345,6 +348,13 @@ func (g *Game) Resolve(roller Roller, emit func(Event)) {
 	}
 	if len(public) > 0 {
 		r.add(Event{Kind: "march", Attacks: public, Changes: g.change(slices.Sorted(maps.Keys(marched))...)})
+		if r.pacer != nil {
+			involved := map[string]bool{}
+			for _, a := range public {
+				involved[a.From], involved[a.To] = true, true
+			}
+			r.pacer.Marched(slices.Sorted(maps.Keys(involved)))
+		}
 	}
 
 	r.borderClashes(forces)
