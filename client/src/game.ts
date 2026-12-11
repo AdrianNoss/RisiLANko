@@ -4,6 +4,7 @@ import { $, h } from './dom.ts';
 import { figures } from './figures.ts';
 import type { GameMap } from './map.ts';
 import { loadMapInto } from './mapview.ts';
+import { attachZoom } from './mapzoom.ts';
 import { STAGE_NAMES, narratorControls, say, silence, type NarratorMoment } from './narrator.ts';
 import type { Attack, Card, GameEvent, GameView, LiveBattle, LobbyState, Orders, PublicPlayer, TerritoryState } from './protocol.ts';
 
@@ -152,6 +153,7 @@ export class GameScreen {
     const container = $('#g-map');
     this.map = await loadMapInto(container, mapId);
     this.svg = container.querySelector('svg');
+    if (this.svg) attachZoom(container, this.svg);
     this.adjacency.clear();
     this.names.clear();
     for (const t of this.map.territories) {
