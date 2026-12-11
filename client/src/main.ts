@@ -2,8 +2,9 @@ import './style.css';
 import { MAX_CHAT_LENGTH, MAX_NAME_LENGTH, PLAYER_COLORS, colorById } from './constants.ts';
 import { Connection, type ConnectionStatus } from './connection.ts';
 import { $, h } from './dom.ts';
+import { GameScreen } from './game.ts';
 import { loadMapInto } from './mapview.ts';
-import type { LobbyState, ServerMessage } from './protocol.ts';
+import type { GameView, LobbyState, ServerMessage } from './protocol.ts';
 
 interface ChatLine {
   from: string;
@@ -19,7 +20,11 @@ const state = {
   error: '',
   chat: [] as ChatLine[],
   shownMapId: '',
+  game: null as GameView | null,
+  deadline: 0,
 };
+
+let screen: GameScreen | null = null;
 
 const conn = new Connection(handleMessage, (status) => {
   state.status = status;
@@ -43,6 +48,14 @@ function handleMessage(msg: ServerMessage): void {
       break;
     case 'error':
       state.error = msg.message;
+      if (screen) {
+        screen.showError(msg.message);
+        return;
+      }
+      break;
+    case 'game':
+      state.game = msg.view;
+      state.deadline = msg.deadline;
       break;
   }
   render();
@@ -64,6 +77,18 @@ function renderStatus(): void {
 function render(): void {
   renderStatus();
   const main = $('#app');
+  if (state.game) {
+    if (!screen) screen = new GameScreen(main, conn, () => state.playerId);
+    if (state.lobby) screen.setLobby(state.lobby);
+    screen.update(state.game, state.deadline);
+    return;
+  }
+  if (screen) {
+    screen.destroy();
+    screen = null;
+    state.shownMapId = '';
+    main.replaceChildren();
+  }
   if (!state.lobby) {
     main.replaceChildren(h('p', { class: 'hint' }, 'Warte auf den Server …'));
     return;
@@ -202,6 +227,21 @@ function renderControls(lobby: LobbyState): void {
     );
   }
   $('#error').textContent = state.error;
+
+  const seated = lobby.seats.filter((s) => s !== null);
+  const allReady = seated.length >= 2 && seated.every((s) => s!.ready && s!.connected);
+  if (lobby.hostId === state.playerId) {
+    controls.append(
+      h(
+        'div',
+        { class: 'start' },
+        h('button', { class: 'primary', disabled: !allReady, onclick: () => conn.send({ t: 'startGame' }) }, 'Partie starten'),
+        h('p', { class: 'hint' }, allReady ? `${seated.length} Feldherren sind bereit.` : 'Starten geht, sobald mindestens zwei Spieler mit Platz bereit sind.'),
+      ),
+    );
+  } else {
+    controls.append(h('p', { class: 'hint' }, 'Der Gastgeber startet die Partie, sobald alle bereit sind.'));
+  }
 
   const isHost = lobby.hostId === state.playerId;
   const current = lobby.maps.find((m) => m.id === lobby.mapId);

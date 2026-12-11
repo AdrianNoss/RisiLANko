@@ -1,0 +1,892 @@
+import { colorById } from './constants.ts';
+import type { Connection } from './connection.ts';
+import { $, h } from './dom.ts';
+import { figures } from './figures.ts';
+import type { GameMap } from './map.ts';
+import { loadMapInto } from './mapview.ts';
+import { STAGE_NAMES, say, type NarratorMoment } from './narrator.ts';
+import type { Attack, Card, GameEvent, GameView, LobbyState, Orders, PublicPlayer, TerritoryState } from './protocol.ts';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+type Mode = 'reinforce' | 'attack' | 'surge' | 'move';
+type Board = Record<string, TerritoryState>;
+
+const MODE_HELP: Record<Mode, string> = {
+  reinforce: 'Klick auf ein eigenes Gebiet setzt eine Armee, Umschalt-Klick fünf. Rechtsklick nimmt eine zurück.',
+  attack: 'Erst ein eigenes Gebiet wählen, dann ein feindliches Nachbargebiet.',
+  surge: 'Erst ein Gebiet wählen, das du in dieser Runde angreifst, dann dessen Nachbargebiet. Andere sehen Vorstöße erst im Kampf.',
+  move: 'Erst ein eigenes Gebiet wählen, dann ein eigenes Gebiet, das über eigene Gebiete verbunden ist. Einmal pro Runde.',
+};
+
+const SYMBOL_NAMES = { schild: 'Schild', schwert: 'Schwert', krone: 'Krone' } as const;
+
+interface PendingAmount {
+  kind: 'attack' | 'surge' | 'move';
+  from: string;
+  to: string;
+  max: number;
+}
+
+interface Playback {
+  key: string;
+  board: Board;
+  index: number;
+  timer: number | undefined;
+  stage: number;
+  log: HTMLElement[];
+  done: boolean;
+}
+
+/** Spielbildschirm: Karte, Befehle in der Planung und Rückblick der Auflösung. */
+export class GameScreen {
+  private view!: GameView;
+  private deadline = 0;
+  private lobby: LobbyState | null = null;
+  private map: GameMap | null = null;
+  private mapId = '';
+  private svg: SVGSVGElement | null = null;
+  private adjacency = new Map<string, Set<string>>();
+  private names = new Map<string, string>();
+
+  private draft: Orders = {};
+  private draftKey = '';
+  private dirty = false;
+  private sent = false;
+  private mode: Mode = 'reinforce';
+  private selected: string | null = null;
+  private pending: PendingAmount | null = null;
+  private cardSelection = new Set<number>();
+  private playback: Playback | null = null;
+  private clock: number;
+  private error = '';
+
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly conn: Connection,
+    private readonly playerId: () => string,
+  ) {
+    root.replaceChildren(
+      h(
+        'div',
+        { class: 'game' },
+        h('header', { class: 'game-bar panel' }, h('span', { id: 'g-round' }), h('span', { id: 'g-phase' }), h('span', { id: 'g-clock', class: 'clock' }), h('span', { id: 'g-narrator', class: 'narrator' })),
+        h('aside', { class: 'panel g-players' }, h('h2', {}, 'Feldherren'), h('ol', { id: 'g-players' })),
+        h('section', { class: 'panel g-map' }, h('div', { id: 'g-map', class: 'map' }), h('div', { id: 'g-battle', class: 'battle', hidden: true })),
+        h('aside', { class: 'panel g-side', id: 'g-side' }),
+      ),
+    );
+    this.clock = window.setInterval(() => this.renderClock(), 250);
+  }
+
+  destroy(): void {
+    window.clearInterval(this.clock);
+    if (this.playback?.timer) window.clearTimeout(this.playback.timer);
+  }
+
+  setLobby(lobby: LobbyState): void {
+    this.lobby = lobby;
+    if (this.view) this.renderPlayers();
+  }
+
+  showError(message: string): void {
+    this.error = message;
+    this.sent = false;
+    this.renderSide();
+  }
+
+  update(view: GameView, deadline: number): void {
+    this.view = view;
+    this.deadline = deadline;
+    this.error = '';
+
+    const key = `${view.phase}:${view.round}`;
+    if (key !== this.draftKey) {
+      this.draftKey = key;
+      this.draft = structuredClone(view.you?.orders ?? {});
+      this.dirty = false;
+      this.sent = !!view.you?.orders;
+      this.selected = null;
+      this.pending = null;
+      this.cardSelection.clear();
+      this.mode = 'reinforce';
+      if (view.phase === 'planning') this.narrate('planning');
+    }
+
+    void this.ensureMap(view.mapId).then(() => {
+      const ended = view.phase === 'review' || view.phase === 'finished';
+      if (ended && view.events && this.playback?.key !== String(view.round)) this.startPlayback(view);
+      if (!ended && this.playback && !this.playback.done) this.skipPlayback();
+      this.render();
+    });
+  }
+
+  // --- Karte ---
+
+  private async ensureMap(mapId: string): Promise<void> {
+    if (this.mapId === mapId && this.map) return;
+    this.mapId = mapId;
+    const container = $('#g-map');
+    this.map = await loadMapInto(container, mapId);
+    this.svg = container.querySelector('svg');
+    this.adjacency.clear();
+    this.names.clear();
+    for (const t of this.map.territories) {
+      this.adjacency.set(t.id, new Set());
+      this.names.set(t.id, t.name);
+    }
+    for (const l of this.map.links) {
+      this.adjacency.get(l.a)?.add(l.b);
+      this.adjacency.get(l.b)?.add(l.a);
+    }
+    this.prepareSvg();
+  }
+
+  private prepareSvg(): void {
+    const svg = this.svg;
+    if (!svg || !this.map) return;
+    const defs = document.createElementNS(SVG_NS, 'defs');
+    defs.innerHTML = ['attack', 'surge', 'move', 'enemy']
+      .map((k) => `<marker id="arrow-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arrowhead-${k}"/></marker>`)
+      .join('');
+    svg.prepend(defs);
+    const arrows = document.createElementNS(SVG_NS, 'g');
+    arrows.setAttribute('id', 'g-arrows');
+    const labels = document.createElementNS(SVG_NS, 'g');
+    labels.setAttribute('id', 'g-labels');
+    svg.append(arrows, labels);
+
+    for (const t of this.map.territories) {
+      const shape = svg.querySelector<SVGElement>(`#${CSS.escape(t.svgId)}`);
+      if (!shape) continue;
+      shape.dataset.territory = t.id;
+      shape.addEventListener('click', (e) => this.onTerritory(t.id, e as MouseEvent));
+      shape.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        this.onTerritoryRight(t.id);
+      });
+      const text = document.createElementNS(SVG_NS, 'text');
+      text.setAttribute('x', String(t.labelPos[0]));
+      text.setAttribute('y', String(t.labelPos[1] + 6));
+      text.setAttribute('class', 'army-count');
+      text.dataset.territory = t.id;
+      labels.append(text);
+      const plus = document.createElementNS(SVG_NS, 'text');
+      plus.setAttribute('x', String(t.labelPos[0] + 22));
+      plus.setAttribute('y', String(t.labelPos[1] - 18));
+      plus.setAttribute('class', 'army-plus');
+      plus.dataset.plus = t.id;
+      labels.append(plus);
+    }
+  }
+
+  private board(): Board {
+    if (this.playback && !this.playback.done) return this.playback.board;
+    return this.view.territories;
+  }
+
+  private paintMap(): void {
+    const svg = this.svg;
+    if (!svg || !this.map) return;
+    const board = this.board();
+    const colors = new Map(this.view.players.map((p) => [p.id, colorById(p.color)?.hex ?? '#888']));
+    const planning = this.isPlanning();
+    const targets = this.selectableTargets();
+    for (const t of this.map.territories) {
+      const st = board[t.id];
+      const shape = svg.querySelector<SVGElement>(`#${CSS.escape(t.svgId)}`);
+      if (!shape || !st) continue;
+      shape.style.fill = colors.get(st.owner) ?? '#d9c9a3';
+      shape.classList.toggle('mine', st.owner === this.playerId());
+      shape.classList.toggle('selected', planning && this.selected === t.id);
+      shape.classList.toggle('target', planning && targets.has(t.id));
+      const label = svg.querySelector<SVGTextElement>(`text.army-count[data-territory="${t.id}"]`);
+      if (label) label.textContent = String(st.armies);
+      const plus = svg.querySelector<SVGTextElement>(`text[data-plus="${t.id}"]`);
+      const add = planning ? (this.draft.reinforce?.[t.id] ?? 0) : 0;
+      if (plus) plus.textContent = add > 0 ? `+${add}` : '';
+    }
+    this.paintArrows();
+  }
+
+  private paintArrows(): void {
+    const layer = this.svg?.querySelector('#g-arrows');
+    if (!layer || !this.map) return;
+    const pos = new Map(this.map.territories.map((t) => [t.id, t.labelPos]));
+    const line = (a: string, b: string, cls: string, label: string) => {
+      const p1 = pos.get(a);
+      const p2 = pos.get(b);
+      if (!p1 || !p2) return null;
+      // Pfeil an den Kreisrändern beginnen und enden lassen
+      const dx = p2[0] - p1[0];
+      const dy = p2[1] - p1[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const r = 26;
+      const g = document.createElementNS(SVG_NS, 'g');
+      const l = document.createElementNS(SVG_NS, 'line');
+      l.setAttribute('x1', String(p1[0] + (dx / len) * r));
+      l.setAttribute('y1', String(p1[1] + (dy / len) * r));
+      l.setAttribute('x2', String(p2[0] - (dx / len) * r));
+      l.setAttribute('y2', String(p2[1] - (dy / len) * r));
+      l.setAttribute('class', `order-arrow ${cls}`);
+      l.setAttribute('marker-end', `url(#arrow-${cls})`);
+      const t = document.createElementNS(SVG_NS, 'text');
+      t.setAttribute('x', String((p1[0] + p2[0]) / 2));
+      t.setAttribute('y', String((p1[1] + p2[1]) / 2 - 6));
+      t.setAttribute('class', `arrow-label ${cls}`);
+      t.textContent = label;
+      g.append(l, t);
+      return g;
+    };
+    const nodes: SVGElement[] = [];
+    if (this.isPlanning()) {
+      for (const a of this.draft.attacks ?? []) nodes.push(line(a.from, a.to, 'attack', String(a.armies))!);
+      for (const s of this.draft.surges ?? []) nodes.push(line(s.from, s.to, 'surge', String(s.armies))!);
+      const m = this.draft.move;
+      if (m) nodes.push(line(m.from, m.to, 'move', String(m.armies))!);
+    } else if (this.playback && !this.playback.done) {
+      const march = this.view.events?.find((e) => e.kind === 'march');
+      const marched = this.view.events?.indexOf(march!) ?? -1;
+      if (march && this.playback.index > marched) {
+        for (const a of march.attacks ?? []) nodes.push(line(a.from, a.to, 'enemy', String(a.armies))!);
+      }
+    }
+    layer.replaceChildren(...nodes.filter(Boolean));
+  }
+
+  // --- Planung ---
+
+  private isPlanning(): boolean {
+    const p = this.view.phase;
+    return (p === 'planning' || p === 'placement') && !!this.view.you && !this.me()?.eliminated;
+  }
+
+  private me(): PublicPlayer | undefined {
+    return this.view.players.find((p) => p.id === this.playerId());
+  }
+
+  private owner(id: string): string | undefined {
+    return this.view.territories[id]?.owner;
+  }
+
+  private tradeValue(): number {
+    const cards = new Map((this.view.you?.cards ?? []).map((c) => [c.id, c]));
+    let sum = 0;
+    for (const set of this.draft.trades ?? []) {
+      const symbols = set.map((id) => cards.get(id)?.symbol);
+      sum += this.setValue(symbols);
+    }
+    return sum;
+  }
+
+  private setValue(symbols: (string | undefined)[]): number {
+    const r = this.view.rules;
+    const [a, b, c] = symbols;
+    if (!a || !b || !c) return 0;
+    if (a === b && b === c) return a === 'schild' ? r.setShields : a === 'schwert' ? r.setSwords : r.setCrowns;
+    if (a !== b && b !== c && a !== c) return r.setMixed;
+    return 0;
+  }
+
+  private budget(): number {
+    return (this.view.you?.budget ?? 0) + this.tradeValue();
+  }
+
+  private placed(): number {
+    return Object.values(this.draft.reinforce ?? {}).reduce((a, b) => a + b, 0);
+  }
+
+  /** Armeen, die aus einem Gebiet noch abgezogen werden können (eine bleibt). */
+  private free(id: string): number {
+    return Math.max(0, this.rawFree(id));
+  }
+
+  private rawFree(id: string): number {
+    const st = this.view.territories[id];
+    if (!st) return 0;
+    let n = st.armies + (this.draft.reinforce?.[id] ?? 0) - 1;
+    for (const a of this.draft.attacks ?? []) if (a.from === id) n -= a.armies;
+    if (this.draft.move?.from === id) n -= this.draft.move.armies;
+    return n;
+  }
+
+  private connectedOwn(from: string, to: string): boolean {
+    const me = this.playerId();
+    const seen = new Set([from]);
+    const queue = [from];
+    while (queue.length > 0) {
+      const cur = queue.shift()!;
+      if (cur === to) return true;
+      for (const next of this.adjacency.get(cur) ?? []) {
+        if (!seen.has(next) && this.owner(next) === me) {
+          seen.add(next);
+          queue.push(next);
+        }
+      }
+    }
+    return false;
+  }
+
+  private attackedTargets(): Set<string> {
+    return new Set((this.draft.attacks ?? []).map((a) => a.to));
+  }
+
+  private selectableTargets(): Set<string> {
+    const set = new Set<string>();
+    const from = this.selected;
+    if (!from) return set;
+    const me = this.playerId();
+    if (this.mode === 'attack') {
+      for (const n of this.adjacency.get(from) ?? []) if (this.owner(n) !== me) set.add(n);
+    } else if (this.mode === 'surge') {
+      for (const n of this.adjacency.get(from) ?? []) if (n !== from) set.add(n);
+    } else if (this.mode === 'move') {
+      for (const t of Object.keys(this.view.territories)) if (t !== from && this.owner(t) === me && this.connectedOwn(from, t)) set.add(t);
+    }
+    return set;
+  }
+
+  private changed(): void {
+    this.dirty = true;
+    this.sent = false;
+    this.error = '';
+    this.render();
+  }
+
+  private onTerritory(id: string, e: MouseEvent): void {
+    if (!this.isPlanning()) return;
+    const me = this.playerId();
+    const placement = this.view.phase === 'placement';
+    if (this.mode === 'reinforce' || placement) {
+      if (this.owner(id) !== me) return;
+      const room = this.budget() - this.placed();
+      const n = Math.min(e.shiftKey ? 5 : 1, room);
+      if (n <= 0) return;
+      this.draft.reinforce = { ...this.draft.reinforce, [id]: (this.draft.reinforce?.[id] ?? 0) + n };
+      this.changed();
+      return;
+    }
+    if (!this.selected) {
+      const ok =
+        (this.mode === 'attack' && this.owner(id) === me && this.free(id) > 0) ||
+        (this.mode === 'move' && this.owner(id) === me && this.free(id) > 0) ||
+        (this.mode === 'surge' && this.attackedTargets().has(id));
+      if (ok) {
+        this.selected = id;
+        this.pending = null;
+        this.render();
+      }
+      return;
+    }
+    if (id === this.selected) {
+      this.selected = null;
+      this.render();
+      return;
+    }
+    if (!this.selectableTargets().has(id)) return;
+    const from = this.selected;
+    let max: number;
+    if (this.mode === 'surge') {
+      max = (this.draft.attacks ?? []).filter((a) => a.to === from).reduce((s, a) => s + a.armies, 0);
+    } else {
+      max = this.free(from);
+      if (this.mode === 'move' && this.draft.move?.from === from) max += this.draft.move.armies;
+    }
+    if (max <= 0) return;
+    this.pending = { kind: this.mode, from, to: id, max };
+    this.selected = null;
+    this.render();
+  }
+
+  private onTerritoryRight(id: string): void {
+    if (!this.isPlanning()) return;
+    const n = this.draft.reinforce?.[id] ?? 0;
+    if (n <= 0) return;
+    const before = this.draft.reinforce;
+    const next = { ...before };
+    if (n === 1) delete next[id];
+    else next[id] = n - 1;
+    this.draft.reinforce = next;
+    // Angriffe dürfen nicht mehr Armeen binden, als im Gebiet stehen.
+    if (this.rawFree(id) < 0) {
+      this.draft.reinforce = before;
+      this.error = 'Diese Armee ist schon für einen Angriff oder das Verschieben eingeplant.';
+      this.render();
+      return;
+    }
+    this.changed();
+  }
+
+  private confirmAmount(amount: number): void {
+    const p = this.pending;
+    if (!p) return;
+    const n = Math.max(1, Math.min(p.max, Math.floor(amount)));
+    if (p.kind === 'attack') {
+      const rest = (this.draft.attacks ?? []).filter((a) => !(a.from === p.from && a.to === p.to));
+      this.draft.attacks = [...rest, { from: p.from, to: p.to, armies: n }];
+    } else if (p.kind === 'surge') {
+      const rest = (this.draft.surges ?? []).filter((s) => !(s.from === p.from && s.to === p.to));
+      if (rest.length >= this.view.rules.maxSurges) {
+        this.error = `Höchstens ${this.view.rules.maxSurges} Vorstöße pro Runde.`;
+        this.pending = null;
+        this.render();
+        return;
+      }
+      this.draft.surges = [...rest, { from: p.from, to: p.to, armies: n }];
+    } else {
+      this.draft.move = { from: p.from, to: p.to, armies: n };
+    }
+    this.pending = null;
+    this.changed();
+  }
+
+  private removeAttack(a: Attack): void {
+    this.draft.attacks = (this.draft.attacks ?? []).filter((x) => x !== a);
+    // Vorstöße aus einem nicht mehr angegriffenen Gebiet entfallen.
+    const targets = this.attackedTargets();
+    this.draft.surges = (this.draft.surges ?? []).filter((s) => targets.has(s.from));
+    this.changed();
+  }
+
+  private submit(): void {
+    this.conn.send({ t: 'orders', orders: this.draft });
+    this.dirty = false;
+    this.sent = true;
+    this.render();
+  }
+
+  // --- Rückblick ---
+
+  private startPlayback(view: GameView): void {
+    if (this.playback?.timer) window.clearTimeout(this.playback.timer);
+    this.playback = {
+      key: String(view.round),
+      board: structuredClone(view.before ?? view.territories),
+      index: 0,
+      timer: undefined,
+      stage: 0,
+      log: [],
+      done: false,
+    };
+    this.step();
+  }
+
+  private skipPlayback(): void {
+    const pb = this.playback;
+    if (!pb) return;
+    if (pb.timer) window.clearTimeout(pb.timer);
+    const events = this.view.events ?? [];
+    while (pb.index < events.length) {
+      const ev = events[pb.index++]!;
+      this.apply(ev);
+      pb.log.push(this.describe(ev));
+    }
+    this.finishPlayback();
+  }
+
+  private finishPlayback(): void {
+    const pb = this.playback;
+    if (!pb) return;
+    pb.done = true;
+    $('#g-battle').hidden = true;
+    if (this.view.phase === 'finished' && this.view.winner) this.narrate('victory', { name: this.playerName(this.view.winner) });
+    this.render();
+  }
+
+  private apply(ev: GameEvent): void {
+    const pb = this.playback!;
+    for (const c of ev.changes ?? []) pb.board[c.territory] = { owner: c.owner, armies: c.armies };
+  }
+
+  private step(): void {
+    const pb = this.playback;
+    if (!pb) return;
+    const events = this.view.events ?? [];
+    if (pb.index >= events.length) {
+      this.finishPlayback();
+      return;
+    }
+    const ev = events[pb.index]!;
+    const heldBefore = this.continentsHeld(pb.board);
+    let wait = 600;
+    switch (ev.kind) {
+      case 'reinforce':
+        this.narrate('reinforce');
+        wait = 1200;
+        break;
+      case 'march':
+        wait = 1400;
+        break;
+      case 'clash':
+      case 'battle':
+        if (ev.stage && ev.stage !== pb.stage) {
+          pb.stage = ev.stage;
+          this.narrate(`stage${ev.stage}` as NarratorMoment);
+        }
+        this.animateBattle(ev, () => {
+          this.apply(ev);
+          this.announceContinents(heldBefore, pb.board);
+          pb.log.push(this.describe(ev));
+          pb.index++;
+          this.render();
+          pb.timer = window.setTimeout(() => this.step(), 500);
+        });
+        this.render();
+        return;
+      case 'move':
+        if (pb.stage !== 5) {
+          pb.stage = 5;
+          this.narrate('move');
+        }
+        wait = 700;
+        break;
+      case 'card':
+        wait = 0;
+        break;
+      case 'eliminated':
+        this.narrate('eliminated', { name: this.playerName(ev.player) });
+        wait = 1600;
+        break;
+      case 'victory':
+        wait = 0;
+        break;
+    }
+    this.apply(ev);
+    this.announceContinents(heldBefore, pb.board);
+    pb.log.push(this.describe(ev));
+    pb.index++;
+    this.render();
+    pb.timer = window.setTimeout(() => this.step(), wait);
+  }
+
+  private continentsHeld(board: Board): Map<string, string> {
+    const held = new Map<string, string>();
+    if (!this.map) return held;
+    for (const c of this.map.continents) {
+      const ts = this.map.territories.filter((t) => t.continent === c.id);
+      const owner = board[ts[0]!.id]?.owner;
+      if (owner && ts.every((t) => board[t.id]?.owner === owner)) held.set(c.id, owner);
+    }
+    return held;
+  }
+
+  private announceContinents(before: Map<string, string>, board: Board): void {
+    for (const [continent, owner] of this.continentsHeld(board)) {
+      if (before.get(continent) !== owner) {
+        const name = this.map?.continents.find((c) => c.id === continent)?.name ?? continent;
+        this.narrate('continent', { name: this.playerName(owner), continent: name });
+      }
+    }
+  }
+
+  private animateBattle(ev: GameEvent, done: () => void): void {
+    const box = $('#g-battle');
+    box.hidden = false;
+    const rolls = ev.rolls ?? [];
+    let a = ev.armies ?? 0;
+    let d = ev.defenders ?? 0;
+    const attacker = this.player(ev.player);
+    const defender = this.player(ev.opponent);
+    const title =
+      ev.kind === 'clash'
+        ? `Grenzgefecht zwischen ${this.tName(ev.target)} und ${this.tName(ev.from?.[0])}`
+        : `${STAGE_NAMES[ev.stage ?? 3]}: ${(ev.from ?? []).map((f) => this.tName(f)).join(' + ')} → ${this.tName(ev.target)}`;
+    const side = (p: PublicPlayer | undefined, n: number, dice: number[], loss: number) =>
+      h(
+        'div',
+        { class: 'battle-side', style: `--player: ${colorById(p?.color ?? '')?.hex ?? '#888'}` },
+        h('div', { class: 'battle-name' }, p?.name ?? 'Neutral', h('b', {}, ` ${n}`)),
+        figures(n, colorById(p?.color ?? '')?.hex ?? '#888'),
+        h('div', { class: 'dice' }, ...dice.map((v) => h('span', { class: 'die' }, String(v)))),
+        loss > 0 ? h('div', { class: 'loss' }, `−${loss}`) : '',
+      );
+    const draw = (roll?: (typeof rolls)[number]) => {
+      box.replaceChildren(
+        h('div', { class: 'battle-title' }, title),
+        h('div', { class: 'battle-sides' }, side(attacker, a, roll?.a ?? [], roll?.aLoss ?? 0), h('div', { class: 'battle-vs' }, 'gegen'), side(defender, d, roll?.d ?? [], roll?.dLoss ?? 0)),
+      );
+    };
+    draw();
+    const perRoll = Math.max(120, Math.min(450, 2200 / Math.max(1, rolls.length)));
+    let i = 0;
+    const tick = () => {
+      if (i >= rolls.length) {
+        const winner = this.player(ev.winner);
+        box.append(h('div', { class: 'battle-result' }, winner ? `${winner.name} siegt.` : 'Beide Heere sind aufgerieben.'));
+        this.playback!.timer = window.setTimeout(done, 700);
+        return;
+      }
+      const roll = rolls[i++]!;
+      a = Math.max(0, a - roll.aLoss);
+      d = Math.max(0, d - roll.dLoss);
+      draw(roll);
+      this.playback!.timer = window.setTimeout(tick, perRoll);
+    };
+    this.playback!.timer = window.setTimeout(tick, 400);
+  }
+
+  private describe(ev: GameEvent): HTMLElement {
+    const name = (id?: string) => {
+      const p = this.player(id);
+      return h('b', { style: `color: ${colorById(p?.color ?? '')?.hex ?? 'inherit'}` }, p?.name ?? '—');
+    };
+    switch (ev.kind) {
+      case 'reinforce':
+        return h('li', {}, 'Verstärkungen eingesetzt.');
+      case 'march':
+        return h('li', {}, `${ev.attacks?.length ?? 0} Angriffe rücken aus.`);
+      case 'clash':
+        return h('li', {}, 'Grenzgefecht ', name(ev.player), ' gegen ', name(ev.opponent), ': ', ev.winner ? name(ev.winner) : 'beide aufgerieben', ev.winner ? ' gewinnt' : '', '.');
+      case 'battle':
+        return h('li', {}, `${STAGE_NAMES[ev.stage ?? 3]}: `, name(ev.player), ` (${ev.armies}) auf ${this.tName(ev.target)} (${ev.defenders}), `, ev.winner === ev.player ? 'erobert.' : 'abgewehrt.');
+      case 'move':
+        return h('li', {}, name(ev.player), ` zieht ${ev.armies} nach ${this.tName(ev.target)}.`);
+      case 'card':
+        return h('li', {}, name(ev.player), ' zieht eine Nachschubkarte.');
+      case 'eliminated':
+        return h('li', { class: 'big' }, name(ev.player), ' scheidet aus.');
+      case 'victory':
+        return h('li', { class: 'big' }, name(ev.player), ' gewinnt die Partie!');
+    }
+  }
+
+  // --- Anzeige ---
+
+  private player(id?: string): PublicPlayer | undefined {
+    return this.view.players.find((p) => p.id === id);
+  }
+
+  private playerName(id?: string): string {
+    return this.player(id)?.name ?? '';
+  }
+
+  private tName(id?: string): string {
+    return (id && this.names.get(id)) || id || '';
+  }
+
+  private narrate(moment: NarratorMoment, vars: Record<string, string> = {}): void {
+    const el = document.getElementById('g-narrator');
+    if (!el) return;
+    el.textContent = say(moment, vars);
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+  }
+
+  private render(): void {
+    if (!this.view || !this.map) return;
+    const phaseNames = { placement: 'Startarmeen verteilen', planning: 'Planung', review: 'Auflösung', finished: 'Partie entschieden' };
+    $('#g-round').textContent = this.view.round > 0 ? `Runde ${this.view.round}` : 'Aufstellung';
+    $('#g-phase').textContent = phaseNames[this.view.phase];
+    this.renderClock();
+    this.renderPlayers();
+    this.paintMap();
+    this.renderSide();
+  }
+
+  private renderClock(): void {
+    const el = document.getElementById('g-clock');
+    if (!el) return;
+    if (!this.deadline) {
+      el.textContent = '';
+      return;
+    }
+    const left = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000));
+    el.textContent = `${left} s`;
+    el.classList.toggle('urgent', left <= 10 && this.isPlanning());
+    // Kurz vor Schluss geänderte Befehle automatisch abgeben.
+    if (this.isPlanning() && this.dirty && this.deadline - Date.now() < 1500) this.submit();
+  }
+
+  private renderPlayers(): void {
+    const list = document.getElementById('g-players');
+    if (!list || !this.view) return;
+    const connected = new Map<string, boolean>();
+    for (const s of this.lobby?.seats ?? []) if (s) connected.set(s.playerId, s.connected);
+    const planning = this.view.phase === 'planning' || this.view.phase === 'placement';
+    list.replaceChildren(
+      ...this.view.players.map((p) => {
+        const color = colorById(p.color);
+        return h(
+          'li',
+          { class: `g-player${p.eliminated ? ' out' : ''}${p.id === this.playerId() ? ' mine' : ''}`, style: `--player: ${color?.hex ?? '#888'}` },
+          h('span', { class: 'crest', title: `${color?.name} (${color?.crest})` }, color?.crest.slice(0, 1) ?? '?'),
+          h('span', { class: 'g-player-name' }, p.name),
+          h('span', { class: 'g-player-stats', title: 'Gebiete / Armeen / Nachschub / Karten' }, p.eliminated ? 'ausgeschieden' : `${p.territories} G · ${p.armies} A · +${p.income} · ${p.cards} K`),
+          h('span', { class: 'g-player-state' }, connected.get(p.id) === false ? 'getrennt' : planning && !p.eliminated ? (p.submitted ? '✓' : '…') : ''),
+        );
+      }),
+    );
+  }
+
+  private renderSide(): void {
+    const side = document.getElementById('g-side');
+    if (!side || !this.view) return;
+    const parts: (HTMLElement | string)[] = [];
+    if (this.playback && (this.view.phase === 'review' || this.view.phase === 'finished' || !this.playback.done)) {
+      parts.push(h('h2', {}, 'Bericht'), h('ol', { class: 'g-log' }, ...this.playback.log.map((el) => el.cloneNode(true) as HTMLElement)));
+      if (!this.playback.done) parts.push(h('button', { onclick: () => this.skipPlayback() }, 'Überspringen'));
+    }
+    if (this.view.phase === 'finished') {
+      parts.unshift(h('div', { class: 'victory' }, h('h2', {}, 'Sieg'), h('p', {}, `${this.playerName(this.view.winner)} hat die Welt erobert.`)));
+      if (this.lobby?.hostId === this.playerId()) parts.push(h('button', { class: 'primary', onclick: () => this.conn.send({ t: 'backToLobby' }) }, 'Zurück in die Lobby'));
+    }
+    if (this.isPlanning()) parts.push(...this.planningPanel());
+    else if (!this.view.you && this.view.phase !== 'finished') parts.push(h('p', { class: 'hint' }, 'Du schaust zu.'));
+    else if (this.me()?.eliminated && this.view.phase !== 'finished') parts.push(h('p', { class: 'hint' }, 'Du bist ausgeschieden und schaust zu.'));
+    side.replaceChildren(...parts);
+    const log = side.querySelector('.g-log');
+    if (log) log.scrollTop = log.scrollHeight;
+  }
+
+  private planningPanel(): HTMLElement[] {
+    const placement = this.view.phase === 'placement';
+    const left = this.budget() - this.placed();
+    const out: HTMLElement[] = [];
+    out.push(h('h2', {}, placement ? 'Startarmeen' : 'Deine Befehle'));
+    out.push(h('p', { class: 'budget' }, h('b', {}, String(left)), ` von ${this.budget()} Armeen noch zu setzen`));
+    if (!placement) {
+      const modes: [Mode, string][] = [
+        ['reinforce', 'Verstärken'],
+        ['attack', 'Angreifen'],
+        ['surge', 'Vorstoß'],
+        ['move', 'Verschieben'],
+      ];
+      out.push(
+        h(
+          'div',
+          { class: 'modes', role: 'tablist' },
+          ...modes.map(([m, label]) =>
+            h(
+              'button',
+              {
+                class: m === this.mode ? 'mode active' : 'mode',
+                role: 'tab',
+                'aria-selected': m === this.mode ? 'true' : 'false',
+                onclick: () => {
+                  this.mode = m;
+                  this.selected = null;
+                  this.pending = null;
+                  this.render();
+                },
+              },
+              label,
+            ),
+          ),
+        ),
+      );
+    }
+    out.push(h('p', { class: 'hint' }, MODE_HELP[placement ? 'reinforce' : this.mode]));
+    if (this.selected) out.push(h('p', {}, `Gewählt: ${this.tName(this.selected)}`, ' ', h('button', { onclick: () => { this.selected = null; this.render(); } }, 'Abwählen')));
+    if (this.pending) out.push(this.amountDialog(this.pending));
+    if (!placement) out.push(...this.cardsPanel());
+    out.push(this.ordersList(placement));
+    if (this.error) out.push(h('p', { class: 'error' }, this.error));
+    out.push(
+      h(
+        'div',
+        { class: 'row submit-row' },
+        h('button', { class: 'primary', onclick: () => this.submit() }, this.sent && !this.dirty ? 'Erneut abgeben' : 'Befehle abgeben'),
+        h('span', { class: 'hint' }, this.sent && !this.dirty ? 'Abgegeben. Änderungen sind bis zum Ablauf der Zeit möglich.' : this.dirty ? 'Noch nicht abgegeben.' : ''),
+      ),
+    );
+    return out;
+  }
+
+  private amountDialog(p: PendingAmount): HTMLElement {
+    const labels = { attack: 'Angriff', surge: 'Vorstoß', move: 'Verschieben' };
+    const range = h('input', { type: 'range', min: '1', max: String(p.max), value: String(p.max), 'aria-label': 'Armeen' });
+    const num = h('input', { type: 'number', min: '1', max: String(p.max), value: String(p.max), class: 'amount', 'aria-label': 'Armeen' });
+    range.addEventListener('input', () => (num.value = range.value));
+    num.addEventListener('input', () => (range.value = num.value));
+    return h(
+      'form',
+      {
+        class: 'amount-dialog',
+        onsubmit: (e: Event) => {
+          e.preventDefault();
+          this.confirmAmount(Number(num.value));
+        },
+      },
+      h('p', {}, h('b', {}, labels[p.kind]), `: ${this.tName(p.from)} → ${this.tName(p.to)}`),
+      h('div', { class: 'row' }, range, num),
+      h('div', { class: 'row' }, h('button', { type: 'submit', class: 'primary' }, 'Übernehmen'), h('button', { type: 'button', onclick: () => { this.pending = null; this.render(); } }, 'Abbrechen')),
+    );
+  }
+
+  private cardsPanel(): HTMLElement[] {
+    const cards = this.view.you?.cards ?? [];
+    if (cards.length === 0) return [];
+    const traded = new Set((this.draft.trades ?? []).flat());
+    const selected = [...this.cardSelection].filter((id) => !traded.has(id));
+    const byId = new Map(cards.map((c) => [c.id, c]));
+    const value = selected.length === 3 ? this.setValue(selected.map((id) => byId.get(id)?.symbol)) : 0;
+    const card = (c: Card) =>
+      h(
+        'button',
+        {
+          class: `card card-${c.symbol}${this.cardSelection.has(c.id) ? ' chosen' : ''}`,
+          disabled: traded.has(c.id),
+          title: `${SYMBOL_NAMES[c.symbol]}: ${this.tName(c.territory)}`,
+          onclick: () => {
+            if (this.cardSelection.has(c.id)) this.cardSelection.delete(c.id);
+            else if (selected.length < 3) this.cardSelection.add(c.id);
+            this.render();
+          },
+        },
+        h('span', { class: 'card-symbol' }, SYMBOL_NAMES[c.symbol]),
+        h('span', { class: 'card-territory' }, this.tName(c.territory)),
+      );
+    return [
+      h('h3', {}, 'Nachschubkarten'),
+      h('div', { class: 'cards' }, ...cards.map(card)),
+      h(
+        'button',
+        {
+          disabled: value === 0,
+          onclick: () => {
+            this.draft.trades = [...(this.draft.trades ?? []), selected as [number, number, number]];
+            this.cardSelection.clear();
+            this.changed();
+          },
+        },
+        value > 0 ? `Satz eintauschen (+${value})` : 'Drei passende Karten wählen',
+      ),
+    ];
+  }
+
+  private ordersList(placement: boolean): HTMLElement {
+    const items: HTMLElement[] = [];
+    const remove = (label: string, fn: () => void) => h('button', { class: 'x', title: 'Entfernen', 'aria-label': `${label} entfernen`, onclick: fn }, '×');
+    for (const [id, n] of Object.entries(this.draft.reinforce ?? {})) {
+      items.push(h('li', {}, `+${n} ${this.tName(id)}`, remove('Verstärkung', () => {
+        const next = { ...this.draft.reinforce };
+        delete next[id];
+        this.draft.reinforce = next;
+        this.changed();
+      })));
+    }
+    if (!placement) {
+      for (const [i, set] of (this.draft.trades ?? []).entries()) {
+        items.push(h('li', {}, `Kartentausch (${set.length} Karten)`, remove('Kartentausch', () => {
+          this.draft.trades = (this.draft.trades ?? []).filter((_, j) => j !== i);
+          const room = this.budget() - this.placed();
+          if (room < 0) this.draft.reinforce = {};
+          this.changed();
+        })));
+      }
+      for (const a of this.draft.attacks ?? []) items.push(h('li', { class: 'o-attack' }, `Angriff ${this.tName(a.from)} → ${this.tName(a.to)}: ${a.armies}`, remove('Angriff', () => this.removeAttack(a))));
+      for (const s of this.draft.surges ?? []) {
+        items.push(h('li', { class: 'o-surge' }, `Vorstoß ${this.tName(s.from)} → ${this.tName(s.to)}: bis ${s.armies}`, remove('Vorstoß', () => {
+          this.draft.surges = (this.draft.surges ?? []).filter((x) => x !== s);
+          this.changed();
+        })));
+      }
+      const m = this.draft.move;
+      if (m) items.push(h('li', { class: 'o-move' }, `Verschieben ${this.tName(m.from)} → ${this.tName(m.to)}: ${m.armies}`, remove('Verschieben', () => {
+        this.draft.move = null;
+        this.changed();
+      })));
+    }
+    return h('ul', { class: 'orders' }, ...(items.length > 0 ? items : [h('li', { class: 'hint' }, 'Noch keine Befehle. Nicht gesetzte Armeen werden am Ende zufällig verteilt.')]));
+  }
+}

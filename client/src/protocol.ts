@@ -21,6 +21,7 @@ export interface LobbyState {
   hostId: string;
   mapId: string;
   maps: MapSummary[];
+  inGame: boolean;
 }
 
 export type ClientMessage =
@@ -31,11 +32,97 @@ export type ClientMessage =
   | { t: 'setColor'; color: ColorId }
   | { t: 'setReady'; ready: boolean }
   | { t: 'selectMap'; mapId: string }
-  | { t: 'chat'; text: string };
+  | { t: 'chat'; text: string }
+  | { t: 'startGame' }
+  | { t: 'orders'; orders: Orders }
+  | { t: 'backToLobby' };
 
 export type ServerMessage =
   /** Antwort auf hello: Token für den Wiedereinstieg nach Neuladen */
   | { t: 'welcome'; playerId: string; token: string; name: string }
   | { t: 'lobby'; state: LobbyState }
   | { t: 'chat'; from: string; text: string; at: number }
-  | { t: 'error'; message: string };
+  | { t: 'error'; message: string }
+  /** view null = keine Partie (zurück in der Lobby). deadline in Unix-ms, 0 = ohne Zeitlimit */
+  | { t: 'game'; view: GameView | null; deadline: number };
+
+// --- Partie ---
+
+export type Phase = 'placement' | 'planning' | 'review' | 'finished';
+export type CardSymbol = 'schild' | 'schwert' | 'krone';
+
+export interface Card {
+  id: number;
+  territory: string;
+  symbol: CardSymbol;
+}
+
+export interface TerritoryState {
+  owner: string;
+  armies: number;
+}
+
+export interface Attack {
+  from: string;
+  to: string;
+  armies: number;
+}
+
+export type Surge = Attack;
+export type Move = Attack;
+
+export interface Orders {
+  trades?: [number, number, number][];
+  reinforce?: Record<string, number>;
+  attacks?: Attack[];
+  surges?: Surge[];
+  move?: Move | null;
+}
+
+export interface Roll {
+  a: number[];
+  d: number[];
+  aLoss: number;
+  dLoss: number;
+}
+
+export interface GameEvent {
+  kind: 'reinforce' | 'march' | 'clash' | 'battle' | 'move' | 'card' | 'eliminated' | 'victory';
+  /** 1 Grenzgefecht, 2 Mehrfrontenangriff, 3 normaler Angriff, 4 Vorstoß */
+  stage?: number;
+  player?: string;
+  opponent?: string;
+  from?: string[];
+  target?: string;
+  armies?: number;
+  defenders?: number;
+  rolls?: Roll[];
+  winner?: string;
+  attacks?: Attack[];
+  changes?: { territory: string; owner: string; armies: number }[];
+}
+
+export interface PublicPlayer {
+  id: string;
+  name: string;
+  color: ColorId;
+  cards: number;
+  territories: number;
+  armies: number;
+  income: number;
+  eliminated: boolean;
+  submitted: boolean;
+}
+
+export interface GameView {
+  phase: Phase;
+  round: number;
+  mapId: string;
+  players: PublicPlayer[];
+  territories: Record<string, TerritoryState>;
+  winner?: string;
+  before?: Record<string, TerritoryState>;
+  events?: GameEvent[];
+  you?: { playerId: string; cards: Card[]; budget: number; orders: Orders | null };
+  rules: { setShields: number; setSwords: number; setCrowns: number; setMixed: number; territoryBonus: number; maxSurges: number };
+}

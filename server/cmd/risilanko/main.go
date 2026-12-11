@@ -7,6 +7,8 @@
 //	RISILANKO_CLIENT_DIR      gebauter Client, Standard "client/dist"
 //	RISILANKO_ADMIN_PASSWORD  Admin-Passwort; fehlt es, wird beim Start eins erzeugt und ausgegeben
 //	RISILANKO_DEV_ORIGINS     zusätzlich erlaubte WebSocket-Origins, kommagetrennt (nur Entwicklung)
+//	RISILANKO_PLAN_SECONDS    Planungszeit pro Runde, Standard 60
+//	RISILANKO_PLACE_SECONDS   Zeit zum Verteilen der Startarmeen, Standard 60
 package main
 
 import (
@@ -18,6 +20,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -31,6 +34,19 @@ func env(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func secondsEnv(log *slog.Logger, key string, fallback time.Duration) time.Duration {
+	v := os.Getenv(key)
+	if v == "" {
+		return fallback
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 5 {
+		log.Warn("Ungültige Sekundenangabe, nehme Standard", "variable", key, "wert", v)
+		return fallback
+	}
+	return time.Duration(n) * time.Second
 }
 
 func main() {
@@ -68,7 +84,12 @@ func main() {
 		}
 	}
 
+	timing := web.DefaultTiming()
+	timing.Planning = secondsEnv(log, "RISILANKO_PLAN_SECONDS", timing.Planning)
+	timing.Placement = secondsEnv(log, "RISILANKO_PLACE_SECONDS", timing.Placement)
+
 	srv := web.New(web.Config{
+		Timing:        timing,
 		ClientDir:     env("RISILANKO_CLIENT_DIR", "client/dist"),
 		AdminPassword: adminPassword,
 		ExtraOrigins:  origins,

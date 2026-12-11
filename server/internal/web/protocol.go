@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/json"
 
+	"github.com/AdrianNoss/RisiLANko/server/internal/game"
 	"github.com/AdrianNoss/RisiLANko/server/internal/lobby"
 )
 
@@ -11,14 +12,15 @@ import (
 
 // clientMessage enthält die Felder aller Nachrichten vom Browser.
 type clientMessage struct {
-	T     string `json:"t"`
-	Token string `json:"token,omitempty"` // hello
-	Name  string `json:"name,omitempty"`  // join
-	Seat  *int   `json:"seat,omitempty"`  // takeSeat
-	Color string `json:"color,omitempty"` // setColor
-	Ready bool   `json:"ready,omitempty"` // setReady
-	MapID string `json:"mapId,omitempty"` // selectMap
-	Text  string `json:"text,omitempty"`  // chat
+	T      string       `json:"t"`
+	Token  string       `json:"token,omitempty"`  // hello
+	Name   string       `json:"name,omitempty"`   // join
+	Seat   *int         `json:"seat,omitempty"`   // takeSeat
+	Color  string       `json:"color,omitempty"`  // setColor
+	Ready  bool         `json:"ready,omitempty"`  // setReady
+	MapID  string       `json:"mapId,omitempty"`  // selectMap
+	Text   string       `json:"text,omitempty"`   // chat
+	Orders *game.Orders `json:"orders,omitempty"` // orders
 }
 
 type welcomeMsg struct {

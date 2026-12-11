@@ -1,0 +1,289 @@
+package game
+
+import (
+	"errors"
+	"fmt"
+	"math/rand/v2"
+	"sort"
+
+	"github.com/AdrianNoss/RisiLANko/server/internal/gamemap"
+)
+
+// Game ist eine laufende Partie.
+type Game struct {
+	Map   *gamemap.Map
+	Rules Rules
+
+	Phase       Phase
+	Round       int
+	Players     []*Player
+	Territories map[string]*TerritoryState
+	Winner      string
+
+	// Zustand vor der letzten Auflösung und ihre Ereignisse, für den Rückblick.
+	Before map[string]TerritoryState
+	Events []Event
+
+	adj       map[string]map[string]bool
+	continent map[string][]string
+	deck      []Card
+	discard   []Card
+	rng       *rand.Rand
+}
+
+// New startet eine Partie: Gebiete werden zufällig verteilt, jedes Gebiet
+// bekommt eine Armee, die übrigen Startarmeen setzen die Spieler in der
+// Verteilphase.
+func New(m *gamemap.Map, seats []Seat, rules Rules, rng *rand.Rand) (*Game, error) {
+	if len(seats) < 2 {
+		return nil, errors.New("Für eine Partie braucht es mindestens 2 Spieler.")
+	}
+	if len(seats) > len(rules.StartArmies)-1 || len(seats) > m.MaxPlayers {
+		return nil, fmt.Errorf("Zu viele Spieler für diese Karte (höchstens %d).", m.MaxPlayers)
+	}
+	if len(m.Territories) < len(seats) {
+		return nil, errors.New("Die Karte hat weniger Gebiete als Spieler.")
+	}
+	g := &Game{
+		Map:         m,
+		Rules:       rules,
+		Phase:       PhasePlacement,
+		Territories: map[string]*TerritoryState{},
+		adj:         map[string]map[string]bool{},
+		continent:   map[string][]string{},
+		rng:         rng,
+	}
+	for _, t := range m.Territories {
+		g.adj[t.ID] = map[string]bool{}
+		g.continent[t.Continent] = append(g.continent[t.Continent], t.ID)
+	}
+	for _, l := range m.Links {
+		g.adj[l.A][l.B] = true
+		g.adj[l.B][l.A] = true
+	}
+	for _, s := range seats {
+		g.Players = append(g.Players, &Player{ID: s.ID, Name: s.Name, Color: s.Color})
+	}
+
+	order := make([]string, len(m.Territories))
+	for i, t := range m.Territories {
+		order[i] = t.ID
+	}
+	rng.Shuffle(len(order), func(i, j int) { order[i], order[j] = order[j], order[i] })
+	for i, id := range order {
+		g.Territories[id] = &TerritoryState{Owner: g.Players[i%len(g.Players)].ID, Armies: 1}
+	}
+
+	start := rules.StartArmies[len(seats)]
+	for _, p := range g.Players {
+		p.Budget = max(0, start-g.territoryCount(p.ID))
+	}
+
+	symbols := []Symbol{Shield, Sword, Crown}
+	for i, t := range m.Territories {
+		g.deck = append(g.deck, Card{ID: i + 1, Territory: t.ID, Symbol: symbols[i%3]})
+	}
+	rng.Shuffle(len(g.deck), func(i, j int) { g.deck[i], g.deck[j] = g.deck[j], g.deck[i] })
+	return g, nil
+}
+
+// Player liefert einen Spieler oder nil.
+func (g *Game) Player(id string) *Player {
+	for _, p := range g.Players {
+		if p.ID == id {
+			return p
+		}
+	}
+	return nil
+}
+
+func (g *Game) territoryCount(playerID string) int {
+	n := 0
+	for _, t := range g.Territories {
+		if t.Owner == playerID {
+			n++
+		}
+	}
+	return n
+}
+
+func (g *Game) armyCount(playerID string) int {
+	n := 0
+	for _, t := range g.Territories {
+		if t.Owner == playerID {
+			n += t.Armies
+		}
+	}
+	return n
+}
+
+// Reinforcement ist der Grundnachschub: Gebiete / 3 (mindestens
+// MinReinforcement) plus Bonus jedes vollständig gehaltenen Kontinents.
+func (g *Game) Reinforcement(playerID string) int {
+	n := max(g.Rules.MinReinforcement, g.territoryCount(playerID)/3)
+	for _, c := range g.Map.Continents {
+		if g.holdsContinent(playerID, c.ID) {
+			n += c.Bonus
+		}
+	}
+	return n
+}
+
+func (g *Game) holdsContinent(playerID, continentID string) bool {
+	ids := g.continent[continentID]
+	for _, id := range ids {
+		if g.Territories[id].Owner != playerID {
+			return false
+		}
+	}
+	return len(ids) > 0
+}
+
+// Active liefert die Spieler, die noch im Spiel sind.
+func (g *Game) Active() []*Player {
+	var list []*Player
+	for _, p := range g.Players {
+		if !p.Eliminated {
+			list = append(list, p)
+		}
+	}
+	return list
+}
+
+// AllSubmitted meldet, ob alle aktiven Spieler, für die connected true liefert,
+// ihre Befehle abgegeben haben.
+func (g *Game) AllSubmitted(connected func(playerID string) bool) bool {
+	for _, p := range g.Active() {
+		if connected(p.ID) && !p.Submitted {
+			return false
+		}
+	}
+	return true
+}
+
+// SetValue liefert die Armeen für einen Satz aus drei Karten, 0 wenn ungültig.
+func (r Rules) SetValue(cards [3]Card) int {
+	a, b, c := cards[0].Symbol, cards[1].Symbol, cards[2].Symbol
+	switch {
+	case a == b && b == c && a == Shield:
+		return r.SetShields
+	case a == b && b == c && a == Sword:
+		return r.SetSwords
+	case a == b && b == c && a == Crown:
+		return r.SetCrowns
+	case a != b && b != c && a != c:
+		return r.SetMixed
+	}
+	return 0
+}
+
+// trade wertet einen Kartentausch aus und entfernt die Karten aus der Hand.
+// Liefert die Armeen und das Gebiet für den Gebietsbonus (leer, wenn keins).
+func (g *Game) trade(p *Player, ids [3]int) (int, string) {
+	var set [3]Card
+	for i, id := range ids {
+		for j, c := range p.Cards {
+			if c.ID == id {
+				set[i] = c
+				p.Cards = append(p.Cards[:j], p.Cards[j+1:]...)
+				break
+			}
+		}
+	}
+	g.discard = append(g.discard, set[:]...)
+	bonusAt := ""
+	for _, c := range set {
+		if g.Territories[c.Territory].Owner == p.ID {
+			bonusAt = c.Territory
+			break
+		}
+	}
+	return g.Rules.SetValue(set), bonusAt
+}
+
+// bestSet sucht den wertvollsten gültigen Satz in einer Hand.
+func (g *Game) bestSet(cards []Card) ([3]int, bool) {
+	best, found, bestValue := [3]int{}, false, 0
+	for i := 0; i < len(cards); i++ {
+		for j := i + 1; j < len(cards); j++ {
+			for k := j + 1; k < len(cards); k++ {
+				v := g.Rules.SetValue([3]Card{cards[i], cards[j], cards[k]})
+				if v > bestValue {
+					best, found, bestValue = [3]int{cards[i].ID, cards[j].ID, cards[k].ID}, true, v
+				}
+			}
+		}
+	}
+	return best, found
+}
+
+func (g *Game) drawCard(p *Player) {
+	if len(g.deck) == 0 {
+		g.deck, g.discard = g.discard, nil
+		g.rng.Shuffle(len(g.deck), func(i, j int) { g.deck[i], g.deck[j] = g.deck[j], g.deck[i] })
+	}
+	if len(g.deck) == 0 {
+		return
+	}
+	p.Cards = append(p.Cards, g.deck[0])
+	g.deck = g.deck[1:]
+}
+
+// startPlanning beginnt eine neue Runde. Wer zu viele Karten hat, tauscht
+// automatisch den besten Satz ein; die Armeen kommen zum Nachschub dazu.
+func (g *Game) startPlanning() {
+	g.Phase = PhasePlanning
+	g.Round++
+	for _, p := range g.Active() {
+		p.Orders, p.Submitted = nil, false
+		p.Budget = g.Reinforcement(p.ID)
+		for len(p.Cards) >= g.Rules.ForcedTradeAt {
+			set, ok := g.bestSet(p.Cards)
+			if !ok {
+				break
+			}
+			value, bonusAt := g.trade(p, set)
+			p.Budget += value
+			if bonusAt != "" {
+				g.Territories[bonusAt].Armies += g.Rules.TerritoryBonus
+			}
+		}
+	}
+}
+
+// connectedOwn prüft, ob zwei eigene Gebiete über eine Kette eigener Gebiete verbunden sind.
+func (g *Game) connectedOwn(playerID, from, to string) bool {
+	seen := map[string]bool{from: true}
+	queue := []string{from}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		if cur == to {
+			return true
+		}
+		for next := range g.adj[cur] {
+			if !seen[next] && g.Territories[next].Owner == playerID {
+				seen[next] = true
+				queue = append(queue, next)
+			}
+		}
+	}
+	return false
+}
+
+// randomPlacement verteilt n Armeen zufällig auf eigene Gebiete.
+func (g *Game) randomPlacement(playerID string, n int, into map[string]int) {
+	var own []string
+	for id, t := range g.Territories {
+		if t.Owner == playerID {
+			own = append(own, id)
+		}
+	}
+	if len(own) == 0 {
+		return
+	}
+	sort.Strings(own)
+	for range n {
+		into[own[g.rng.IntN(len(own))]]++
+	}
+}

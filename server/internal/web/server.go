@@ -18,6 +18,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/AdrianNoss/RisiLANko/server/internal/game"
 	"github.com/AdrianNoss/RisiLANko/server/internal/gamemap"
 	"github.com/AdrianNoss/RisiLANko/server/internal/lobby"
 )
@@ -26,6 +27,7 @@ type Config struct {
 	ClientDir     string   // gebauter Browser-Client (client/dist)
 	AdminPassword string   // Zugang zum Admin-Panel
 	ExtraOrigins  []string // zusätzlich erlaubte Origins für WebSocket, z. B. Vite im Entwicklungsmodus
+	Timing        Timing   // Phasendauer; Nullwert = DefaultTiming
 }
 
 type Server struct {
@@ -37,6 +39,14 @@ type Server struct {
 
 	mu      sync.Mutex
 	clients map[*client]struct{}
+
+	// Partie. Sperrreihenfolge: gameMu vor mu.
+	gameMu   sync.Mutex
+	game     *game.Game
+	timing   Timing
+	timer    *time.Timer
+	deadline time.Time
+	phaseSeq int
 }
 
 type client struct {
@@ -45,7 +55,10 @@ type client struct {
 }
 
 func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejected, log *slog.Logger) *Server {
-	s := &Server{cfg: cfg, maps: maps, rejected: rejected, log: log, clients: map[*client]struct{}{}}
+	s := &Server{cfg: cfg, maps: maps, rejected: rejected, log: log, clients: map[*client]struct{}{}, timing: cfg.Timing}
+	if s.timing == (Timing{}) {
+		s.timing = DefaultTiming()
+	}
 	defaultMap := ""
 	if _, ok := maps["erde"]; ok {
 		defaultMap = "erde"
@@ -73,6 +86,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /maps/{id}/map.json", s.handleMapJSON)
 	mux.HandleFunc("GET /maps/{id}/map.svg", s.handleMapSVG)
 	mux.HandleFunc("GET /api/admin/overview", s.requireAdmin(s.handleAdminOverview))
+	mux.HandleFunc("POST /api/admin/end-game", s.requireAdmin(s.handleAdminEndGame))
 	mux.HandleFunc("GET /", s.handleStatic)
 	return mux
 }
@@ -140,11 +154,29 @@ func (s *Server) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
 }
 
 func (s *Server) handleAdminOverview(w http.ResponseWriter, _ *http.Request) {
+	s.gameMu.Lock()
+	var running map[string]any
+	if s.game != nil {
+		running = map[string]any{"phase": s.game.Phase, "round": s.game.Round, "mapId": s.game.Map.ID}
+	}
+	s.gameMu.Unlock()
 	writeJSON(w, map[string]any{
 		"maps":         s.mapSummaries(),
 		"rejectedMaps": nonNil(s.rejected),
 		"lobby":        s.lobby.State(),
+		"game":         running,
 	})
+}
+
+func (s *Server) handleAdminEndGame(w http.ResponseWriter, _ *http.Request) {
+	if err := s.backToLobby("", true); err != nil {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(http.StatusConflict)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+		return
+	}
+	s.broadcastLobby()
+	writeJSON(w, map[string]bool{"ok": true})
 }
 
 func nonNil[T any](s []T) []T {
@@ -182,6 +214,8 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	s.clients[c] = struct{}{}
 	s.mu.Unlock()
 	s.broadcastLobby()
+	s.sendGameTo(c)
+	s.playerConnectionChanged()
 
 	go s.writeLoop(ctx, cancel, conn, c)
 
@@ -198,6 +232,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 	s.lobby.Disconnect(c.playerID)
 	s.broadcastLobby()
+	s.playerConnectionChanged()
 	conn.Close(websocket.StatusNormalClosure, "")
 }
 
@@ -260,6 +295,14 @@ func (s *Server) handleMessage(c *client, msg clientMessage) {
 	case "chat":
 		s.handleChat(c, msg.Text)
 		return
+	case "startGame":
+		err = s.startGame(c.playerID)
+	case "orders":
+		if err = s.submitOrders(c.playerID, msg.Orders); err == nil {
+			return
+		}
+	case "backToLobby":
+		err = s.backToLobby(c.playerID, false)
 	default:
 		err = errors.New("Unbekannte Nachricht.")
 	}

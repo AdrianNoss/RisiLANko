@@ -1,0 +1,343 @@
+package game
+
+import (
+	"math/rand/v2"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/AdrianNoss/RisiLANko/server/internal/gamemap"
+)
+
+// Testkarte:  a - b - c - d     b - e (See)     Kontinent west = a, b; ost = c, d, e
+func testMap() *gamemap.Map {
+	return &gamemap.Map{
+		ID: "test", Name: "Test", MaxPlayers: 4,
+		Continents: []gamemap.Continent{{ID: "west", Name: "West", Bonus: 2}, {ID: "ost", Name: "Ost", Bonus: 3}},
+		Territories: []gamemap.Territory{
+			{ID: "a", Name: "A", Continent: "west", SVGID: "t-a"},
+			{ID: "b", Name: "B", Continent: "west", SVGID: "t-b"},
+			{ID: "c", Name: "C", Continent: "ost", SVGID: "t-c"},
+			{ID: "d", Name: "D", Continent: "ost", SVGID: "t-d"},
+			{ID: "e", Name: "E", Continent: "ost", SVGID: "t-e"},
+		},
+		Links: []gamemap.Link{
+			{A: "a", B: "b", Type: gamemap.Land}, {A: "b", B: "c", Type: gamemap.Land},
+			{A: "c", B: "d", Type: gamemap.Land}, {A: "b", B: "e", Type: gamemap.Sea},
+		},
+	}
+}
+
+func seats(n int) []Seat {
+	names := []string{"anna", "ben", "clara", "dora"}
+	var s []Seat
+	for i := range n {
+		s = append(s, Seat{ID: names[i], Name: names[i], Color: names[i]})
+	}
+	return s
+}
+
+// planningGame liefert eine Partie in der Planung mit festgelegtem Besitz.
+func planningGame(t *testing.T, players int, board map[string]TerritoryState) *Game {
+	t.Helper()
+	g, err := New(testMap(), seats(players), DefaultRules(), rand.New(rand.NewPCG(1, 2)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, st := range board {
+		*g.Territories[id] = st
+	}
+	g.Phase = PhasePlanning
+	g.Round = 1
+	for _, p := range g.Players {
+		p.Budget = 0
+	}
+	return g
+}
+
+func mustSubmit(t *testing.T, g *Game, player string, o Orders) {
+	t.Helper()
+	if err := g.Submit(player, o); err != nil {
+		t.Fatalf("%s: %v", player, err)
+	}
+}
+
+func expectReject(t *testing.T, g *Game, player string, o Orders, want string) {
+	t.Helper()
+	err := g.Submit(player, o)
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("Fehler mit %q erwartet, bekommen: %v", want, err)
+	}
+}
+
+func eventsOf(g *Game, kind string) []Event {
+	var list []Event
+	for _, e := range g.Events {
+		if e.Kind == kind {
+			list = append(list, e)
+		}
+	}
+	return list
+}
+
+func TestNewDealsAllTerritories(t *testing.T) {
+	l, err := gamemap.LoadDir(filepath.Join("..", "..", "..", "maps", "erde"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	seats10 := make([]Seat, 10)
+	for i := range seats10 {
+		seats10[i] = Seat{ID: string(rune('a' + i))}
+	}
+	g, err := New(l.Map, seats10, DefaultRules(), rand.New(rand.NewPCG(7, 7)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range g.Players {
+		if n := g.territoryCount(p.ID); n != 6 {
+			t.Errorf("%s hat %d Gebiete, 6 erwartet", p.ID, n)
+		}
+		if p.Budget != 18-6 {
+			t.Errorf("%s: %d Startarmeen zum Setzen, 12 erwartet", p.ID, p.Budget)
+		}
+	}
+	if len(g.deck) != 60 {
+		t.Errorf("60 Karten erwartet, %d", len(g.deck))
+	}
+}
+
+func TestPlacementPhase(t *testing.T) {
+	g, _ := New(testMap(), seats(2), DefaultRules(), rand.New(rand.NewPCG(3, 4)))
+	anna := g.Player("anna")
+	own := ""
+	for id, st := range g.Territories {
+		if st.Owner == "anna" {
+			own = id
+		}
+	}
+	expectReject(t, g, "anna", Orders{Attacks: []Attack{{From: own, To: "x", Armies: 1}}}, "nur Armeen gesetzt")
+	expectReject(t, g, "anna", Orders{Reinforce: map[string]int{own: anna.Budget + 1}}, "nur")
+	mustSubmit(t, g, "anna", Orders{Reinforce: map[string]int{own: anna.Budget}})
+	before := g.Territories[own].Armies
+	budget := anna.Budget
+	g.EndPhase()
+	if g.Phase != PhasePlanning || g.Round != 1 {
+		t.Fatalf("nach der Verteilung beginnt Runde 1, ist %s/%d", g.Phase, g.Round)
+	}
+	if g.Territories[own].Armies != before+budget {
+		t.Fatalf("Startarmeen nicht gesetzt: %d statt %d", g.Territories[own].Armies, before+budget)
+	}
+	total := 0
+	for _, st := range g.Territories {
+		if st.Owner == "ben" {
+			total += st.Armies
+		}
+	}
+	if total != 40 {
+		t.Fatalf("Ben hat nichts gesetzt, seine Armeen müssen zufällig verteilt sein: %d statt 40", total)
+	}
+}
+
+func TestReinforcementWithContinentBonus(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{
+		"a": {"anna", 1}, "b": {"anna", 1}, "c": {"ben", 1}, "d": {"ben", 1}, "e": {"anna", 1},
+	})
+	if n := g.Reinforcement("anna"); n != 3+2 {
+		t.Fatalf("Anna: 3 + Westbonus 2 erwartet, %d", n)
+	}
+	if n := g.Reinforcement("ben"); n != 3 {
+		t.Fatalf("Ben: Mindestnachschub 3 erwartet, %d", n)
+	}
+}
+
+func TestOrderValidation(t *testing.T) {
+	board := map[string]TerritoryState{"a": {"anna", 5}, "b": {"anna", 3}, "c": {"ben", 2}, "d": {"ben", 2}, "e": {"ben", 2}}
+	g := planningGame(t, 2, board)
+	expectReject(t, g, "anna", Orders{Attacks: []Attack{{From: "a", To: "c", Armies: 1}}}, "grenzt nicht")
+	expectReject(t, g, "anna", Orders{Attacks: []Attack{{From: "b", To: "c", Armies: 3}}}, "eine muss bleiben")
+	expectReject(t, g, "anna", Orders{Attacks: []Attack{{From: "b", To: "c", Armies: 1}, {From: "b", To: "e", Armies: 2}}}, "eine muss bleiben")
+	expectReject(t, g, "anna", Orders{Surges: []Surge{{From: "c", To: "d", Armies: 1}}}, "braucht einen Angriff")
+	expectReject(t, g, "anna", Orders{Move: &Move{From: "a", To: "c", Armies: 1}}, "zwei eigenen")
+	expectReject(t, g, "anna", Orders{Reinforce: map[string]int{"c": 1}}, "gehört dir nicht")
+	// Verstärkung zählt für die Angriffsstärke mit.
+	g.Player("anna").Budget = 3
+	mustSubmit(t, g, "anna", Orders{Reinforce: map[string]int{"b": 3}, Attacks: []Attack{{From: "b", To: "c", Armies: 5}}})
+}
+
+func TestMoveNeedsConnectedTerritories(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 5}, "b": {"ben", 1}, "c": {"anna", 1}, "d": {"ben", 1}, "e": {"ben", 1}})
+	expectReject(t, g, "anna", Orders{Move: &Move{From: "a", To: "c", Armies: 2}}, "nicht über eigene Gebiete verbunden")
+}
+
+func TestNormalAttackConquersAndDrawsCard(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 30}, "c": {"ben", 1}, "d": {"ben", 1}, "e": {"ben", 1}})
+	mustSubmit(t, g, "anna", Orders{Attacks: []Attack{{From: "b", To: "c", Armies: 25}}})
+	g.EndPhase()
+	if g.Phase != PhaseReview {
+		t.Fatalf("Rückblick erwartet, %s", g.Phase)
+	}
+	if g.Territories["c"].Owner != "anna" {
+		t.Fatal("25 gegen 1 muss erobern")
+	}
+	if b := g.Territories["b"].Armies; b != 5 {
+		t.Fatalf("in b bleiben 5, sind %d", b)
+	}
+	battles := eventsOf(g, "battle")
+	if len(battles) != 1 || battles[0].Stage != StageNormal || battles[0].Winner != "anna" {
+		t.Fatalf("ein normaler Kampf erwartet: %+v", battles)
+	}
+	if len(g.Player("anna").Cards) != 1 || len(g.Player("ben").Cards) != 0 {
+		t.Fatal("nur wer erobert, zieht eine Karte")
+	}
+	g.EndPhase()
+	if g.Phase != PhasePlanning || g.Round != 2 {
+		t.Fatal("nach dem Rückblick beginnt Runde 2")
+	}
+}
+
+func TestMutualAttackIsBorderClash(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 4}, "c": {"ben", 10}, "d": {"ben", 1}, "e": {"ben", 1}})
+	mustSubmit(t, g, "ben", Orders{Attacks: []Attack{{From: "c", To: "b", Armies: 9}}})
+	mustSubmit(t, g, "anna", Orders{Attacks: []Attack{{From: "b", To: "c", Armies: 3}}})
+	g.EndPhase()
+	clashes := eventsOf(g, "clash")
+	if len(clashes) != 1 || clashes[0].Stage != StageBorderClash {
+		t.Fatalf("gegenseitiger Angriff an derselben Grenze ist ein Grenzgefecht: %+v", g.Events)
+	}
+	march := eventsOf(g, "march")
+	if len(march) != 1 || len(march[0].Attacks) != 2 {
+		t.Fatal("Ausmarsch mit beiden Angriffen erwartet")
+	}
+}
+
+func TestMultiFrontStrongestFirst(t *testing.T) {
+	g := planningGame(t, 3, map[string]TerritoryState{"a": {"anna", 1}, "b": {"clara", 2}, "c": {"ben", 8}, "d": {"ben", 1}, "e": {"anna", 20}})
+	mustSubmit(t, g, "anna", Orders{Attacks: []Attack{{From: "e", To: "b", Armies: 15}}})
+	mustSubmit(t, g, "ben", Orders{Attacks: []Attack{{From: "c", To: "b", Armies: 6}}})
+	g.EndPhase()
+	battles := eventsOf(g, "battle")
+	if len(battles) < 1 || battles[0].Stage != StageMultiFront || battles[0].Player != "anna" {
+		t.Fatalf("stärkster Angreifer zuerst, Stufe 2: %+v", battles)
+	}
+	for _, b := range battles {
+		if b.Stage != StageMultiFront {
+			t.Fatalf("alle Kämpfe um b sind Mehrfrontenangriffe: %+v", b)
+		}
+	}
+}
+
+func TestSurgeOnlyAfterConquestAndHidden(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 40}, "c": {"ben", 1}, "d": {"ben", 1}, "e": {"ben", 1}})
+	mustSubmit(t, g, "anna", Orders{
+		Attacks: []Attack{{From: "b", To: "c", Armies: 30}},
+		Surges:  []Surge{{From: "c", To: "d", Armies: 20}},
+	})
+	if v := g.ViewFor("ben"); v.You.Orders != nil {
+		t.Fatal("fremde Befehle bleiben verborgen")
+	}
+	if v := g.ViewFor("anna"); v.You.Orders == nil || len(v.You.Orders.Surges) != 1 {
+		t.Fatal("eigene Befehle sind sichtbar")
+	}
+	g.EndPhase()
+	surges := []Event{}
+	for _, e := range eventsOf(g, "battle") {
+		if e.Stage == StageSurge {
+			surges = append(surges, e)
+		}
+	}
+	if len(surges) != 1 || g.Territories["d"].Owner != "anna" {
+		t.Fatalf("Vorstoß nach erfolgreicher Eroberung erwartet: %+v", g.Events)
+	}
+	for _, a := range eventsOf(g, "march")[0].Attacks {
+		if a.To == "d" {
+			t.Fatal("Vorstöße erscheinen nicht im Ausmarsch")
+		}
+	}
+}
+
+func TestSurgeSkippedWhenConquestFails(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 2}, "c": {"ben", 30}, "d": {"ben", 1}, "e": {"ben", 1}})
+	mustSubmit(t, g, "anna", Orders{Attacks: []Attack{{From: "b", To: "c", Armies: 1}}, Surges: []Surge{{From: "c", To: "d", Armies: 1}}})
+	g.EndPhase()
+	for _, e := range g.Events {
+		if e.Stage == StageSurge {
+			t.Fatal("ohne Eroberung kein Vorstoß")
+		}
+	}
+}
+
+func TestMoveRunsLast(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 6}, "b": {"anna", 1}, "c": {"ben", 1}, "d": {"ben", 1}, "e": {"ben", 1}})
+	mustSubmit(t, g, "anna", Orders{Move: &Move{From: "a", To: "b", Armies: 5}})
+	g.EndPhase()
+	if g.Territories["a"].Armies != 1 || g.Territories["b"].Armies != 6 {
+		t.Fatalf("Verschieben a->b: %+v %+v", g.Territories["a"], g.Territories["b"])
+	}
+	if last := g.Events[len(g.Events)-1]; last.Kind != "move" {
+		t.Fatalf("Verschieben ist der letzte Schritt, nicht %s", last.Kind)
+	}
+}
+
+func TestTradeAndTerritoryBonus(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 1}, "c": {"ben", 1}, "d": {"ben", 1}, "e": {"ben", 1}})
+	anna := g.Player("anna")
+	anna.Cards = []Card{{1, "a", Shield}, {2, "c", Sword}, {3, "d", Crown}, {4, "e", Shield}}
+	anna.Budget = 3
+	expectReject(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 4}}}, "drei gleiche oder drei verschiedene")
+	expectReject(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 9}}}, "nicht eintauschen")
+	expectReject(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 3}}, Reinforce: map[string]int{"b": 14}}, "nur 13")
+	mustSubmit(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 3}}, Reinforce: map[string]int{"b": 13}})
+	g.EndPhase()
+	if g.Territories["a"].Armies != 1+2 {
+		t.Fatalf("Gebietsbonus +2 auf a erwartet, a hat %d", g.Territories["a"].Armies)
+	}
+	if g.Territories["b"].Armies != 14 {
+		t.Fatalf("b soll 14 haben, hat %d", g.Territories["b"].Armies)
+	}
+	if len(anna.Cards) != 1 {
+		t.Fatal("eingetauschte Karten verlassen die Hand")
+	}
+}
+
+func TestForcedTradeAtFiveCards(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 1}, "c": {"ben", 1}, "d": {"ben", 1}, "e": {"ben", 1}})
+	g.Phase = PhaseReview
+	anna := g.Player("anna")
+	anna.Cards = []Card{{1, "c", Shield}, {2, "c", Shield}, {3, "d", Shield}, {4, "e", Sword}, {5, "e", Crown}}
+	g.EndPhase()
+	if len(anna.Cards) != 2 {
+		t.Fatalf("mit 5 Karten wird ein Satz getauscht, übrig %d", len(anna.Cards))
+	}
+	if anna.Budget != 3+2+10 {
+		t.Fatalf("Nachschub 3 + Westbonus 2 + gemischter Satz 10 erwartet, %d", anna.Budget)
+	}
+}
+
+func TestEliminationAndVictory(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 1}, "c": {"anna", 1}, "d": {"anna", 40}, "e": {"anna", 1}})
+	*g.Territories["c"] = TerritoryState{"ben", 1}
+	g.Player("ben").Cards = []Card{{7, "a", Crown}}
+	mustSubmit(t, g, "anna", Orders{Attacks: []Attack{{From: "d", To: "c", Armies: 39}}})
+	g.EndPhase()
+	if !g.Player("ben").Eliminated {
+		t.Fatal("Ben hat kein Gebiet mehr")
+	}
+	if g.Phase != PhaseFinished || g.Winner != "anna" {
+		t.Fatalf("Anna gewinnt, Phase %s, Sieger %q", g.Phase, g.Winner)
+	}
+	if n := len(g.Player("anna").Cards); n != 2 {
+		t.Fatalf("Anna erbt Bens Karte und zieht eine eigene: %d Karten", n)
+	}
+}
+
+func TestAllSubmittedIgnoresDisconnected(t *testing.T) {
+	g := planningGame(t, 3, map[string]TerritoryState{"a": {"anna", 1}, "b": {"ben", 1}, "c": {"clara", 1}, "d": {"clara", 1}, "e": {"ben", 1}})
+	mustSubmit(t, g, "anna", Orders{})
+	mustSubmit(t, g, "ben", Orders{})
+	if g.AllSubmitted(func(string) bool { return true }) {
+		t.Fatal("Clara fehlt noch")
+	}
+	if !g.AllSubmitted(func(id string) bool { return id != "clara" }) {
+		t.Fatal("getrennte Spieler halten die Runde nicht auf")
+	}
+}

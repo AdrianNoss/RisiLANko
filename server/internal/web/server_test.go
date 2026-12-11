@@ -158,3 +158,65 @@ func TestAdminNeedsPassword(t *testing.T) {
 		t.Fatalf("200 erwartet, %s", res.Status)
 	}
 }
+
+func TestGameStartsAndRoundsAdvance(t *testing.T) {
+	ts := testServer(t)
+	a := dial(t, ts, "")
+	a.next("welcome")
+	b := dial(t, ts, "")
+	b.next("welcome")
+	a.send(map[string]any{"t": "join", "name": "Anna"})
+	b.send(map[string]any{"t": "join", "name": "Ben"})
+	a.send(map[string]any{"t": "takeSeat", "seat": 0})
+	b.send(map[string]any{"t": "takeSeat", "seat": 1})
+	a.send(map[string]any{"t": "setReady", "ready": true})
+	b.send(map[string]any{"t": "setReady", "ready": true})
+
+	// Ben ist nicht Gastgeber.
+	b.send(map[string]any{"t": "startGame"})
+	if msg := b.next("error")["message"].(string); !strings.Contains(msg, "Gastgeber") {
+		t.Fatalf("nur der Gastgeber startet: %q", msg)
+	}
+	// Warten, bis beide bereit sind, dann starten.
+	for {
+		st := a.next("lobby")["state"].(map[string]any)
+		seats := st["seats"].([]any)
+		if seats[1] != nil && seats[1].(map[string]any)["ready"] == true && seats[0].(map[string]any)["ready"] == true {
+			break
+		}
+	}
+	a.send(map[string]any{"t": "startGame"})
+	view := a.next("game")["view"].(map[string]any)
+	if view["phase"] != "placement" {
+		t.Fatalf("Partie beginnt mit der Verteilphase: %v", view["phase"])
+	}
+	if view["you"] == nil {
+		t.Fatal("Spieler sieht seine eigene Ansicht")
+	}
+	if n := len(view["territories"].(map[string]any)); n != 60 {
+		t.Fatalf("60 Gebiete erwartet, %d", n)
+	}
+
+	// Beide geben ab: die erste Runde beginnt sofort.
+	a.send(map[string]any{"t": "orders", "orders": map[string]any{}})
+	b.send(map[string]any{"t": "orders", "orders": map[string]any{}})
+	for {
+		v := b.next("game")["view"].(map[string]any)
+		if v["phase"] == "planning" {
+			if v["round"].(float64) != 1 {
+				t.Fatalf("Runde 1 erwartet, %v", v["round"])
+			}
+			break
+		}
+	}
+
+	// Ungültiger Befehl wird abgelehnt.
+	a.send(map[string]any{"t": "orders", "orders": map[string]any{"attacks": []any{map[string]any{"from": "island", "to": "patagonien", "armies": 1}}}})
+	a.next("error")
+
+	// Lobby ist während der Partie gesperrt.
+	b.send(map[string]any{"t": "leaveSeat"})
+	if msg := b.next("error")["message"].(string); !strings.Contains(msg, "läuft") {
+		t.Fatalf("Plätze sind gesperrt: %q", msg)
+	}
+}

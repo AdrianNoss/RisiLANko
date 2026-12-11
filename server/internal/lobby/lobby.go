@@ -48,6 +48,7 @@ type State struct {
 	HostID     string            `json:"hostId"`
 	MapID      string            `json:"mapId"`
 	Maps       []gamemap.Summary `json:"maps"`
+	InGame     bool              `json:"inGame"`
 }
 
 // MapSource liefert die aktuell verfügbaren Karten.
@@ -61,6 +62,7 @@ type Lobby struct {
 	joinCounter int
 	mapID       string
 	maps        MapSource
+	inGame      bool
 }
 
 func New(maps MapSource, defaultMapID string) *Lobby {
@@ -143,6 +145,9 @@ func (l *Lobby) Join(playerID, rawName string) error {
 func (l *Lobby) TakeSeat(playerID string, seat int) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.inGame {
+		return errGameRunning
+	}
 	p, ok := l.players[playerID]
 	if !ok || p.name == "" {
 		return errors.New("Bitte zuerst einen Namen wählen.")
@@ -164,6 +169,9 @@ func (l *Lobby) TakeSeat(playerID string, seat int) error {
 func (l *Lobby) LeaveSeat(playerID string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.inGame {
+		return errGameRunning
+	}
 	p, ok := l.players[playerID]
 	if !ok || p.seat < 0 {
 		return errors.New("Du sitzt auf keinem Platz.")
@@ -175,6 +183,9 @@ func (l *Lobby) LeaveSeat(playerID string) error {
 func (l *Lobby) SetColor(playerID, color string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.inGame {
+		return errGameRunning
+	}
 	p, ok := l.players[playerID]
 	if !ok || p.seat < 0 {
 		return errors.New("Nur Spieler mit Platz wählen eine Farbe.")
@@ -192,6 +203,9 @@ func (l *Lobby) SetColor(playerID, color string) error {
 func (l *Lobby) SetReady(playerID string, ready bool) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.inGame {
+		return errGameRunning
+	}
 	p, ok := l.players[playerID]
 	if !ok || p.seat < 0 {
 		return errors.New("Nur Spieler mit Platz können bereit sein.")
@@ -203,6 +217,9 @@ func (l *Lobby) SetReady(playerID string, ready bool) error {
 func (l *Lobby) SelectMap(playerID, mapID string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.inGame {
+		return errGameRunning
+	}
 	if l.hostID() != playerID {
 		return errors.New("Nur der Gastgeber wählt die Karte.")
 	}
@@ -228,6 +245,64 @@ func (l *Lobby) SelectMap(playerID, mapID string) error {
 	return nil
 }
 
+var errGameRunning = errors.New("Die Partie läuft schon.")
+
+// SetInGame sperrt Plätze, Farben und Karte während einer Partie. Beim
+// Zurückkehren in die Lobby ist niemand mehr bereit.
+func (l *Lobby) SetInGame(inGame bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.inGame = inGame
+	if !inGame {
+		for _, p := range l.players {
+			p.ready = false
+		}
+	}
+}
+
+// Connected meldet, ob ein Spieler gerade verbunden ist.
+func (l *Lobby) Connected(playerID string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	p, ok := l.players[playerID]
+	return ok && p.connected
+}
+
+// HostID liefert den aktuellen Gastgeber.
+func (l *Lobby) HostID() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.hostID()
+}
+
+// StartCheck prüft, ob eine Partie beginnen kann, und liefert die Plätze in
+// Sitzreihenfolge und die gewählte Karte.
+func (l *Lobby) StartCheck(playerID string) ([]Seat, string, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.inGame {
+		return nil, "", errGameRunning
+	}
+	if l.hostID() != playerID {
+		return nil, "", errors.New("Nur der Gastgeber startet die Partie.")
+	}
+	var seats []Seat
+	for i := 0; i < MaxSeats; i++ {
+		p := l.occupant(i)
+		if p == nil {
+			continue
+		}
+		if !p.ready || !p.connected {
+			return nil, "", fmt.Errorf("%s ist noch nicht bereit.", p.name)
+		}
+		seats = append(seats, Seat{p.id, p.name, p.color, p.ready, p.connected})
+	}
+	if len(seats) < 2 {
+		return nil, "", errors.New("Für eine Partie braucht es mindestens 2 Spieler mit Platz.")
+	}
+	return seats, l.mapID, nil
+}
+
 // Name liefert den Namen eines Spielers, leer wenn unbekannt oder ohne Namen.
 func (l *Lobby) Name(playerID string) string {
 	l.mu.Lock()
@@ -247,6 +322,7 @@ func (l *Lobby) State() State {
 		HostID:     l.hostID(),
 		MapID:      l.mapID,
 		Maps:       l.maps(),
+		InGame:     l.inGame,
 	}
 	for _, p := range l.ordered() {
 		if p.seat >= 0 && p.seat < len(s.Seats) {

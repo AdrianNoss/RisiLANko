@@ -1,0 +1,85 @@
+package game
+
+// PublicPlayer ist das, was alle über einen Spieler sehen.
+type PublicPlayer struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Color       string `json:"color"`
+	Cards       int    `json:"cards"`
+	Territories int    `json:"territories"`
+	Armies      int    `json:"armies"`
+	Income      int    `json:"income"`
+	Eliminated  bool   `json:"eliminated"`
+	Submitted   bool   `json:"submitted"`
+}
+
+// Private ist nur für den Spieler selbst sichtbar.
+type Private struct {
+	PlayerID string  `json:"playerId"`
+	Cards    []Card  `json:"cards"`
+	Budget   int     `json:"budget"`
+	Orders   *Orders `json:"orders"`
+}
+
+// View ist die Ansicht einer Partie für einen Spieler oder Zuschauer.
+type View struct {
+	Phase       Phase                     `json:"phase"`
+	Round       int                       `json:"round"`
+	MapID       string                    `json:"mapId"`
+	Players     []PublicPlayer            `json:"players"`
+	Territories map[string]TerritoryState `json:"territories"`
+	Winner      string                    `json:"winner,omitempty"`
+	// Für den Rückblick: Stand vor der Auflösung und ihre Schritte.
+	Before map[string]TerritoryState `json:"before,omitempty"`
+	Events []Event                   `json:"events,omitempty"`
+	You    *Private                  `json:"you,omitempty"`
+	// Spielregeln, die der Client zur Vorschau braucht.
+	Rules ClientRules `json:"rules"`
+}
+
+type ClientRules struct {
+	SetShields     int `json:"setShields"`
+	SetSwords      int `json:"setSwords"`
+	SetCrowns      int `json:"setCrowns"`
+	SetMixed       int `json:"setMixed"`
+	TerritoryBonus int `json:"territoryBonus"`
+	MaxSurges      int `json:"maxSurges"`
+}
+
+// ViewFor baut die Ansicht für playerID (leer = Zuschauer). Befehle anderer
+// Spieler und fremde Karten bleiben verborgen.
+func (g *Game) ViewFor(playerID string) View {
+	v := View{
+		Phase:       g.Phase,
+		Round:       g.Round,
+		MapID:       g.Map.ID,
+		Territories: g.snapshot(),
+		Winner:      g.Winner,
+		Rules: ClientRules{
+			SetShields: g.Rules.SetShields, SetSwords: g.Rules.SetSwords, SetCrowns: g.Rules.SetCrowns,
+			SetMixed: g.Rules.SetMixed, TerritoryBonus: g.Rules.TerritoryBonus, MaxSurges: g.Rules.MaxSurges,
+		},
+	}
+	if g.Phase == PhaseReview || g.Phase == PhaseFinished {
+		v.Before, v.Events = g.Before, g.Events
+	}
+	for _, p := range g.Players {
+		pp := PublicPlayer{
+			ID: p.ID, Name: p.Name, Color: p.Color, Cards: len(p.Cards),
+			Territories: g.territoryCount(p.ID), Armies: g.armyCount(p.ID),
+			Eliminated: p.Eliminated, Submitted: p.Submitted,
+		}
+		if !p.Eliminated {
+			pp.Income = g.Reinforcement(p.ID)
+		}
+		v.Players = append(v.Players, pp)
+		if p.ID == playerID {
+			cards := p.Cards
+			if cards == nil {
+				cards = []Card{}
+			}
+			v.You = &Private{PlayerID: p.ID, Cards: cards, Budget: p.Budget, Orders: p.Orders}
+		}
+	}
+	return v
+}
