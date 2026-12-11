@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/AdrianNoss/RisiLANko/server/internal/game"
 	"github.com/AdrianNoss/RisiLANko/server/internal/lobby"
 )
 
@@ -20,10 +21,13 @@ type Settings struct {
 	AllowRounds  bool `json:"allowRounds"`
 	AllowMission bool `json:"allowMission"`
 	AllowTeams   bool `json:"allowTeams"`
+	// Farbwürfel, gelten ab der nächsten Partie
+	Dice *game.DiceRules `json:"dice,omitempty"`
 }
 
 func (s *Server) settingsLocked() Settings {
 	allowed := s.lobby.AllowedVariants()
+	dice := s.diceRules
 	return Settings{
 		PlanSeconds:     int(s.timing.Planning / time.Second),
 		PlaceSeconds:    int(s.timing.Placement / time.Second),
@@ -32,6 +36,7 @@ func (s *Server) settingsLocked() Settings {
 		AllowRounds:     allowed.Rounds,
 		AllowMission:    allowed.Mission,
 		AllowTeams:      allowed.Teams,
+		Dice:            &dice,
 	}
 }
 
@@ -51,6 +56,9 @@ func (v Settings) validate() error {
 		if err != nil {
 			return err
 		}
+	}
+	if v.Dice != nil {
+		return v.Dice.Validate()
 	}
 	return nil
 }
@@ -74,6 +82,9 @@ func (s *Server) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 	s.timing.Placement = time.Duration(v.PlaceSeconds) * time.Second
 	s.timing.AutoDice = time.Duration(v.AutoDiceSeconds) * time.Second
 	s.timing.SmallBattle = v.SmallBattle
+	if v.Dice != nil {
+		s.diceRules = *v.Dice
+	}
 	s.lobby.SetAllowed(lobby.Allowed{Rounds: v.AllowRounds, Mission: v.AllowMission, Teams: v.AllowTeams})
 	saved := s.settingsLocked()
 	s.gameMu.Unlock()

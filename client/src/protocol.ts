@@ -106,12 +106,25 @@ export interface Orders {
 export interface Roll {
   a: number[];
   d: number[];
+  /** Würfelfarben 0 Weiß bis 4 Schwarz, passend zu a und d */
+  ac?: number[];
+  dc?: number[];
   aLoss: number;
   dLoss: number;
+  /** Gemeinsamer Angriff: Angreifer (Index in joint) je Angriffswürfel, Verluste je Angreifer */
+  ap?: number[];
+  al?: number[];
+}
+
+/** Ein Angreifer im gemeinsamen Angriff mehrerer Spieler. */
+export interface JointForce {
+  player: string;
+  from: string[];
+  armies: number;
 }
 
 export interface GameEvent {
-  kind: 'reinforce' | 'march' | 'clash' | 'battle' | 'move' | 'card' | 'eliminated' | 'victory';
+  kind: 'reinforce' | 'march' | 'clash' | 'battle' | 'spoils' | 'move' | 'card' | 'eliminated' | 'victory';
   /** 1 Grenzgefecht, 2 Mehrfrontenangriff, 3 normaler Angriff, 4 Vorstoß */
   stage?: number;
   player?: string;
@@ -128,11 +141,15 @@ export interface GameEvent {
   retreat?: boolean;
   attacks?: Attack[];
   changes?: { territory: string; owner: string; armies: number }[];
+  /** Gemeinsamer Angriff mehrerer Spieler (Armeen zu Beginn) */
+  joint?: JointForce[];
+  /** Das Gebiet fiel, die Angreifer kämpfen danach um die Beute. */
+  spoils?: boolean;
 }
 
 /** Der Kampf, der gerade läuft und auf die Würfeln-Knöpfe wartet. */
 export interface LiveBattle {
-  kind: 'clash' | 'battle';
+  kind: 'clash' | 'battle' | 'spoils';
   stage: number;
   attacker: string;
   defender: string;
@@ -143,6 +160,8 @@ export interface LiveBattle {
   armies: number;
   defenders: number;
   rolls: Roll[];
+  /** Gemeinsamer Angriff: alle Angreifer mit ihren aktuellen Armeen */
+  joint?: JointForce[];
   canRetreat: boolean;
   attackerReady: boolean;
   defenderReady: boolean;

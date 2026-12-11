@@ -14,6 +14,8 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    // Three.js für die Kampfansicht macht das Hauptpaket gut 500 kB groß; im LAN kein Problem.
+    chunkSizeWarningLimit: 800,
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, 'index.html'),

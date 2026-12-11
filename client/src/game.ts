@@ -1,12 +1,15 @@
 import { colorById, teamName } from './constants.ts';
 import type { Connection } from './connection.ts';
 import { $, h } from './dom.ts';
+import { BattleStage } from './battle3d.ts';
+import { diceClass } from './dice.ts';
 import { figures } from './figures.ts';
 import { floatWin, type FloatWin } from './floatwin.ts';
 import type { GameMap } from './map.ts';
 import { loadMapInto } from './mapview.ts';
 import { attachZoom } from './mapzoom.ts';
 import { STAGE_NAMES, narratorControls, say, silence, type NarratorMoment } from './narrator.ts';
+import { soundControls, soundOff, soundOn } from './sound.ts';
 import type { Attack, Card, GameEvent, GameView, LiveBattle, LobbyState, Orders, PublicPlayer, TerritoryState } from './protocol.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -76,6 +79,7 @@ export class GameScreen {
   };
 
   private readonly windows: FloatWin[];
+  private readonly stage = new BattleStage();
 
   constructor(
     private readonly root: HTMLElement,
@@ -92,12 +96,13 @@ export class GameScreen {
       h(
         'div',
         { class: 'game' },
-        h('section', { class: 'g-map' }, h('div', { id: 'g-map', class: 'map' }), h('div', { id: 'g-battle', class: 'battle', hidden: true })),
-        h('header', { class: 'game-bar panel' }, h('span', { id: 'g-round' }), h('span', { id: 'g-phase' }), h('span', { id: 'g-clock', class: 'clock' }), h('span', { id: 'g-narrator', class: 'narrator' }), narratorControls()),
+        h('section', { class: 'g-map' }, h('div', { id: 'g-map', class: 'map' }), h('div', { id: 'g-battle', class: 'battle', hidden: true }, this.stage.ok ? this.stage.el : '', h('div', { id: 'g-battle-ui' }))),
+        h('header', { class: 'game-bar panel' }, h('span', { id: 'g-round' }), h('span', { id: 'g-phase' }), h('span', { id: 'g-clock', class: 'clock' }), h('span', { id: 'g-narrator', class: 'narrator' }), narratorControls(), soundControls()),
         ...this.windows.map((w) => w.root),
       ),
     );
     this.clock = window.setInterval(() => this.renderClock(), 250);
+    soundOn();
     document.addEventListener('keydown', this.onKey);
   }
 
@@ -106,6 +111,8 @@ export class GameScreen {
     document.removeEventListener('keydown', this.onKey);
     for (const w of this.windows) w.destroy();
     silence();
+    this.stage.dispose();
+    soundOff();
     if (this.playback?.timer) window.clearTimeout(this.playback.timer);
   }
 
@@ -565,7 +572,7 @@ export class GameScreen {
     if (!pb) return;
     pb.done = true;
     pb.idle = false;
-    if (!this.view.live) $('#g-battle').hidden = true;
+    if (!this.view.live) this.hideBattle();
     if (this.view.phase === 'finished' && this.view.winner) this.narrate(this.conquered() ? 'victory' : 'decided', { name: this.winnerNames() });
     this.render();
   }
@@ -600,12 +607,13 @@ export class GameScreen {
         break;
       case 'clash':
       case 'battle':
+      case 'spoils':
         if (ev.stage && ev.stage !== pb.stage) {
           pb.stage = ev.stage;
           if (ev.stage !== this.liveStage) this.narrate(`stage${ev.stage}` as NarratorMoment);
         }
-        if (pb.live) {
-          wait = 300;
+        if (pb.live || (ev.kind === 'spoils' && !ev.opponent)) {
+          wait = pb.live ? 300 : 700;
           break;
         }
         this.animateBattle(ev, () => {
@@ -665,45 +673,51 @@ export class GameScreen {
   }
 
   private animateBattle(ev: GameEvent, done: () => void): void {
-    const box = $('#g-battle');
-    box.hidden = false;
+    $('#g-battle').hidden = false;
+    const box = $('#g-battle-ui');
     const rolls = ev.rolls ?? [];
     let a = ev.armies ?? 0;
     let d = ev.defenders ?? 0;
     const attacker = this.player(ev.player);
     const defender = this.player(ev.opponent);
-    const title =
-      ev.kind === 'clash'
-        ? `Grenzgefecht zwischen ${this.tName(ev.target)} und ${this.tName(ev.from?.[0])}`
-        : `${STAGE_NAMES[ev.stage ?? 3]}: ${(ev.from ?? []).map((f) => this.tName(f)).join(' + ')} → ${this.tName(ev.target)}`;
-    const side = (p: PublicPlayer | undefined, n: number, dice: number[], loss: number) =>
+    const joint = (ev.joint ?? []).map((j) => ({ ...j }));
+    const title = this.battleTitle(ev.kind, ev.stage, ev.from ?? [], ev.target, joint.length > 0);
+    const side = (p: PublicPlayer | undefined, n: number, dice: number[], loss: number, colors: number[] = [], label?: string) =>
       h(
         'div',
         { class: 'battle-side', style: `--player: ${colorById(p?.color ?? '')?.hex ?? '#888'}` },
-        h('div', { class: 'battle-name' }, p?.name ?? 'Neutral', h('b', {}, ` ${n}`)),
-        figures(n, colorById(p?.color ?? '')?.hex ?? '#888'),
-        h('div', { class: 'dice' }, ...dice.map((v) => h('span', { class: 'die' }, String(v)))),
+        h('div', { class: 'battle-name' }, label ?? p?.name ?? 'Neutral', h('b', {}, ` ${n}`)),
+        this.stage.ok ? '' : figures(n, colorById(p?.color ?? '')?.hex ?? '#888'),
+        h('div', { class: 'dice' }, ...dice.map((v, i) => h('span', { class: diceClass(colors[i]) }, String(v)))),
         loss > 0 ? h('div', { class: 'loss' }, `−${loss}`) : '',
       );
     const draw = (roll?: (typeof rolls)[number]) => {
       box.replaceChildren(
         h('div', { class: 'battle-title' }, title),
-        h('div', { class: 'battle-sides' }, side(attacker, a, roll?.a ?? [], roll?.aLoss ?? 0), h('div', { class: 'battle-vs' }, 'gegen'), side(defender, d, roll?.d ?? [], roll?.dLoss ?? 0)),
+        h('div', { class: 'battle-sides' }, side(attacker, a, roll?.a ?? [], roll?.aLoss ?? 0, roll?.ac, this.jointLabel(joint)), h('div', { class: 'battle-vs' }, 'gegen'), side(defender, d, roll?.d ?? [], roll?.dLoss ?? 0, roll?.dc)),
       );
     };
+    const hex = (p?: PublicPlayer) => colorById(p?.color ?? '')?.hex ?? '#888';
+    this.stage.start(`event-${this.playback!.index}-${ev.target}`, { hex: hex(attacker), n: a }, { hex: hex(defender), n: d });
     draw();
-    const perRoll = Math.max(120, Math.min(450, 2200 / Math.max(1, rolls.length)));
+    const perRoll = Math.max(250, Math.min(900, 6000 / Math.max(1, rolls.length)));
     let i = 0;
     const tick = () => {
       if (i >= rolls.length) {
         const winner = this.player(ev.winner);
-        box.append(h('div', { class: 'battle-result' }, winner ? `${winner.name} siegt.` : 'Beide Heere sind aufgerieben.'));
+        this.stage.finish(ev.spoils || (ev.winner && ev.winner === ev.player) ? 'a' : ev.winner && ev.winner === ev.opponent ? 'd' : null);
+        const result = ev.spoils ? `${this.tName(ev.target)} ist gefallen. Die Sieger kämpfen um die Beute.` : winner ? `${winner.name} siegt.` : 'Beide Heere sind aufgerieben.';
+        box.append(h('div', { class: 'battle-result' }, result));
         this.playback!.timer = window.setTimeout(done, 700);
         return;
       }
       const roll = rolls[i++]!;
       a = Math.max(0, a - roll.aLoss);
       d = Math.max(0, d - roll.dLoss);
+      roll.al?.forEach((loss, k) => {
+        if (joint[k]) joint[k].armies = Math.max(0, joint[k].armies - loss);
+      });
+      this.stage.roll(a, d, roll.aLoss, roll.dLoss, perRoll < 500);
       draw(roll);
       this.playback!.timer = window.setTimeout(tick, perRoll);
     };
@@ -722,7 +736,15 @@ export class GameScreen {
         return h('li', {}, `${ev.attacks?.length ?? 0} Angriffe rücken aus.`);
       case 'clash':
         return h('li', {}, 'Grenzgefecht ', name(ev.player), ' gegen ', name(ev.opponent), ': ', ev.winner ? name(ev.winner) : 'beide aufgerieben', ev.winner ? ' gewinnt' : '', '.');
+      case 'spoils':
+        return ev.opponent
+          ? h('li', {}, `Kriegsbeute um ${this.tName(ev.target)}: `, name(ev.player), ' gegen ', name(ev.opponent), ', ', ev.winner ? name(ev.winner) : 'beide aufgerieben', ev.winner ? ' gewinnt.' : '.')
+          : h('li', {}, name(ev.player), ` nimmt ${this.tName(ev.target)}.`);
       case 'battle':
+        if (ev.joint?.length) {
+          const who = ev.joint.flatMap((j, i) => [i > 0 ? ', ' : '', name(j.player), ` (${j.armies})`]);
+          return h('li', {}, 'Gemeinsamer Angriff von ', ...who, ` auf ${this.tName(ev.target)} (${ev.defenders}), `, ev.spoils ? 'gefallen.' : ev.winner === ev.opponent ? 'abgewehrt.' : 'erobert.');
+        }
         return h('li', {}, `${STAGE_NAMES[ev.stage ?? 3]}: `, name(ev.player), ` (${ev.armies}) auf ${this.tName(ev.target)} (${ev.defenders}), `, ev.retreat ? 'Rückzug.' : ev.winner === ev.player ? 'erobert.' : 'abgewehrt.');
       case 'move':
         return h('li', {}, name(ev.player), ` zieht ${ev.armies} nach ${this.tName(ev.target)}.`);
@@ -733,6 +755,25 @@ export class GameScreen {
       case 'victory':
         return h('li', { class: 'big' }, name(ev.player), ' gewinnt die Partie!');
     }
+  }
+
+  private battleTitle(kind: string, stage: number | undefined, from: string[], target: string | undefined, joint: boolean): string {
+    if (kind === 'clash') return `Grenzgefecht zwischen ${this.tName(target)} und ${this.tName(from[0])}`;
+    if (kind === 'spoils') return `Kriegsbeute: Kampf um ${this.tName(target)}`;
+    const prefix = joint ? 'Gemeinsamer Angriff' : (STAGE_NAMES[stage ?? 3] ?? 'Angriff');
+    return `${prefix}: ${from.map((f) => this.tName(f)).join(' + ')} → ${this.tName(target)}`;
+  }
+
+  /** Namen aller Angreifer eines gemeinsamen Angriffs mit ihren Armeen. */
+  private jointLabel(joint: { player: string; armies: number }[]): string | undefined {
+    if (joint.length === 0) return undefined;
+    return joint.map((j) => `${this.playerName(j.player)} ${j.armies}`).join(' + ') + ' =';
+  }
+
+  private hideBattle(): void {
+    const box = document.getElementById('g-battle');
+    if (box) box.hidden = true;
+    this.stage.hide();
   }
 
   // --- Live-Kampf mit Würfeln-Knopf ---
@@ -751,7 +792,7 @@ export class GameScreen {
     const live = this.view.phase === 'resolving' ? this.view.live : undefined;
     if (!live) {
       this.liveRolls = -1;
-      if (!this.playback || this.playback.live || this.playback.done) box.hidden = true;
+      if (!this.playback || this.playback.live || this.playback.done) this.hideBattle();
       return;
     }
     if (live.stage !== this.liveStage) {
@@ -760,24 +801,30 @@ export class GameScreen {
       if (this.playback) this.playback.stage = live.stage;
     }
     box.hidden = false;
+    const ui = $('#g-battle-ui');
     const me = this.playerId();
     const fresh = live.rolls.length !== this.liveRolls;
-    this.liveRolls = live.rolls.length;
+    const hexOf = (id?: string) => colorById(this.player(id)?.color ?? '')?.hex ?? '#888';
+    const liveKey = `live-${live.kind}-${live.target}-${live.from.join('+')}-${live.attacker}`;
     const last = live.rolls[live.rolls.length - 1];
+    if (this.stage.started(liveKey)) {
+      if (fresh && last) this.stage.roll(live.armies, live.defenders, last.aLoss, last.dLoss, !live.waiting);
+    } else {
+      this.stage.start(liveKey, { hex: hexOf(live.attacker), n: live.armies }, { hex: hexOf(live.defender), n: live.defenders });
+    }
+    if (live.armies === 0 || live.defenders === 0) this.stage.finish(live.armies > 0 ? 'a' : live.defenders > 0 ? 'd' : null);
+    this.liveRolls = live.rolls.length;
     const attacker = this.player(live.attacker);
     const defender = this.player(live.defender);
-    const title =
-      live.kind === 'clash'
-        ? `Grenzgefecht zwischen ${this.tName(live.target)} und ${this.tName(live.from[0])}`
-        : `${STAGE_NAMES[live.stage] ?? 'Angriff'}: ${live.from.map((f) => this.tName(f)).join(' + ')} → ${this.tName(live.target)}`;
-    const side = (p: PublicPlayer | undefined, n: number, dice: number[], loss: number, ready: boolean) => {
+    const title = this.battleTitle(live.kind, live.stage, live.from, live.target, !!live.joint?.length);
+    const side = (p: PublicPlayer | undefined, n: number, dice: number[], loss: number, ready: boolean, colors: number[] = []) => {
       const hex = colorById(p?.color ?? '')?.hex ?? '#888';
       return h(
         'div',
         { class: 'battle-side', style: `--player: ${hex}` },
-        h('div', { class: 'battle-name' }, p?.name ?? 'Neutral', h('b', {}, ` ${n}`)),
-        figures(n, hex),
-        h('div', { class: 'dice' }, ...dice.map((v) => h('span', { class: fresh ? 'die' : 'die still' }, String(v)))),
+        h('div', { class: 'battle-name' }, (p?.id === live.attacker ? this.jointLabel(live.joint ?? []) : undefined) ?? p?.name ?? 'Neutral', h('b', {}, ` ${n}`)),
+        this.stage.ok ? '' : figures(n, hex),
+        h('div', { class: 'dice' }, ...dice.map((v, i) => h('span', { class: `${diceClass(colors[i])}${fresh ? '' : ' still'}` }, String(v)))),
         loss > 0 ? h('div', { class: 'loss' }, `−${loss}`) : '',
         live.waiting && !live.blitz ? h('div', { class: ready ? 'ready yes' : 'ready' }, ready ? 'bereit' : 'wartet …') : '',
       );
@@ -794,14 +841,14 @@ export class GameScreen {
     } else if (live.waiting) {
       controls.push(h('span', { class: 'hint' }, 'Die Feldherren würfeln …'));
     }
-    box.replaceChildren(
+    ui.replaceChildren(
       h('div', { class: 'battle-title' }, title),
       h(
         'div',
         { class: 'battle-sides' },
-        side(attacker, live.armies, last?.a ?? [], last?.aLoss ?? 0, live.attackerReady),
+        side(attacker, live.armies, last?.a ?? [], last?.aLoss ?? 0, live.attackerReady, last?.ac),
         h('div', { class: 'battle-vs' }, 'gegen'),
-        side(defender, live.defenders, last?.d ?? [], last?.dLoss ?? 0, live.defenderReady),
+        side(defender, live.defenders, last?.d ?? [], last?.dLoss ?? 0, live.defenderReady, last?.dc),
       ),
       h('div', { class: 'battle-controls row' }, ...controls, h('span', { id: 'live-countdown', class: 'hint' })),
     );

@@ -41,12 +41,14 @@ type Server struct {
 	clients map[*client]struct{}
 
 	// Partie. Sperrreihenfolge: gameMu vor mu.
-	gameMu   sync.Mutex
-	game     *game.Game
-	timing   Timing
-	timer    *time.Timer
-	deadline time.Time
-	phaseSeq int
+	gameMu sync.Mutex
+	game   *game.Game
+	timing Timing
+	// Würfeltabelle für neue Partien (Admin-Panel)
+	diceRules game.DiceRules
+	timer     *time.Timer
+	deadline  time.Time
+	phaseSeq  int
 
 	// Würfeln-Knopf: Signal an den wartenden Kampf, Rückzugswunsch.
 	diceSignal       chan struct{}
@@ -59,7 +61,7 @@ type client struct {
 }
 
 func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejected, log *slog.Logger) *Server {
-	s := &Server{cfg: cfg, maps: maps, rejected: rejected, log: log, clients: map[*client]struct{}{}, timing: cfg.Timing, diceSignal: make(chan struct{}, 1)}
+	s := &Server{cfg: cfg, maps: maps, rejected: rejected, log: log, clients: map[*client]struct{}{}, timing: cfg.Timing, diceSignal: make(chan struct{}, 1), diceRules: game.DefaultDice()}
 	if s.timing == (Timing{}) {
 		s.timing = DefaultTiming()
 	}

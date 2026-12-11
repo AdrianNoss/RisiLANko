@@ -2,6 +2,7 @@ import './style.css';
 import { $, h } from './dom.ts';
 import type { MapSummary } from './map.ts';
 import type { LobbyState } from './protocol.ts';
+import { DICE_NAMES, defaultDice, diceClass, type DiceRules } from './dice.ts';
 
 interface Overview {
   maps: MapSummary[];
@@ -19,6 +20,7 @@ interface Settings {
   allowRounds: boolean;
   allowMission: boolean;
   allowTeams: boolean;
+  dice?: DiceRules;
 }
 
 type NumberKey = 'planSeconds' | 'placeSeconds' | 'autoDiceSeconds' | 'smallBattle';
@@ -37,7 +39,63 @@ const SETTING_FIELDS: { key: NumberKey; label: string; hint: string; min: number
   { key: 'smallBattle', label: 'Kleine Kämpfe automatisch unter (Armeen je Seite)', hint: '0 = aus. Sonst laufen Kämpfe, in denen beide Seiten weniger Armeen haben, ohne Würfeln-Knopf.', min: 0, max: 100 },
 ];
 
+/** Tabelle der Farbwürfel: Seiten je Auge und Armeegrenzen. */
+function diceEditor(start: DiceRules): { el: HTMLElement; read: () => DiceRules } {
+  const faces: HTMLInputElement[][] = [];
+  const attack: HTMLInputElement[] = [];
+  const defense: HTMLInputElement[] = [];
+  const damage: HTMLInputElement[] = [];
+  const num = (v: number, min: number, max: number, label: string) =>
+    h('input', { type: 'number', min: String(min), max: String(max), value: String(v), required: true, class: 'dice-num', 'aria-label': label });
+  const body = h('tbody');
+  const fill = (d: DiceRules) => {
+    faces.length = attack.length = defense.length = damage.length = 0;
+    body.replaceChildren(
+      ...DICE_NAMES.map((name, c) => {
+        faces[c] = d.faces[c]!.map((n, i) => num(n, 0, 20, `${name}: Seiten mit ${i + 1} Augen`));
+        const cells = faces[c]!.map((input) => h('td', {}, input));
+        let a: Node = document.createTextNode('immer');
+        let df: Node = document.createTextNode('immer');
+        if (c > 0) {
+          attack[c - 1] = num(d.attack[c - 1] ?? 0, 0, 999, `${name}: Angreifer ab Armeen`);
+          defense[c - 1] = num(d.defense[c - 1] ?? 0, 0, 999, `${name}: Verteidiger ab Armeen`);
+          a = attack[c - 1]!;
+          df = defense[c - 1]!;
+        }
+        damage[c] = num(d.damage?.[c] ?? c + 1, 1, 20, `${name}: Verluste pro Vergleich`);
+        return h('tr', {}, h('th', {}, h('span', { class: diceClass(c) }, ''), ' ', name), ...cells, h('td', {}, a), h('td', {}, df), h('td', {}, damage[c]!));
+      }),
+    );
+  };
+  fill(start);
+  const el = h(
+    'fieldset',
+    { class: 'setting dice-editor' },
+    h('legend', {}, 'Farbwürfel (gilt ab der nächsten Partie)'),
+    h(
+      'div',
+      { class: 'scroll' },
+      h(
+        'table',
+        {},
+        h('thead', {}, h('tr', {}, h('th', {}, 'Farbe'), ...[1, 2, 3, 4, 5, 6].map((p) => h('th', {}, `${p}er`)), h('th', {}, 'Angriff ab'), h('th', {}, 'Verteidigung ab'), h('th', {}, 'Verlust'))),
+        body,
+      ),
+    ),
+    h('small', { class: 'hint' }, 'Zahlen unter 1er bis 6er = wie viele Seiten des Würfels dieses Auge zeigen (Standard: 12 Seiten). Jede Front würfelt einen Würfel nach ihrer Armeezahl gegen den Würfel des Verteidigers; Gleichstand gewinnt der Angreifer. Wer verliert, büßt so viele Armeen ein, wie „Verlust“ beim schwächsten Würfel des Wurfs angibt. 0 bei „ab“ = diese Farbe gibt es nicht.'),
+    h('button', { type: 'button', onclick: () => fill(defaultDice()) }, 'Standardtabelle'),
+  );
+  const read = (): DiceRules => ({
+    faces: faces.map((row) => row.map((i) => Number(i.value))),
+    attack: attack.map((i) => Number(i.value)),
+    defense: defense.map((i) => Number(i.value)),
+    damage: damage.map((i) => Number(i.value)),
+  });
+  return { el, read };
+}
+
 function settingsPanel(current: Settings): HTMLElement {
+  const dice = diceEditor(current.dice ?? defaultDice());
   const inputs = new Map<NumberKey, HTMLInputElement>();
   const flags = new Map<FlagKey, HTMLInputElement>();
   const status = h('p', { class: 'hint' });
@@ -47,7 +105,7 @@ function settingsPanel(current: Settings): HTMLElement {
       class: 'settings',
       onsubmit: async (e: Event) => {
         e.preventDefault();
-        const body: Record<string, number | boolean> = {};
+        const body: Record<string, number | boolean | DiceRules> = { dice: dice.read() };
         for (const [key, input] of inputs) body[key] = Number(input.value);
         for (const [key, input] of flags) body[key] = input.checked;
         const res = await fetch('/api/admin/settings', {
@@ -77,6 +135,7 @@ function settingsPanel(current: Settings): HTMLElement {
       }),
       h('small', { class: 'hint' }, 'Weltherrschaft ist immer möglich. Das Rundenlimit stellt der Gastgeber in der Lobby ein.'),
     ),
+    dice.el,
     h('button', { type: 'submit', class: 'primary' }, 'Speichern'),
     status,
   );

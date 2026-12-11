@@ -54,6 +54,8 @@ type Rules struct {
 	MaxSurges int
 	// Mindestnachschub pro Runde.
 	MinReinforcement int
+	// Farbwürfel für alle Kämpfe.
+	Dice DiceRules
 }
 
 // DefaultRules sind die Startwerte aus dem Spielkonzept v0.1.
@@ -68,6 +70,7 @@ func DefaultRules() Rules {
 		ForcedTradeAt:    5,
 		MaxSurges:        2,
 		MinReinforcement: 3,
+		Dice:             DefaultDice(),
 	}
 }
 
