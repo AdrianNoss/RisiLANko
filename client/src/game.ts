@@ -137,11 +137,17 @@ export class GameScreen {
     this.clock = window.setInterval(() => this.renderClock(), 250);
     soundOn();
     document.addEventListener('keydown', this.onKey);
+    window.addEventListener('resize', this.onResize);
   }
+
+  private readonly onResize = () => {
+    if (this.view) this.renderPlayers();
+  };
 
   destroy(): void {
     window.clearInterval(this.clock);
     document.removeEventListener('keydown', this.onKey);
+    window.removeEventListener('resize', this.onResize);
     closeSummary();
     for (const w of this.windows) w.destroy();
     silence();
@@ -1308,12 +1314,26 @@ export class GameScreen {
             style: `--player: ${color?.hex ?? '#888'}`,
             title: `${p.name}${team}\n${detail}\n${rounds ? t('Gebiete / Armeen / Nachschub / Karten / Punkte') : t('Gebiete / Armeen / Nachschub / Karten')}`,
           },
-          h('span', { class: 'crest' }, color?.crest.slice(0, 1) ?? '?'),
+          h('span', { class: 'crest', 'data-initials': p.name.slice(0, 2) }, color?.crest.slice(0, 1) ?? '?'),
           h('span', { class: 'g-player-name' }, p.name),
           this.playerState(p, connected.get(p.id) === false, planning),
         );
       }),
     );
+    this.fitPlayers(list);
+  }
+
+  /**
+   * Die Feldherrenleiste muss auch bei 10 Spielern in den Streifen passen:
+   * erst werden Namen gekürzt, dann nur noch Wappen mit Bereitschaftspunkt
+   * gezeigt (Name im Tooltip).
+   */
+  private fitPlayers(list: HTMLElement): void {
+    for (const level of ['', 'fit-short', 'fit-compact', 'fit-tiny']) {
+      list.classList.remove('fit-short', 'fit-compact', 'fit-tiny');
+      if (level) list.classList.add(level);
+      if (list.scrollWidth <= list.clientWidth + 1) return;
+    }
   }
 
   private playerState(p: PublicPlayer, offline: boolean, planning: boolean): HTMLElement | string {

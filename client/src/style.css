@@ -1141,7 +1141,25 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .top-left .g-player + .g-player { margin-top: 0; }
 .top-left .crest { width: 1.7rem; height: 1.7rem; font-size: 0.8rem; flex: none; }
 .top-left .g-player-name { font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 7rem; }
-.top-left .ready-chip { padding: 0 6px; }
+.top-left .ready-chip { padding: 0 6px; flex: none; }
+.top-left .g-player { flex: none; position: relative; }
+/* Viele Feldherren: erst Namen kürzen, dann nur Wappen mit Punkt für die Bereitschaft. */
+.top-left.fit-short .g-player-name { max-width: 3.2rem; }
+.top-left.fit-compact .g-player-name,
+.top-left.fit-tiny .g-player-name { display: none; }
+.top-left.fit-compact .g-player,
+.top-left.fit-tiny .g-player { padding: 0.15rem; }
+.top-left.fit-compact .ready-chip,
+.top-left.fit-tiny .ready-chip { position: absolute; right: -2px; bottom: -2px; width: 0.95rem; height: 0.95rem; padding: 0; border-radius: 50%; font-size: 0.6rem; line-height: 0.95rem; text-align: center; background: var(--surface-highest); }
+.top-left.fit-compact .ready-chip.yes,
+.top-left.fit-tiny .ready-chip.yes { background: #cfe5c4; }
+.top-left.fit-compact .crest,
+.top-left.fit-tiny .crest { font-size: 0; }
+.top-left.fit-compact .crest::after,
+.top-left.fit-tiny .crest::after { content: attr(data-initials); font-size: 0.72rem; }
+.top-left.fit-tiny { gap: 0.2rem; }
+.top-left.fit-tiny .crest { width: 1.45rem; height: 1.45rem; font-size: 0.7rem; }
+.top-left.fit-tiny .bar-count { padding: 2px 5px; }
 .bar-count { flex: none; padding: 2px 8px; border-radius: 8px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; background: var(--surface-highest); color: var(--on-surface-variant); }
 .bar-count.done { background: #cfe5c4; color: #1f4a1a; }
 .top-right .budget { white-space: nowrap; align-items: baseline; }
@@ -1163,9 +1181,13 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .bottom-dock > .float-win.collapsed { width: auto; flex: none; }
 .g-report .g-log { max-height: none; }
 .game:has(.battle:not([hidden])) .g-report { display: none; }
-@media (max-width: 1100px) {
-  .top-strip { flex-wrap: wrap; }
-  .top-strip .game-bar { order: -1; flex-basis: 100%; max-width: none; }
+/* Schmale Bildschirme: Rundenanzeige in eigener Zeile, die Karte rückt nach unten. */
+@media (max-width: 1400px) {
+  .top-strip { flex-wrap: wrap; row-gap: 0.4rem; }
+  .top-strip .game-bar { order: -1; flex: 1 1 100%; max-width: none; justify-content: center; }
+  .top-strip .game-bar > .narrator { margin-left: 0; }
+  .g-map { padding-top: 8rem; }
+  .gate-card { top: 7.9rem; }
 }
 .music-table .center { text-align: center; }
 .music-table input[type='radio'] { width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }
