@@ -26,6 +26,7 @@ type clientMessage struct {
 	Action  string         `json:"action,omitempty"`  // dice: roll, retreat, blitz
 	Team    int            `json:"team,omitempty"`    // setTeam
 	Variant *lobby.Variant `json:"variant,omitempty"` // setVariant
+	Rounds  int            `json:"rounds,omitempty"`  // pact: Laufzeit eines Angebots
 	// reclaim: getrennter Spieler, dessen Platz diese Verbindung übernimmt
 	PlayerID string `json:"playerId,omitempty"`
 }

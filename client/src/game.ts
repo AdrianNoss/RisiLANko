@@ -1,4 +1,4 @@
-import { place, t, tNodes, tServer } from './i18n.ts';
+import { place, t, tn, tNodes, tServer } from './i18n.ts';
 import { colorById, teamName } from './constants.ts';
 import type { Connection } from './connection.ts';
 import { $, h } from './dom.ts';
@@ -13,7 +13,7 @@ import { attachZoom } from './mapzoom.ts';
 import { STAGE_NAMES, say, silence, type NarratorMoment } from './narrator.ts';
 import { soundOff, soundOn, victoryMusic } from './sound.ts';
 import { unitArt } from './cardart.ts';
-import type { Attack, Card, CardSymbol, Gate, GameEvent, GameView, LiveBattle, LobbyState, Orders, PublicPlayer, TerritoryState } from './protocol.ts';
+import type { Attack, Card, CardSymbol, Gate, GameEvent, GameView, LiveBattle, LobbyState, Orders, Pact, PublicPlayer, TerritoryState } from './protocol.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Was ein gewähltes Gebiet in der Planung bedeutet: Angriff von dort, Vorstoß von dort oder Verschieben. */
@@ -105,6 +105,12 @@ export class GameScreen {
   private summaryShown = false;
   private victoryPlayed = false;
   private readonly stage = new BattleStage();
+  /** Bündnisse: Formular im Fenster und schon bekannte Pakte und Angebote (für Hinweise). */
+  private pactTo = '';
+  private pactRounds = 3;
+  private pactsKey = '';
+  private knownPacts: Set<string> | null = null;
+  private knownOffers = new Set<string>();
 
   constructor(
     private readonly root: HTMLElement,
@@ -117,7 +123,9 @@ export class GameScreen {
     cards.root.classList.add('g-cards');
     const report = floatWin({ id: 'report', title: t('Bericht'), key: 'r', side: 'bottom-right', bodyId: 'g-report', defaultOpen: false });
     report.root.classList.add('g-report');
-    this.windows = [cards, report];
+    const pacts = floatWin({ id: 'pacts', title: t('Bündnisse'), key: 'b', side: 'bottom-right', bodyId: 'g-pacts', defaultOpen: false });
+    pacts.root.classList.add('g-pacts');
+    this.windows = [cards, report, pacts];
     root.replaceChildren(
       h(
         'div',
@@ -191,6 +199,7 @@ export class GameScreen {
       this.announce = announce[view.phase] ?? null;
     }
     this.narrateGate();
+    this.notePacts();
 
     void this.ensureMap(view.mapId).then(() => {
       const ended = view.phase === 'resolving' || view.phase === 'review' || view.phase === 'finished';
@@ -297,6 +306,7 @@ export class GameScreen {
       shape.classList.toggle('mine', st.owner === this.playerId());
       shape.classList.toggle('selected', planning && this.selected === t.id);
       shape.classList.toggle('target', planning && targets.has(t.id));
+      shape.classList.toggle('pact-target', planning && targets.has(t.id) && this.pactActiveWith(st.owner));
       const live = this.view.phase === 'resolving' ? this.view.live : undefined;
       shape.classList.toggle('fighting', !!live && (live.target === t.id || live.from.includes(t.id)));
       const blink = !!this.gate?.territories?.includes(t.id) && this.gate.kind !== 'stage';
@@ -764,6 +774,10 @@ export class GameScreen {
         this.narrate('eliminated', { name: this.playerName(ev.player) });
         wait = 1600;
         break;
+      case 'breach':
+        this.narrate('breach', { name: this.playerName(ev.player), victim: this.playerName(ev.opponent) });
+        wait = pb.live ? 1200 : 2000;
+        break;
       case 'victory':
         wait = 0;
         break;
@@ -876,6 +890,8 @@ export class GameScreen {
         return h('li', {}, ...tNodes('{a} zieht eine Nachschubkarte.', { a: name(ev.player) }));
       case 'eliminated':
         return h('li', { class: 'big' }, ...tNodes('{a} scheidet aus.', { a: name(ev.player) }));
+      case 'breach':
+        return h('li', { class: 'big breach' }, ...tNodes('Verrat! {a} bricht den Pakt mit {b} und greift {place} an.', { a: name(ev.player), b: name(ev.opponent), place: this.tName(ev.target) }));
       case 'victory':
         return h('li', { class: 'big' }, ...tNodes('{a} gewinnt die Partie!', { a: name(ev.player) }));
     }
@@ -1006,8 +1022,10 @@ export class GameScreen {
     if (gate.kind === 'attacks') {
       const count = this.view.events?.find((e) => e.kind === 'march')?.attacks?.length ?? 0;
       box.title = count ? t('{n} Angriffe sind auf der Karte eingezeichnet. Die Kämpfe beginnen, wenn alle bestätigt haben.', { n: count }) : t('Alle geplanten Angriffe sind auf der Karte eingezeichnet. Die Kämpfe beginnen, wenn alle bestätigt haben.');
+      const breaches = (this.view.events ?? []).filter((e) => e.kind === 'breach');
       box.replaceChildren(
         h('h2', {}, t('Die Angriffe stehen fest')),
+        ...breaches.map((e) => h('span', { class: 'gate-breach', title: t('Verrat! {a} bricht den Pakt mit {b} und greift {place} an.', { a: this.playerName(e.player), b: this.playerName(e.opponent), place: this.tName(e.target) }) }, breakIcon(), t('{a} bricht den Pakt mit {b}', { a: this.playerName(e.player), b: this.playerName(e.opponent) }))),
         list,
         controls(t('Weiter (Leertaste)'), t('Die Feldherren sehen sich die Lage an …')),
       );
@@ -1248,6 +1266,7 @@ export class GameScreen {
     this.paintMap();
     this.renderSide();
     this.renderCards();
+    this.renderPacts();
     this.renderLive();
     this.renderGate();
     this.placeGate();
@@ -1308,15 +1327,20 @@ export class GameScreen {
         const color = colorById(p.color);
         const detail = p.eliminated ? t('ausgeschieden') : t('{g} G · {a} A · +{i} · {k} K', { g: p.territories, a: p.armies, i: p.income, k: p.cards }) + (rounds ? t(' · {n} P', { n: raw.score }) : '');
         const team = p.team && this.view.variant?.teams ? ` · ${teamName(p.team)}` : '';
+        const pact = p.id !== this.playerId() && !p.eliminated ? this.pactWith(p.id) : undefined;
+        const pactText = pact ? this.pactSpan(pact, true) : '';
+        const breaches = raw.breaches ?? 0;
+        const breachText = breaches ? t('Paktbrecher: hat {n}× einen Pakt gebrochen', { n: breaches }) : '';
         return h(
           'li',
           {
             class: `g-player${p.eliminated ? ' out' : ''}${p.id === this.playerId() ? ' mine' : ''}`,
             style: `--player: ${color?.hex ?? '#888'}`,
-            title: `${p.name}${team}\n${detail}\n${rounds ? t('Gebiete / Armeen / Nachschub / Karten / Punkte') : t('Gebiete / Armeen / Nachschub / Karten')}`,
+            title: `${p.name}${team}\n${detail}\n${rounds ? t('Gebiete / Armeen / Nachschub / Karten / Punkte') : t('Gebiete / Armeen / Nachschub / Karten')}${pactText ? `\n${pactText}` : ''}${breachText ? `\n${breachText}` : ''}`,
           },
           h('span', { class: 'crest', 'data-initials': p.name.slice(0, 2) }, color?.crest.slice(0, 1) ?? '?'),
           h('span', { class: 'g-player-name' }, p.name),
+          pact || breaches ? h('span', { class: 'g-player-marks' }, pact ? h('span', { class: 'pact-mark', title: pactText }, linkIcon()) : '', breaches ? h('span', { class: 'breach-mark', title: breachText }, breakIcon(), breaches > 1 ? String(breaches) : '') : '') : '',
           this.playerState(p, connected.get(p.id) === false, planning),
         );
       }),
@@ -1491,6 +1515,7 @@ export class GameScreen {
         },
       },
       h('p', {}, h('b', {}, labels[p.kind]), `: ${this.tName(p.from)} → ${this.tName(p.to)}`),
+      p.kind !== 'move' && this.breaksPact(p.to) ? h('p', { class: 'pact-warn' }, breakIcon(), this.breakWarning(p.to)) : '',
       h('div', { class: 'row' }, range, num),
       h('div', { class: 'row' }, h('button', { type: 'submit', class: 'primary' }, t('Übernehmen')), h('button', { type: 'button', onclick: () => { this.pending = null; this.render(); } }, t('Abbrechen'))),
     );
@@ -1589,6 +1614,143 @@ export class GameScreen {
     body.replaceChildren(...parts);
   }
 
+  // --- Bündnisse ---
+
+  /** Pakt (laufend oder kommend) zwischen mir und other. */
+  private pactWith(other: string | undefined): Pact | undefined {
+    const me = this.playerId();
+    if (!other || other === me) return undefined;
+    return (this.view.pacts ?? []).find((p) => (p.a === me && p.b === other) || (p.b === me && p.a === other));
+  }
+
+  /** Gilt in der laufenden Runde ein Pakt zwischen mir und other? */
+  private pactActiveWith(other: string | undefined): boolean {
+    const p = this.pactWith(other);
+    return !!p && p.since <= this.view.round && this.view.round <= p.until;
+  }
+
+  /** Bricht ein Angriff auf dieses Gebiet einen Pakt? */
+  private breaksPact(territory: string): boolean {
+    const owner = this.owner(territory);
+    return owner !== this.playerId() && this.pactActiveWith(owner);
+  }
+
+  private breakWarning(territory: string): string {
+    return t('{name} ist dein Paktpartner. Ein Angriff bricht den Pakt, und alle sehen es.', { name: this.playerName(this.owner(territory)) });
+  }
+
+  /** Laufzeit eines Pakts als Text, auf Wunsch als Pakt mit mir. */
+  private pactSpan(p: Pact, withMe = false): string {
+    const span = p.since > this.view.round ? t('Runde {a} bis {b}', { a: p.since, b: p.until }) : p.until === this.view.round ? t('nur noch diese Runde') : t('bis Runde {n}', { n: p.until });
+    return withMe ? t('Pakt mit dir: {span}', { span }) : span;
+  }
+
+  /** Hinweis in der Rundenanzeige, wenn ein Pakt geschlossen wird oder mir einer angeboten wird. */
+  private notePacts(): void {
+    const me = this.playerId();
+    const pacts = new Set((this.view.pacts ?? []).map((p) => `${p.a}|${p.b}|${p.since}`));
+    const incoming = (this.view.you?.offers ?? []).filter((o) => o.to === me);
+    const offers = new Set(incoming.map((o) => o.from));
+    if (this.knownPacts) {
+      const fresh = (this.view.pacts ?? []).find((p) => !this.knownPacts!.has(`${p.a}|${p.b}|${p.since}`));
+      const offer = incoming.find((o) => !this.knownOffers.has(o.from));
+      if (fresh) this.narrate('pact', { a: this.playerName(fresh.a), b: this.playerName(fresh.b) });
+      else if (offer) this.note(t('{name} bietet dir einen Waffenstillstand für {n} Runden an (Taste B).', { name: this.playerName(offer.from), n: offer.rounds }));
+    }
+    this.knownPacts = pacts;
+    this.knownOffers = offers;
+  }
+
+  /** Zeigt einen Text in der Rundenanzeige, ohne Sprecher. */
+  private note(text: string): void {
+    const el = document.getElementById('g-narrator');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+  }
+
+  /** Fenster Bündnisse: Angebote, laufende Pakte, neues Angebot und alle Paktbrüche. */
+  private renderPacts(): void {
+    const body = document.getElementById('g-pacts');
+    const win = this.windows[2];
+    if (!body || !win || !this.view) return;
+    const me = this.playerId();
+    const you = this.view.you;
+    const offers = you?.offers ?? [];
+    const incoming = offers.filter((o) => o.to === me);
+    const outgoing = offers.filter((o) => o.from === me);
+    const pacts = this.view.pacts ?? [];
+    const breaches = this.view.breaches ?? [];
+    const canAct = !!you && !this.me()?.eliminated && this.view.phase !== 'finished';
+    const candidates = canAct ? this.view.players.filter((p) => p.id !== me && !p.eliminated && !this.allied(p.id) && !this.pactWith(p.id) && !outgoing.some((o) => o.to === p.id)) : [];
+    if (!candidates.some((p) => p.id === this.pactTo)) this.pactTo = candidates[0]?.id ?? '';
+    const mine = pacts.filter((p) => p.a === me || p.b === me).length;
+    win.setBadge(incoming.length ? tn(incoming.length, '{n} Angebot', '{n} Angebote') : mine ? String(mine) : '', incoming.length > 0);
+
+    // Nur neu bauen, wenn sich etwas ändert, sonst schließt eine offene Auswahl.
+    const key = JSON.stringify([this.view.round, this.view.phase, canAct, offers, pacts, breaches, candidates.map((p) => p.id), this.pactTo, this.pactRounds, this.view.players.map((p) => p.name)]);
+    if (key === this.pactsKey) return;
+    this.pactsKey = key;
+
+    const name = (id: string) => {
+      const p = this.player(id);
+      return h('b', { style: `color: ${colorById(p?.color ?? '')?.hex ?? 'inherit'}` }, p?.name ?? '—');
+    };
+    const send = (action: 'offer' | 'accept' | 'decline' | 'withdraw', to: string, rounds?: number) => this.conn.send({ t: 'pact', action, to, rounds });
+    const parts: (HTMLElement | string)[] = [];
+    for (const o of incoming) {
+      parts.push(
+        h(
+          'div',
+          { class: 'pact-offer' },
+          h('p', {}, ...tNodes(o.rounds === 1 ? '{name} bietet dir einen Waffenstillstand für 1 Runde an.' : '{name} bietet dir einen Waffenstillstand für {n} Runden an.', { name: name(o.from), n: o.rounds })),
+          h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => send('accept', o.from) }, t('Annehmen')), h('button', { onclick: () => send('decline', o.from) }, t('Ablehnen'))),
+        ),
+      );
+    }
+    if (pacts.length) {
+      parts.push(
+        h(
+          'ul',
+          { class: 'pact-list' },
+          ...pacts.map((p) => h('li', { class: p.a === me || p.b === me ? 'mine' : '' }, linkIcon(), ' ', name(p.a), ' & ', name(p.b), h('span', { class: 'hint' }, ` · ${this.pactSpan(p)}`))),
+        ),
+      );
+    } else {
+      parts.push(h('p', { class: 'hint' }, t('Noch keine Pakte.')));
+    }
+    for (const o of outgoing) {
+      parts.push(h('div', { class: 'row pact-out' }, h('span', {}, ...tNodes('Angebot an {name}: {n} Runden, wartet …', { name: name(o.to), n: o.rounds })), h('button', { onclick: () => send('withdraw', o.to) }, t('Zurückziehen'))));
+    }
+    if (canAct && candidates.length) {
+      const who = h('select', { 'aria-label': t('Feldherr'), onchange: (e: Event) => (this.pactTo = (e.target as HTMLSelectElement).value) }, ...candidates.map((p) => h('option', { value: p.id, selected: p.id === this.pactTo }, p.name)));
+      const rounds = h(
+        'select',
+        { 'aria-label': t('Laufzeit'), onchange: (e: Event) => (this.pactRounds = Number((e.target as HTMLSelectElement).value)) },
+        ...Array.from({ length: 10 }, (_, i) => i + 1).map((n) => h('option', { value: String(n), selected: n === this.pactRounds }, n === 1 ? t('1 Runde') : t('{n} Runden', { n }))),
+      );
+      parts.push(
+        h(
+          'form',
+          { class: 'row pact-form', onsubmit: (e: Event) => { e.preventDefault(); if (this.pactTo) send('offer', this.pactTo, this.pactRounds); } },
+          who,
+          rounds,
+          h('button', { type: 'submit', class: 'primary' }, t('Pakt anbieten')),
+        ),
+      );
+    }
+    if (canAct) parts.push(h('p', { class: 'hint pact-rule' }, this.view.phase === 'placement' || this.view.phase === 'reinforce' ? t('Ein Pakt gilt ab dieser Runde. Wer den Partner angreift, bricht ihn, und alle sehen es.') : t('Ein Pakt gilt ab der nächsten Runde. Wer den Partner angreift, bricht ihn, und alle sehen es.')));
+    if (breaches.length) {
+      parts.push(
+        h('h3', {}, t('Gebrochene Pakte')),
+        h('ul', { class: 'pact-breaches' }, ...breaches.map((b) => h('li', {}, breakIcon(), ' ', ...tNodes('Runde {r}: {a} bricht den Pakt mit {b} ({place}).', { r: b.round, a: name(b.player), b: name(b.victim), place: this.tName(b.target) })))),
+      );
+    }
+    body.replaceChildren(...parts);
+  }
+
   private ordersList(): HTMLElement {
     const items: HTMLElement[] = [];
     const remove = (label: string, fn: () => void) => h('button', { class: 'x', title: t('Entfernen'), 'aria-label': t('{what} entfernen', { what: label }), onclick: fn }, '×');
@@ -1608,9 +1770,10 @@ export class GameScreen {
         this.changed();
       })));
     }
-    for (const a of this.draft.attacks ?? []) items.push(h('li', { class: 'o-attack' }, t('Angriff {a} → {b}: {n}', { a: this.tName(a.from), b: this.tName(a.to), n: a.armies }), remove(t('Angriff'), () => this.removeAttack(a))));
+    const breach = (to: string) => (this.breaksPact(to) ? h('span', { class: 'pact-warn', title: this.breakWarning(to) }, ' ', breakIcon(), t('bricht den Pakt')) : '');
+    for (const a of this.draft.attacks ?? []) items.push(h('li', { class: 'o-attack' }, t('Angriff {a} → {b}: {n}', { a: this.tName(a.from), b: this.tName(a.to), n: a.armies }), breach(a.to), remove(t('Angriff'), () => this.removeAttack(a))));
     for (const s of this.draft.surges ?? []) {
-      items.push(h('li', { class: 'o-surge' }, t('Vorstoß {a} → {b}: bis {n}', { a: this.tName(s.from), b: this.tName(s.to), n: s.armies }), remove(t('Vorstoß'), () => {
+      items.push(h('li', { class: 'o-surge' }, t('Vorstoß {a} → {b}: bis {n}', { a: this.tName(s.from), b: this.tName(s.to), n: s.armies }), breach(s.to), remove(t('Vorstoß'), () => {
         this.draft.surges = (this.draft.surges ?? []).filter((x) => x !== s);
         this.changed();
       })));
@@ -1627,4 +1790,23 @@ export class GameScreen {
         : t('Noch keine Befehle. Ohne Befehle greifst du in dieser Runde nicht an.');
     return h('ul', { class: 'orders' }, ...(items.length > 0 ? items : [h('li', { class: 'hint' }, empty)]));
   }
+}
+
+/** Kettenglied: Zeichen für einen Pakt. */
+function linkIcon(): SVGSVGElement {
+  return icon('pact-icon', '<path d="M6.5 9.5l3-3" /><path d="M7.8 4.2l1.1-1.1a2.6 2.6 0 0 1 3.7 3.7l-1.1 1.1" /><path d="M8.2 11.8l-1.1 1.1a2.6 2.6 0 0 1-3.7-3.7l1.1-1.1" />');
+}
+
+/** Gesprengtes Kettenglied: Zeichen für einen gebrochenen Pakt. */
+function breakIcon(): SVGSVGElement {
+  return icon('breach-icon', '<path d="M7.8 4.2l1.1-1.1a2.6 2.6 0 0 1 3.7 3.7l-1.1 1.1" /><path d="M8.2 11.8l-1.1 1.1a2.6 2.6 0 0 1-3.7-3.7l1.1-1.1" /><path d="M6 2.5v1.5M2.5 6h1.5M10 13.5V12M13.5 10H12" />');
+}
+
+function icon(cls: string, paths: string): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('class', `icon ${cls}`);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = paths;
+  return svg;
 }

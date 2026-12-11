@@ -31,6 +31,10 @@ type Game struct {
 	Live *LiveBattle
 	// Stand nach jeder Runde, für die Auswertung (Runde 0 = nach der Verteilphase).
 	History []RoundStats
+	// Bündnisse: geschlossene Pakte, offene Angebote und alle Paktbrüche.
+	Pacts    []Pact
+	Offers   []PactOffer
+	Breaches []Breach
 	// Einzelne Armeen, die mindestens drei Gegner besiegt haben (rambo.go).
 	Rambos []Rambo
 
@@ -279,6 +283,7 @@ func (g *Game) drawCard(p *Player) {
 func (g *Game) startRound() {
 	g.Phase = PhaseReinforce
 	g.Round++
+	g.expirePacts()
 	for _, p := range g.Active() {
 		p.Orders, p.Submitted = nil, false
 		p.Budget = g.Reinforcement(p.ID)

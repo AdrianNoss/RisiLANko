@@ -31,6 +31,7 @@
 - **Auswertung nach der Partie:** Rangliste und Grafen über Gebiete, Armeen, Nachschub, Verluste und Eroberungen für alle
 - **Rangliste des Abends:** Siege, Eroberungen und Titel wie „Rambo des Abends“ über alle Partien, bleibt über Neustarts erhalten
 - **Feldpost:** Chat an alle, ans Team oder privat, als einfahrbares Fenster
+- **Bündnisse:** Waffenstillstand zwischen zwei Feldherren für ein paar Runden; wer ihn bricht, steht für alle sichtbar als Paktbrecher da
 - **Sprecher und Klang:** Ansagen eines englischen Sprechers (Text auch auf Deutsch), Kampflärm und Marschmusik oder eigene Musik per Upload im Admin-Panel, alles abschaltbar
 - **Sessions mit Passwort** und ein **interner Modus**, in dem nur Eingeladene den Server sehen
 - **Admin-Panel** für Sessions, Regelwerte, Würfeltabelle und freigegebene Varianten
@@ -123,7 +124,7 @@ Unter Windows (PowerShell) die Variablen vorher mit `$env:RISILANKO_ADMIN_PASSWO
 
    <p align="center"><img src="docs/screenshots/wiedereinstieg.jpg" alt="Zuschauer holt den Platz eines getrennten Feldherrn zurück" width="80%"></p>
 
-Während der Partie gehört der ganze Bildschirm der Karte. Im Streifen über der Karte stehen links die Feldherren und rechts die Befehle als feste Leisten neben der Rundenanzeige; sie verdecken keine Gebiete und müssen nicht aufgeklappt werden. Bei jedem Feldherrn steht während der Planung, ob er noch plant (…) oder bereit ist (✓), vorne zählt die Leiste mit, wie viele schon bereit sind; Gebiete, Armeen, Nachschub und Karten zeigt der Tooltip. Sitzen viele am Tisch, kürzt die Leiste zuerst die Namen und zeigt bei bis zu 10 Feldherren nur noch die Wappen mit den Anfangsbuchstaben und einem Punkt für die Bereitschaft. Auf schmalen Bildschirmen (unter 1400 px) steht die Rundenanzeige in einer eigenen Zeile darüber. Die Befehlsleiste zeigt, was als Nächstes zu tun ist, wie viele Befehle geplant sind (Klick klappt die Liste darunter auf) und den Knopf zum Abgeben; die Armeenwahl für einen Angriff erscheint kurz darunter. Unten neben den Nachschubkarten (Taste K) liegt der Bericht der Runde (Taste R), standardmäßig zugeklappt. Die Feldpost (Taste C) fährt rechts ein.
+Während der Partie gehört der ganze Bildschirm der Karte. Im Streifen über der Karte stehen links die Feldherren und rechts die Befehle als feste Leisten neben der Rundenanzeige; sie verdecken keine Gebiete und müssen nicht aufgeklappt werden. Bei jedem Feldherrn steht während der Planung, ob er noch plant (…) oder bereit ist (✓), vorne zählt die Leiste mit, wie viele schon bereit sind; Gebiete, Armeen, Nachschub und Karten zeigt der Tooltip. Sitzen viele am Tisch, kürzt die Leiste zuerst die Namen und zeigt bei bis zu 10 Feldherren nur noch die Wappen mit den Anfangsbuchstaben und einem Punkt für die Bereitschaft. Auf schmalen Bildschirmen (unter 1400 px) steht die Rundenanzeige in einer eigenen Zeile darüber. Die Befehlsleiste zeigt, was als Nächstes zu tun ist, wie viele Befehle geplant sind (Klick klappt die Liste darunter auf) und den Knopf zum Abgeben; die Armeenwahl für einen Angriff erscheint kurz darunter. Unten neben den Nachschubkarten (Taste K) liegen der Bericht der Runde (Taste R) und die Bündnisse (Taste B), beide standardmäßig zugeklappt. Die Feldpost (Taste C) fährt rechts ein.
 
 ## Spielregeln
 
@@ -174,6 +175,14 @@ Der Gastgeber wählt in der Lobby die Siegbedingung und ob in Teams gespielt wir
 | Rundenlimit (3 bis 50 Runden) | nach der letzten Runde die höchste Punktzahl: 1 Punkt je Gebiet, gehaltene Kontinente zählen ihren Bonus doppelt; bei Gleichstand entscheiden die Armeen |
 | Geheime Mission | wer sein geheimes Ziel zuerst erfüllt (Gebiete halten, starke Gebiete halten, zwei Kontinente beherrschen oder einen Gegner besiegen); erfüllen es mehrere in derselben Runde, gewinnt, wer mehr Gebiete hat. Fällt der Gegner durch andere, gibt es ein Ersatzziel. Die Zielgrößen richten sich nach der Spielerzahl. |
 | Teams (zusätzlich, bis zu 5 Teams) | Teams gewinnen gemeinsam, greifen sich nicht an und dürfen Armeen ins Teamgebiet verschieben; beim Rundenlimit zählt die Summe der Teampunkte. Nicht mit geheimen Missionen kombinierbar. |
+
+### Bündnisse und Waffenstillstand
+
+Zwei Feldherren können einen Waffenstillstand schließen. Im Fenster „Bündnisse“ (Taste B, unten neben dem Bericht) wählt man einen Gegner und eine Laufzeit von 1 bis 10 Runden (Standard 3) und klickt „Pakt anbieten“. Der andere sieht das Angebot im selben Fenster und als Hinweis in der Rundenanzeige und kann annehmen oder ablehnen; ein eigenes Angebot lässt sich zurückziehen. Bieten sich zwei gegenseitig einen Pakt an, gilt er sofort mit der kürzeren Laufzeit. Angebote sehen nur die beiden Beteiligten, geschlossene Pakte sehen alle: im Fenster mit ihrer Laufzeit, in der Feldherrenleiste als Kettenglied beim eigenen Partner.
+
+Ein Pakt, der in der Aufstellung oder Verstärkung geschlossen wird, gilt ab dieser Runde, sonst ab der nächsten. So kann niemand annehmen, während der andere schon einen Angriff auf ihn geplant hat. Gesperrt ist im Pakt nichts: Wer seinen Partner trotzdem angreift (auch per Vorstoß), bricht den Pakt. Der Bruch wird beim Ausmarsch für alle aufgedeckt, bei einem verdeckten Vorstoß erst, wenn er losläuft: Die Leiste „Die Angriffe stehen fest“ nennt ihn, der Sprecher ruft „Verrat!“, der Bericht vermerkt ihn, und der Paktbrecher trägt für den Rest der Partie ein gesprengtes Kettenglied in der Feldherrenleiste. Alle Brüche stehen im Fenster unter „Gebrochene Pakte“. Wer beim Planen einen Paktpartner angreifen will, sieht die Ziele rot gestrichelt und bekommt eine Warnung. Greifen sich beide Partner an, sind beide Paktbrecher. In Teampartien gibt es Pakte nur zwischen verschiedenen Teams.
+
+<p align="center"><img src="docs/screenshots/buendnisse.jpg" alt="Fenster Bündnisse mit einem geschlossenen Pakt und einem Angebot" width="90%"></p>
 
 ### Auswertung
 

@@ -118,6 +118,35 @@ func (s *Room) submitOrders(playerID string, o *game.Orders) error {
 	return nil
 }
 
+// pact verarbeitet Bündnis-Aktionen: offer (an to für rounds Runden),
+// accept, decline (Angebot von to) und withdraw (eigenes Angebot an to).
+func (s *Room) pact(playerID, action, to string, rounds int) error {
+	s.gameMu.Lock()
+	defer s.gameMu.Unlock()
+	g := s.game
+	if g == nil {
+		return errors.New("Es läuft keine Partie.")
+	}
+	var err error
+	switch action {
+	case "offer":
+		err = g.OfferPact(playerID, to, rounds)
+	case "accept":
+		err = g.AnswerPact(playerID, to, true)
+	case "decline":
+		err = g.AnswerPact(playerID, to, false)
+	case "withdraw":
+		err = g.WithdrawPact(playerID, to)
+	default:
+		err = errors.New("Unbekannte Aktion.")
+	}
+	if err != nil {
+		return err
+	}
+	s.broadcastGameLocked()
+	return nil
+}
+
 // backToLobby beendet eine entschiedene Partie (Gastgeber) oder bricht eine
 // laufende ab (Admin, force=true).
 func (s *Room) backToLobby(playerID string, force bool) error {

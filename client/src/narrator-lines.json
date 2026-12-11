@@ -68,6 +68,14 @@
     "decided": [
       { "text": "Die Partie ist entschieden. Der Sieg gehört {name}!", "speak": "Die Partie ist entschieden!" },
       { "text": "Das Ende ist da. {name} triumphiert!", "speak": "Das Ende ist da!" }
+    ],
+    "pact": [
+      { "text": "{a} und {b} schließen einen Waffenstillstand.", "speak": "Ein Waffenstillstand ist geschlossen." },
+      { "text": "{a} und {b} reichen sich die Hand.", "speak": "Zwei Feldherren schließen Frieden." }
+    ],
+    "breach": [
+      { "text": "Verrat! {name} bricht den Pakt mit {victim}!", "speak": "Verrat! Ein Pakt ist gebrochen!" },
+      { "text": "{name} fällt {victim} in den Rücken!", "speak": "Ein Verbündeter wurde verraten!" }
     ]
   },
   "en": {
@@ -139,6 +147,14 @@
     "decided": [
       { "text": "The game is decided. Victory belongs to {name}!", "speak": "The game is decided!" },
       { "text": "It is over. {name} triumphs!", "speak": "It is over!" }
+    ],
+    "pact": [
+      { "text": "{a} and {b} seal a truce.", "speak": "A truce is sealed." },
+      { "text": "{a} and {b} shake hands.", "speak": "Two commanders make peace." }
+    ],
+    "breach": [
+      { "text": "Treachery! {name} breaks the pact with {victim}!", "speak": "Treachery! A pact is broken!" },
+      { "text": "{name} stabs {victim} in the back!", "speak": "An ally has been betrayed!" }
     ]
   },
   "continents": {
