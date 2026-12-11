@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"sort"
 
 	"github.com/AdrianNoss/RisiLANko/server/internal/gamemap"
@@ -311,19 +312,41 @@ func (g *Game) connectedOwn(playerID, from, to string) bool {
 	return false
 }
 
-// randomPlacement verteilt n Armeen zufällig auf eigene Gebiete.
-func (g *Game) randomPlacement(playerID string, n int, into map[string]int) {
+// reinforceCap: höchstens so viele Armeen darf der Spieler in der
+// Verstärkungsphase auf ein Gebiet setzen (0 = ohne Grenze). Reichen seine
+// Gebiete für budget Armeen nicht, steigt die Grenze entsprechend.
+func (g *Game) reinforceCap(playerID string, budget int) int {
+	if g.Phase != PhaseReinforce || g.Rules.ReinforceCap <= 0 {
+		return 0
+	}
+	own := g.territoryCount(playerID)
+	if own == 0 {
+		return 0
+	}
+	return max(g.Rules.ReinforceCap, (budget+own-1)/own)
+}
+
+// randomPlacement verteilt n Armeen zufällig auf eigene Gebiete, je Gebiet
+// höchstens limit (0 = ohne Grenze, zählt mit, was in into schon steht).
+func (g *Game) randomPlacement(playerID string, n int, into map[string]int, limit int) {
 	var own []string
 	for id, t := range g.Territories {
 		if t.Owner == playerID {
 			own = append(own, id)
 		}
 	}
-	if len(own) == 0 {
-		return
-	}
 	sort.Strings(own)
 	for range n {
-		into[own[g.rng.IntN(len(own))]]++
+		free := own
+		if limit > 0 {
+			free = slices.DeleteFunc(slices.Clone(own), func(id string) bool { return into[id] >= limit })
+		}
+		if len(free) == 0 {
+			free = own
+		}
+		if len(free) == 0 {
+			return
+		}
+		into[free[g.rng.IntN(len(free))]]++
 	}
 }

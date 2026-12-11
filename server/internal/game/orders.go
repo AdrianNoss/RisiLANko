@@ -111,6 +111,13 @@ func (g *Game) check(p *Player, o *Orders) (*plan, error) {
 	if sum > budget {
 		return nil, fmt.Errorf("Du hast nur %d Armeen zum Setzen, nicht %d.", budget, sum)
 	}
+	if limit := g.reinforceCap(p.ID, budget); limit > 0 {
+		for id, n := range o.Reinforce {
+			if n > limit {
+				return nil, fmt.Errorf("Auf %s darfst du höchstens %d Armeen setzen.", g.name(id), limit)
+			}
+		}
+	}
 	for id, t := range g.Territories {
 		if t.Owner == p.ID {
 			pl.available[id] = t.Armies + o.Reinforce[id]

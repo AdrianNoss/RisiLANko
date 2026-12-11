@@ -424,6 +424,15 @@ export class GameScreen {
     return (this.view.you?.budget ?? 0) + this.tradeValue();
   }
 
+  /** Höchstens so viele Armeen pro Gebiet in der Verstärkung (0 = ohne Grenze), wie auf dem Server. */
+  private reinforceCap(): number {
+    const cap = this.view.rules.reinforceCap ?? 0;
+    if (this.view.phase !== 'reinforce' || cap <= 0) return 0;
+    const me = this.playerId();
+    const own = Object.values(this.view.territories).filter((t) => t.owner === me).length;
+    return own > 0 ? Math.max(cap, Math.ceil(this.budget() / own)) : 0;
+  }
+
   private placed(): number {
     return Object.values(this.draft.reinforce ?? {}).reduce((a, b) => a + b, 0);
   }
@@ -501,9 +510,17 @@ export class GameScreen {
     const me = this.playerId();
     if (this.isPlacing()) {
       if (this.owner(id) !== me) return;
-      const room = this.budget() - this.placed();
+      const cap = this.reinforceCap();
+      const here = this.draft.reinforce?.[id] ?? 0;
+      const room = Math.min(this.budget() - this.placed(), cap > 0 ? cap - here : Infinity);
       const n = Math.min(e.shiftKey ? 5 : 1, room);
-      if (n <= 0) return;
+      if (n <= 0) {
+        if (cap > 0 && here >= cap) {
+          this.error = t('Auf ein Gebiet passen in der Verstärkung höchstens {n} Armeen.', { n: cap });
+          this.renderSide();
+        }
+        return;
+      }
       this.draft.reinforce = { ...this.draft.reinforce, [id]: (this.draft.reinforce?.[id] ?? 0) + n };
       this.changed();
       return;
@@ -950,15 +967,18 @@ export class GameScreen {
         box.hidden = true;
         return;
       }
+      const ready = (id: string | undefined) => players.find((p) => p.id === id)?.ready;
       const side = (id: string | undefined, n: number, label?: string) => {
         const pp = this.player(id);
-        return h('span', { class: 'gate-side', style: `--player: ${colorById(pp?.color ?? '')?.hex ?? '#888'}` }, label ?? pp?.name ?? t('Neutral'), h('b', {}, ` ${n}`));
+        const r = ready(id);
+        return h('span', { class: 'gate-side', style: `--player: ${colorById(pp?.color ?? '')?.hex ?? '#888'}` }, label ?? pp?.name ?? t('Neutral'), h('b', {}, ` ${n}`), r === undefined ? '' : h('span', { class: r ? 'gate-tick yes' : 'gate-tick' }, r ? ' ✓' : ' …'));
       };
-      box.title = players.length ? t('Die Kampfansicht öffnet sich, wenn beide Seiten bereit sind.') : t('Gleich beginnt der Kampf.');
+      // Kurz halten: die Gebiete blinken auf der Karte, ihre Namen stehen im Tooltip.
+      const kind = live.kind === 'clash' ? t('Grenzgefecht') : live.kind === 'spoils' ? t('Kriegsbeute') : live.joint?.length ? t('Gemeinsamer Angriff') : (STAGE_NAMES[live.stage] ?? t('Angriff'));
+      box.title = `${this.battleTitle(live.kind, live.stage, live.from, live.target, !!live.joint?.length)}\n${players.length ? t('Die Kampfansicht öffnet sich, wenn beide Seiten bereit sind.') : t('Gleich beginnt der Kampf.')}`;
       box.replaceChildren(
-        h('h2', {}, this.battleTitle(live.kind, live.stage, live.from, live.target, !!live.joint?.length)),
+        h('h2', {}, kind),
         h('span', { class: 'gate-versus' }, side(live.attacker, live.armies, this.jointLabel(live.joint ?? [])), h('span', { class: 'hint' }, ` ${t('gegen')} `), side(live.defender, live.defenders)),
-        players.length ? list : '',
         controls(t('Zum Kampf! (Leertaste)'), t('Die Kontrahenten machen sich bereit …')),
       );
       this.renderClock();
@@ -989,10 +1009,11 @@ export class GameScreen {
   private placeGate(): void {
     const box = document.getElementById('g-gate');
     if (!box || box.hidden) return;
-    const blinking = [...document.querySelectorAll('#g-map .army-token.blink')].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
+    // Blinkende Armeen zählen viel, alle anderen wenig: die Leiste soll möglichst nichts verdecken.
+    const tokens = [...document.querySelectorAll('#g-map .army-token')].map((el) => ({ r: el.getBoundingClientRect(), w: el.classList.contains('blink') ? 100 : 1 })).filter((x) => x.r.width > 0);
     const covered = () => {
       const bar = box.getBoundingClientRect();
-      return blinking.filter((r) => r.left < bar.right && r.right > bar.left && r.top < bar.bottom + 8 && r.bottom > bar.top - 8).length;
+      return tokens.filter(({ r }) => r.left < bar.right && r.right > bar.left && r.top < bar.bottom + 8 && r.bottom > bar.top - 8).reduce((a, x) => a + x.w, 0);
     };
     box.classList.remove('bottom');
     const top = covered();
@@ -1051,8 +1072,8 @@ export class GameScreen {
       if (this.playback?.stage !== live.stage) this.narrate(`stage${live.stage}` as NarratorMoment);
       if (this.playback) this.playback.stage = live.stage;
     }
-    if (this.gate?.kind === 'battle') {
-      // Erst die Kampfansage; die Kampfansicht öffnet sich nach der Bestätigung.
+    if (this.gate?.kind === 'battle' || this.gate?.kind === 'stage') {
+      // Erst die Ansagen; die Kampfansicht öffnet sich nach der Bestätigung.
       box.hidden = true;
       return;
     }
@@ -1346,6 +1367,7 @@ export class GameScreen {
     const phase = this.view.phase;
     out.push(h('h2', {}, phase === 'placement' ? t('Startarmeen') : placing ? t('Verstärkung') : phase === 'move' ? t('Truppen verschieben') : t('Angriffe planen')));
     if (placing) out.push(h('p', { class: 'budget' }, h('b', {}, String(left)), t(' von {n} Armeen noch zu setzen', { n: this.budget() })));
+    if (placing && this.reinforceCap() > 0) out.push(h('p', { class: 'hint' }, t('Höchstens {n} neue Armeen pro Gebiet.', { n: this.reinforceCap() })));
     out.push(h('p', { class: 'hint step-hint' }, placing ? PLACE_HELP : this.stepHelp()));
     if (this.selected) out.push(h('p', {}, h('button', { onclick: () => { this.selected = null; this.render(); } }, t('Abwählen (Esc)'))));
     if (this.pending) out.push(this.amountDialog(this.pending));

@@ -525,4 +525,9 @@ export const EN: Record<string, string> = {
   "Die Kontrahenten machen sich bereit …": "The opponents are getting ready …",
   "Die Kampfansicht öffnet sich, wenn beide Seiten bereit sind.": "The battle view opens once both sides are ready.",
   "Gleich beginnt der Kampf.": "The battle is about to begin.",
+  "Grenzgefecht": "Border clash",
+  "Kriegsbeute": "Spoils of war",
+  "Auf ein Gebiet passen in der Verstärkung höchstens {n} Armeen.": "In the reinforcement phase a territory takes at most {n} new armies.",
+  "Höchstens {n} neue Armeen pro Gebiet.": "At most {n} new armies per territory.",
+  "Auf {} darfst du höchstens {} Armeen setzen.": "On {} you may place at most {} armies.",
 };

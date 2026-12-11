@@ -1085,5 +1085,7 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .gate-controls { justify-content: center; align-items: center; gap: 0.6rem; }
 .gate-versus { white-space: nowrap; }
 .gate-side { border-bottom: 3px solid var(--player); padding: 0 0.2rem; font-weight: 500; }
+.gate-tick { color: var(--on-surface-variant, #6b5a48); font-weight: 400; }
+.gate-tick.yes { color: #2e7d32; font-weight: 700; }
 .gate-card .confirm-button { min-height: 40px; padding: 0 1.2rem; font-size: 0.95rem; }
 .confirm-button { min-height: 48px; padding: 0 1.8rem; font-size: 1rem; box-shadow: var(--elev-1); }

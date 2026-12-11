@@ -43,8 +43,13 @@ func randomOrders(g *Game, p *Player, rng *rand.Rand) Orders {
 		panic(err)
 	}
 	budget := p.Budget + pl.tradeValue
+	limit := g.reinforceCap(p.ID, budget)
 	for range budget {
-		o.Reinforce[own[rng.IntN(len(own))]]++
+		id := own[rng.IntN(len(own))]
+		for limit > 0 && o.Reinforce[id] >= limit {
+			id = own[rng.IntN(len(own))]
+		}
+		o.Reinforce[id]++
 	}
 	if g.Phase != PhasePlanning {
 		return o

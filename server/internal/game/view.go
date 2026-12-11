@@ -56,6 +56,7 @@ type ClientRules struct {
 	SetMixed       int `json:"setMixed"`
 	TerritoryBonus int `json:"territoryBonus"`
 	MaxSurges      int `json:"maxSurges"`
+	ReinforceCap   int `json:"reinforceCap"`
 	ForcedTradeAt  int `json:"forcedTradeAt"`
 }
 
@@ -72,7 +73,7 @@ func (g *Game) ViewFor(playerID string) View {
 		Variant:     g.Variant,
 		Rules: ClientRules{
 			SetSoldiers: g.Rules.SetSoldiers, SetRiders: g.Rules.SetRiders, SetCannons: g.Rules.SetCannons,
-			SetMixed: g.Rules.SetMixed, TerritoryBonus: g.Rules.TerritoryBonus, MaxSurges: g.Rules.MaxSurges,
+			SetMixed: g.Rules.SetMixed, TerritoryBonus: g.Rules.TerritoryBonus, MaxSurges: g.Rules.MaxSurges, ReinforceCap: g.Rules.ReinforceCap,
 			ForcedTradeAt: g.Rules.ForcedTradeAt,
 		},
 	}

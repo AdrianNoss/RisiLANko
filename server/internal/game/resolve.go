@@ -272,7 +272,7 @@ func (g *Game) applyReinforcements() {
 			place[id] += n
 			placed += n
 		}
-		g.randomPlacement(p.ID, budget-placed, place)
+		g.randomPlacement(p.ID, budget-placed, place, g.reinforceCap(p.ID, budget))
 		for id, n := range place {
 			if n > 0 {
 				g.Territories[id].Armies += n
@@ -439,12 +439,14 @@ func (r *resolution) startLive(ev Event, canRetreat bool) *LiveBattle {
 		StartArmies: ev.Armies, StartDefenders: ev.Defenders, Armies: ev.Armies, Defenders: ev.Defenders,
 		Rolls: []Roll{}, CanRetreat: canRetreat,
 	}
+	if r.pacer != nil && ev.Stage != r.stage {
+		// Erst die Stufe ansagen; der Kampf wird danach sichtbar, sonst
+		// blitzt die Kampfansicht schon während der Ansage auf.
+		r.stage = ev.Stage
+		r.pacer.Stage(ev.Stage)
+	}
 	r.g.Live = live
 	if r.pacer != nil {
-		if ev.Stage != r.stage {
-			r.stage = ev.Stage
-			r.pacer.Stage(ev.Stage)
-		}
 		r.pacer.BattleStart(live)
 	}
 	return live

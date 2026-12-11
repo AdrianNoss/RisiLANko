@@ -67,6 +67,9 @@ type Rules struct {
 	MaxSurges int
 	// Mindestnachschub pro Runde.
 	MinReinforcement int
+	// Höchstens so viele Armeen pro Gebiet in der Verstärkungsphase; reichen
+	// die eigenen Gebiete dafür nicht, entsprechend mehr. 0 = ohne Grenze.
+	ReinforceCap int
 	// Farbwürfel für alle Kämpfe.
 	Dice DiceRules
 }
@@ -83,6 +86,7 @@ func DefaultRules() Rules {
 		ForcedTradeAt:    5,
 		MaxSurges:        2,
 		MinReinforcement: 3,
+		ReinforceCap:     5,
 		Dice:             DefaultDice(),
 	}
 }

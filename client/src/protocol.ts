@@ -229,7 +229,7 @@ export interface GameView {
   events?: GameEvent[];
   live?: LiveBattle;
   you?: { playerId: string; cards: Card[]; budget: number; orders: Orders | null; mission?: Mission };
-  rules: { setSoldiers: number; setRiders: number; setCannons: number; setMixed: number; territoryBonus: number; maxSurges: number; forcedTradeAt: number };
+  rules: { setSoldiers: number; setRiders: number; setCannons: number; setMixed: number; territoryBonus: number; maxSurges: number; forcedTradeAt: number; reinforceCap?: number };
   /** Verlauf aller Runden, nur nach Partieende */
   history?: RoundStats[];
 }
