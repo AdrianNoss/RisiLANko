@@ -9,9 +9,25 @@ import (
 )
 
 // randomOrders erzeugt gültige, angriffslustige Befehle für einen Spieler:
-// in der Verstärkungsphase Nachschub und Kartentausch, in der Planung Angriffe,
-// Vorstöße und Verschieben.
+// in der Verstärkungsphase Nachschub und Kartentausch, in der Planung Angriffe
+// und Vorstöße, in der Bewegungsphase einmal Verschieben.
 func randomOrders(g *Game, p *Player, rng *rand.Rand) Orders {
+	if g.Phase == PhaseMove {
+		var o Orders
+		for _, t := range g.Map.Territories {
+			from := g.Territories[t.ID]
+			if from.Owner != p.ID || from.Armies < 2 {
+				continue
+			}
+			for to := range g.adj[t.ID] {
+				if g.Territories[to].Owner == p.ID && rng.IntN(2) == 0 {
+					o.Move = &Move{From: t.ID, To: to, Armies: 1 + rng.IntN(from.Armies-1)}
+					return o
+				}
+			}
+		}
+		return o
+	}
 	o := Orders{Reinforce: map[string]int{}}
 	if set, ok := g.bestSet(p.Cards); ok && g.Phase != PhasePlanning && rng.IntN(2) == 0 {
 		o.Trades = [][3]int{set}
@@ -56,9 +72,6 @@ func randomOrders(g *Game, p *Player, rng *rand.Rand) Orders {
 			}
 		}
 	}
-	if len(own) > 1 && free[own[0]] > 0 && g.connectedOwn(p.ID, own[0], own[1]) {
-		o.Move = &Move{From: own[0], To: own[1], Armies: free[own[0]]}
-	}
 	return o
 }
 
@@ -81,7 +94,8 @@ func TestRandomGamesKeepInvariants(t *testing.T) {
 			t.Fatal(err)
 		}
 		g.EndPhase() // Verteilphase ohne Befehle: alles zufällig
-		for round := 0; round < 400 && g.Phase != PhaseFinished; round++ {
+		// Jede Runde besteht aus mehreren Phasen, gezählt werden Runden.
+		for g.Round < 400 && g.Phase != PhaseFinished {
 			for _, p := range g.Active() {
 				o := randomOrders(g, p, rng)
 				if err := g.Submit(p.ID, o); err != nil {

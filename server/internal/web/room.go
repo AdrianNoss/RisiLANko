@@ -15,6 +15,7 @@ type Timing struct {
 	Placement time.Duration
 	Reinforce time.Duration
 	Planning  time.Duration
+	Move      time.Duration
 	// Rückblick nach der Live-Auflösung
 	Review time.Duration
 	// Wartezeit auf den Würfeln-Knopf, danach wird automatisch gewürfelt.
@@ -38,6 +39,7 @@ func DefaultTiming() Timing {
 	return Timing{
 		Placement:  180 * time.Second,
 		Reinforce:  180 * time.Second,
+		Move:       180 * time.Second,
 		Planning:   180 * time.Second,
 		Review:     6 * time.Second,
 		AutoDice:   8 * time.Second,
@@ -144,7 +146,7 @@ func (s *Room) backToLobby(playerID string, force bool) error {
 // Spieler abgegeben haben.
 func (s *Room) checkAllSubmittedLocked() {
 	g := s.game
-	if g == nil || (g.Phase != game.PhasePlacement && g.Phase != game.PhaseReinforce && g.Phase != game.PhasePlanning) {
+	if g == nil || (g.Phase != game.PhasePlacement && g.Phase != game.PhaseReinforce && g.Phase != game.PhasePlanning && g.Phase != game.PhaseMove) {
 		return
 	}
 	anyConnected := false
@@ -172,9 +174,9 @@ func (s *Room) endPhaseLocked() {
 		go s.runResolution(g)
 		return
 	}
-	placing := g.Phase == game.PhasePlacement || g.Phase == game.PhaseReinforce
+	placing := g.Phase == game.PhasePlacement || g.Phase == game.PhaseReinforce || g.Phase == game.PhaseMove
 	g.EndPhase()
-	if placing {
+	if changed := g.ChangedTerritories(); placing && len(changed) > 0 {
 		// Erst blinken bei allen die gesetzten Armeen, alle bestätigen, dann
 		// beginnt die nächste Phase.
 		if s.timer != nil {
@@ -182,7 +184,7 @@ func (s *Room) endPhaseLocked() {
 		}
 		s.phaseSeq++
 		s.deadline = time.Time{}
-		s.gate = &Gate{Kind: "reinforce", Territories: g.ChangedTerritories(), Players: gatePlayers(s.activeIDs(g)...)}
+		s.gate = &Gate{Kind: "reinforce", Territories: changed, Players: gatePlayers(s.activeIDs(g)...)}
 		go s.afterPlacement(g, s.gate)
 		return
 	}
@@ -220,6 +222,8 @@ func (s *Room) schedulePhaseLocked() {
 		d = s.timing.Placement
 	case game.PhaseReinforce:
 		d = s.timing.Reinforce
+	case game.PhaseMove:
+		d = s.timing.Move
 	case game.PhasePlanning:
 		d = s.timing.Planning
 	case game.PhaseReview:

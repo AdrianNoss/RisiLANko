@@ -76,7 +76,7 @@ export type ServerMessage =
 
 // --- Partie ---
 
-export type Phase = 'placement' | 'reinforce' | 'planning' | 'resolving' | 'review' | 'finished';
+export type Phase = 'placement' | 'reinforce' | 'planning' | 'resolving' | 'review' | 'move' | 'finished';
 
 /**
  * Übergang, an dem die Partie anhält: reinforce (neue Armeen blinken, alle

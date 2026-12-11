@@ -203,7 +203,8 @@ func (g *Game) change(ids ...string) []Change {
 // die erste Runde beginnt mit der Verstärkung. Verstärkung: Nachschub und
 // Kartentausch werden gesetzt, die Planung beginnt. Planung: die Runde wird
 // sofort aufgelöst (ohne Warten auf Würfeln-Knöpfe) und der Rückblick
-// beginnt. Rückblick: die nächste Runde beginnt.
+// beginnt. Rückblick: die Bewegungsphase beginnt. Bewegung: die
+// Verschiebungen werden ausgeführt, die nächste Runde beginnt.
 func (g *Game) EndPhase() {
 	switch g.Phase {
 	case PhasePlacement:
@@ -224,6 +225,14 @@ func (g *Game) EndPhase() {
 		g.StartResolution()
 		g.Resolve(AutoRoller{}, nil)
 	case PhaseReview:
+		g.Phase = PhaseMove
+		for _, p := range g.Active() {
+			p.Orders, p.Submitted = nil, false
+		}
+	case PhaseMove:
+		g.Before = g.snapshot()
+		g.Events = nil
+		g.applyMoves()
 		g.startRound()
 	}
 }
@@ -342,7 +351,6 @@ func (g *Game) Resolve(roller Roller, emit func(Event)) {
 	r.multiFront(forces)
 	r.normal(forces)
 	r.surges(orders)
-	r.moves(orders)
 	r.finishRound()
 	g.Live = nil
 }
@@ -726,15 +734,15 @@ func (r *resolution) surges(orders map[string]*Orders) {
 	}
 }
 
-func (r *resolution) moves(orders map[string]*Orders) {
-	for _, p := range r.g.Players {
-		o, ok := orders[p.ID]
-		if !ok || o.Move == nil {
+// applyMoves führt am Ende der Bewegungsphase alle Verschiebungen aus.
+func (g *Game) applyMoves() {
+	for _, p := range g.Active() {
+		if p.Orders == nil || p.Orders.Move == nil {
 			continue
 		}
-		m := o.Move
-		from, to := r.g.Territories[m.From], r.g.Territories[m.To]
-		if from.Owner != p.ID || !r.g.allied(p.ID, to.Owner) || !r.g.connectedTeam(p.ID, m.From, m.To) {
+		m := p.Orders.Move
+		from, to := g.Territories[m.From], g.Territories[m.To]
+		if from.Owner != p.ID || !g.allied(p.ID, to.Owner) || !g.connectedTeam(p.ID, m.From, m.To) {
 			continue
 		}
 		n := min(m.Armies, from.Armies-1)
@@ -743,7 +751,10 @@ func (r *resolution) moves(orders map[string]*Orders) {
 		}
 		from.Armies -= n
 		to.Armies += n
-		r.add(Event{Kind: "move", Player: p.ID, From: []string{m.From}, Target: m.To, Armies: n, Changes: r.g.change(m.From, m.To)})
+		g.Events = append(g.Events, Event{Kind: "move", Player: p.ID, From: []string{m.From}, Target: m.To, Armies: n, Changes: g.change(m.From, m.To)})
+	}
+	for _, p := range g.Players {
+		p.Orders, p.Submitted = nil, false
 	}
 }
 

@@ -16,20 +16,16 @@ import { unitArt } from './cardart.ts';
 import type { Attack, Card, CardSymbol, Gate, GameEvent, GameView, LiveBattle, LobbyState, Orders, PublicPlayer, TerritoryState } from './protocol.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-type Mode = 'reinforce' | 'attack' | 'surge' | 'move';
+/** Was ein gewähltes Gebiet in der Planung bedeutet: Angriff von dort, Vorstoß von dort oder Verschieben. */
+type Pick = 'attack' | 'surge' | 'move';
 type Board = Record<string, TerritoryState>;
 
-const MODE_HELP: Record<Mode, string> = {
-  reinforce: t('Klick auf ein eigenes Gebiet setzt eine Armee, Umschalt-Klick fünf. Rechtsklick nimmt eine zurück.'),
-  attack: t('Erst ein eigenes Gebiet wählen, dann ein feindliches Nachbargebiet.'),
-  surge: t('Erst ein Gebiet wählen, das du in dieser Runde angreifst, dann dessen Nachbargebiet. Andere sehen Vorstöße erst im Kampf.'),
-  move: t('Erst ein eigenes Gebiet wählen, dann ein eigenes Gebiet, das über eigene Gebiete verbunden ist. Einmal pro Runde.'),
-};
+const PLACE_HELP = t('Klick auf ein eigenes Gebiet setzt eine Armee, Umschalt-Klick fünf. Rechtsklick nimmt eine zurück.');
 
 const SYMBOL_NAMES = { soldat: t('Soldat'), reiter: t('Reiter'), kanone: t('Kanone'), joker: t('Joker') } as const;
 
 interface PendingAmount {
-  kind: 'attack' | 'surge' | 'move';
+  kind: Pick;
   from: string;
   to: string;
   max: number;
@@ -69,7 +65,6 @@ export class GameScreen {
   private draftKey = '';
   private dirty = false;
   private sent = false;
-  private mode: Mode = 'reinforce';
   private selected: string | null = null;
   private pending: PendingAmount | null = null;
   private cardSelection = new Set<number>();
@@ -79,6 +74,12 @@ export class GameScreen {
   private liveRolls = -1;
   private liveStage = 0;
   private readonly onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && (this.selected || this.pending) && !(e.target as HTMLElement | null)?.closest('input, textarea, select')) {
+      this.selected = null;
+      this.pending = null;
+      this.render();
+      return;
+    }
     if (e.code !== 'Space' || (e.target as HTMLElement | null)?.closest('input, textarea, select, button')) return;
     if (this.myConfirm()) {
       e.preventDefault();
@@ -157,8 +158,8 @@ export class GameScreen {
       this.selected = null;
       this.pending = null;
       this.cardSelection.clear();
-      this.mode = view.phase === 'planning' ? 'attack' : 'reinforce';
-      this.announce = view.phase === 'planning' ? 'planning' : view.phase === 'placement' ? 'placement' : view.phase === 'reinforce' ? 'reinforce' : null;
+      const announce: Partial<Record<string, NarratorMoment>> = { planning: 'planning', placement: 'placement', reinforce: 'reinforce', move: 'move' };
+      this.announce = announce[view.phase] ?? null;
     }
     this.narrateGate();
 
@@ -349,7 +350,7 @@ export class GameScreen {
 
   private isPlanning(): boolean {
     const p = this.view.phase;
-    return (p === 'planning' || p === 'placement' || p === 'reinforce') && !this.gate && !!this.view.you && !this.me()?.eliminated;
+    return (p === 'planning' || p === 'placement' || p === 'reinforce' || p === 'move') && !this.gate && !!this.view.you && !this.me()?.eliminated;
   }
 
   /** Setzen die Befehle gerade nur Armeen (Aufstellung oder Verstärkung)? */
@@ -451,16 +452,28 @@ export class GameScreen {
     return new Set((this.draft.attacks ?? []).map((a) => a.to));
   }
 
+  /** Bedeutung des gewählten Gebiets: in der Bewegungsphase Verschieben, sonst Angriff aus einem eigenen oder Vorstoß aus einem angegriffenen Gebiet. */
+  private pick(): Pick {
+    if (this.view.phase === 'move') return 'move';
+    return this.selected && this.owner(this.selected) !== this.playerId() && this.attackedTargets().has(this.selected) ? 'surge' : 'attack';
+  }
+
+  /** Armeen, die nach einer Eroberung für einen Vorstoß aus diesem Gebiet bereitstehen (eine bleibt). */
+  private surgeMax(from: string): number {
+    return (this.draft.attacks ?? []).filter((a) => a.to === from).reduce((s, a) => s + a.armies, 0) - 1;
+  }
+
   private selectableTargets(): Set<string> {
     const set = new Set<string>();
     const from = this.selected;
     if (!from) return set;
     const me = this.playerId();
-    if (this.mode === 'attack') {
+    const pick = this.pick();
+    if (pick === 'attack') {
       for (const n of this.adjacency.get(from) ?? []) if (!this.allied(this.owner(n))) set.add(n);
-    } else if (this.mode === 'surge') {
+    } else if (pick === 'surge') {
       for (const n of this.adjacency.get(from) ?? []) if (n !== from && (this.owner(n) === me || !this.allied(this.owner(n)))) set.add(n);
-    } else if (this.mode === 'move') {
+    } else {
       for (const t of Object.keys(this.view.territories)) if (t !== from && this.allied(this.owner(t)) && this.connectedOwn(from, t)) set.add(t);
     }
     return set;
@@ -485,41 +498,67 @@ export class GameScreen {
       this.changed();
       return;
     }
-    if (this.mode === 'reinforce') return;
-    if (!this.selected) {
-      const ok =
-        (this.mode === 'attack' && this.owner(id) === me && this.free(id) > 0) ||
-        (this.mode === 'move' && this.owner(id) === me && this.free(id) > 0) ||
-        (this.mode === 'surge' && this.attackedTargets().has(id));
-      if (ok) {
-        this.selected = id;
-        this.pending = null;
+    // Kontextsensitiv: erst das Ausgangsgebiet, dann das Ziel, dann die Armeen.
+    // Ein erneuter Klick auf ein angegriffenes Gebiet plant von dort einen Vorstoß.
+    this.error = '';
+    if (this.selected) {
+      if (id === this.selected) {
+        this.selected = null;
         this.render();
+        return;
       }
-      return;
+      if (this.selectableTargets().has(id)) {
+        this.askAmount(this.selected, id);
+        return;
+      }
     }
-    if (id === this.selected) {
-      this.selected = null;
-      this.render();
-      return;
-    }
-    if (!this.selectableTargets().has(id)) return;
-    const from = this.selected;
-    let max: number;
-    if (this.mode === 'surge') {
-      max = (this.draft.attacks ?? []).filter((a) => a.to === from).reduce((s, a) => s + a.armies, 0);
+    this.pending = null;
+    const own = this.owner(id) === me;
+    if (this.view.phase !== 'move' && !own && this.attackedTargets().has(id)) {
+      if (this.surgeMax(id) < 1) {
+        this.selected = null;
+        this.error = t('Für einen Vorstoß aus {place} muss der Angriff mindestens 2 Armeen haben, eine bleibt nach der Eroberung stehen.', { place: this.tName(id) });
+      } else if ((this.draft.surges ?? []).length >= this.view.rules.maxSurges && !(this.draft.surges ?? []).some((s) => s.from === id)) {
+        this.selected = null;
+        this.error = t('Höchstens {n} Vorstöße pro Runde.', { n: this.view.rules.maxSurges });
+      } else {
+        this.selected = id;
+      }
+    } else if (own && this.free(id) + (this.view.phase === 'move' && this.draft.move?.from === id ? this.draft.move.armies : 0) > 0) {
+      this.selected = id;
     } else {
-      max = this.free(from);
-      if (this.mode === 'move' && this.draft.move?.from === from) max += this.draft.move.armies;
+      this.selected = null;
+    }
+    this.render();
+  }
+
+  /** Öffnet die Armeenwahl für den Befehl vom gewählten Gebiet zum Ziel. */
+  private askAmount(from: string, to: string): void {
+    const kind = this.pick();
+    let max: number;
+    if (kind === 'surge') {
+      max = this.surgeMax(from);
+    } else if (kind === 'move') {
+      max = this.free(from) + (this.draft.move?.from === from ? this.draft.move.armies : 0);
+    } else {
+      max = this.free(from) + ((this.draft.attacks ?? []).find((a) => a.from === from && a.to === to)?.armies ?? 0);
     }
     if (max <= 0) return;
-    this.pending = { kind: this.mode, from, to: id, max };
+    this.pending = { kind, from, to, max };
     this.selected = null;
     this.render();
   }
 
   private onTerritoryRight(id: string): void {
-    if (!this.isPlanning() || !this.isPlacing()) return;
+    if (!this.isPlanning()) return;
+    if (!this.isPlacing()) {
+      if (this.selected || this.pending) {
+        this.selected = null;
+        this.pending = null;
+        this.render();
+      }
+      return;
+    }
     const n = this.draft.reinforce?.[id] ?? 0;
     if (n <= 0) return;
     const before = this.draft.reinforce;
@@ -882,10 +921,10 @@ export class GameScreen {
       box.replaceChildren(h('h2', {}, titles[gate.stage ?? 3] ?? ''), h('p', { class: 'hint' }, t('Gleich beginnt der erste Kampf.')));
       return;
     }
-    const placementDone = this.view.phase !== 'planning';
+    const title = this.view.phase === 'planning' ? t('Die Verstärkungen stehen') : this.view.round > 1 ? t('Die Truppen sind verschoben') : t('Die Heere stehen');
     const players = gate.players ?? [];
     box.replaceChildren(
-      h('h2', {}, placementDone ? t('Die Heere stehen') : t('Die Verstärkungen stehen')),
+      h('h2', {}, title),
       h('p', {}, t('Alle neuen Armeen blinken auf der Karte. Es geht weiter, wenn alle bestätigt haben.')),
       h(
         'ul',
@@ -1055,7 +1094,7 @@ export class GameScreen {
 
   private render(): void {
     if (!this.view || !this.map) return;
-    const phaseNames = { placement: t('Startarmeen verteilen'), reinforce: t('Verstärken'), planning: t('Planung'), resolving: t('Kämpfe'), review: t('Rückblick'), finished: t('Partie entschieden') };
+    const phaseNames = { placement: t('Startarmeen verteilen'), reinforce: t('Verstärken'), planning: t('Planung'), move: t('Truppen verschieben'), resolving: t('Kämpfe'), review: t('Rückblick'), finished: t('Partie entschieden') };
     const limit = this.view.variant?.mode === 'rounds' ? this.view.variant.roundLimit : 0;
     $('#g-round').textContent = this.view.round > 0 ? (limit ? t('Runde {n} von {max}', { n: this.view.round, max: limit }) : t('Runde {n}', { n: this.view.round })) : t('Aufstellung');
     $('#g-phase').textContent = this.gate?.kind === 'reinforce' ? t('Lage ansehen') : phaseNames[this.view.phase];
@@ -1094,7 +1133,7 @@ export class GameScreen {
     if (!list || !this.view) return;
     const connected = new Map<string, boolean>();
     for (const s of this.lobby?.seats ?? []) if (s) connected.set(s.playerId, s.connected);
-    const planning = (this.view.phase === 'planning' || this.view.phase === 'placement' || this.view.phase === 'reinforce') && !this.gate;
+    const planning = (this.view.phase === 'planning' || this.view.phase === 'placement' || this.view.phase === 'reinforce' || this.view.phase === 'move') && !this.gate;
     const rounds = this.view.variant?.mode === 'rounds';
     // Während des Rückblicks zeigen die Zahlen den abgespielten Stand, damit nichts vorweggenommen wird.
     const pb = this.playback && !this.playback.done ? this.playback : null;
@@ -1181,44 +1220,28 @@ export class GameScreen {
     if (log) log.scrollTop = log.scrollHeight;
   }
 
+  /** Hinweis zum nächsten Klick, je nach Phase und Auswahl. */
+  private stepHelp(): string {
+    const from = this.selected;
+    if (this.view.phase === 'move') {
+      return from
+        ? t('Jetzt das eigene Gebiet anklicken, in das die Truppen aus {place} ziehen sollen.', { place: this.tName(from) })
+        : t('Einmal pro Runde: ein eigenes Gebiet anklicken, dann ein eigenes Gebiet, das über eigene Gebiete verbunden ist. Eine Armee bleibt immer stehen.');
+    }
+    if (!from) return t('Klick auf ein eigenes Gebiet, aus dem du angreifen willst. Ein erneuter Klick auf ein Gebiet, das du schon angreifst, plant von dort einen Vorstoß.');
+    if (this.pick() === 'surge') return t('Vorstoß aus {place}: Jetzt das Nachbargebiet anklicken, in das deine Truppen nach der Eroberung weiterziehen. Andere sehen Vorstöße erst im Kampf.', { place: this.tName(from) });
+    return t('Jetzt das Gebiet anklicken, das du von {place} aus angreifen willst.', { place: this.tName(from) });
+  }
+
   private planningPanel(): HTMLElement[] {
     const placing = this.isPlacing();
     const left = this.budget() - this.placed();
     const out: HTMLElement[] = [];
-    out.push(h('h2', {}, this.view.phase === 'placement' ? t('Startarmeen') : placing ? t('Verstärkung') : t('Deine Befehle')));
+    const phase = this.view.phase;
+    out.push(h('h2', {}, phase === 'placement' ? t('Startarmeen') : placing ? t('Verstärkung') : phase === 'move' ? t('Truppen verschieben') : t('Angriffe planen')));
     if (placing) out.push(h('p', { class: 'budget' }, h('b', {}, String(left)), t(' von {n} Armeen noch zu setzen', { n: this.budget() })));
-    if (!placing) {
-      const modes: [Mode, string][] = [
-        ['attack', t('Angreifen')],
-        ['surge', t('Vorstoß')],
-        ['move', t('Verschieben')],
-      ];
-      out.push(
-        h(
-          'div',
-          { class: 'modes', role: 'tablist' },
-          ...modes.map(([m, label]) =>
-            h(
-              'button',
-              {
-                class: m === this.mode ? 'mode active' : 'mode',
-                role: 'tab',
-                'aria-selected': m === this.mode ? 'true' : 'false',
-                onclick: () => {
-                  this.mode = m;
-                  this.selected = null;
-                  this.pending = null;
-                  this.render();
-                },
-              },
-              label,
-            ),
-          ),
-        ),
-      );
-    }
-    out.push(h('p', { class: 'hint' }, MODE_HELP[placing ? 'reinforce' : this.mode]));
-    if (this.selected) out.push(h('p', {}, t('Gewählt: {place}', { place: this.tName(this.selected) }), ' ', h('button', { onclick: () => { this.selected = null; this.render(); } }, t('Abwählen'))));
+    out.push(h('p', { class: 'hint step-hint' }, placing ? PLACE_HELP : this.stepHelp()));
+    if (this.selected) out.push(h('p', {}, h('button', { onclick: () => { this.selected = null; this.render(); } }, t('Abwählen (Esc)'))));
     if (this.pending) out.push(this.amountDialog(this.pending));
     out.push(this.ordersList());
     if (this.error) out.push(h('p', { class: 'error' }, this.error));
@@ -1378,7 +1401,11 @@ export class GameScreen {
       this.draft.move = null;
       this.changed();
     })));
-    const empty = this.isPlacing() ? t('Noch keine Befehle. Nicht gesetzte Armeen werden am Ende zufällig verteilt.') : t('Noch keine Befehle. Ohne Befehle greifst du in dieser Runde nicht an.');
+    const empty = this.isPlacing()
+      ? t('Noch keine Befehle. Nicht gesetzte Armeen werden am Ende zufällig verteilt.')
+      : this.view.phase === 'move'
+        ? t('Noch nichts verschoben. Ohne Befehl bleiben alle Truppen stehen.')
+        : t('Noch keine Befehle. Ohne Befehle greifst du in dieser Runde nicht an.');
     return h('ul', { class: 'orders' }, ...(items.length > 0 ? items : [h('li', { class: 'hint' }, empty)]));
   }
 }

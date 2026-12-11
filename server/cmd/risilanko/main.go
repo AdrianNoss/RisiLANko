@@ -10,6 +10,7 @@
 //	RISILANKO_PLAN_SECONDS    Planungszeit pro Runde, Standard 180
 //	RISILANKO_PLACE_SECONDS   Zeit zum Verteilen der Startarmeen, Standard 180
 //	RISILANKO_REINFORCE_SECONDS Zeit für die Verstärkungsphase jeder Runde, Standard 180
+//	RISILANKO_MOVE_SECONDS    Zeit für die Bewegungsphase am Ende jeder Runde, Standard 180
 //	RISILANKO_CONFIRM_SECONDS Höchste Wartezeit auf Bestätigungen zwischen den Phasen und Kämpfen; 0 = ohne Grenze; Standard 60
 //	RISILANKO_DICE_SECONDS    Wartezeit auf den Würfeln-Knopf, danach automatisch; 0 = aus; Standard 8
 //	RISILANKO_SMALL_BATTLE    Kämpfe mit weniger Armeen je Seite laufen ohne Knopf; 0 = aus (Standard)
@@ -109,6 +110,7 @@ func main() {
 	timing.Planning = secondsEnv(log, "RISILANKO_PLAN_SECONDS", timing.Planning)
 	timing.Placement = secondsEnv(log, "RISILANKO_PLACE_SECONDS", timing.Placement)
 	timing.Reinforce = secondsEnv(log, "RISILANKO_REINFORCE_SECONDS", timing.Reinforce)
+	timing.Move = secondsEnv(log, "RISILANKO_MOVE_SECONDS", timing.Move)
 	timing.AutoDice = time.Duration(intEnv(log, "RISILANKO_DICE_SECONDS", int(timing.AutoDice/time.Second), 0, 120)) * time.Second
 	timing.SmallBattle = intEnv(log, "RISILANKO_SMALL_BATTLE", 0, 0, 100)
 	timing.Confirm = time.Duration(intEnv(log, "RISILANKO_CONFIRM_SECONDS", int(timing.Confirm/time.Second), 0, 600)) * time.Second

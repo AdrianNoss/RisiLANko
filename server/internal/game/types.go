@@ -18,6 +18,9 @@ const (
 	PhaseResolving Phase = "resolving"
 	// PhaseReview: die aufgelöste Runde wird allen gezeigt.
 	PhaseReview Phase = "review"
+	// PhaseMove: nach allen Kämpfen verschiebt jeder einmal Truppen, dann
+	// endet die Runde.
+	PhaseMove Phase = "move"
 	// PhaseFinished: die Partie ist entschieden.
 	PhaseFinished Phase = "finished"
 )
@@ -125,7 +128,7 @@ type Surge struct {
 	Armies int    `json:"armies"`
 }
 
-// Move ist der eine Verschiebebefehl pro Runde.
+// Move ist der eine Verschiebebefehl pro Runde, abgegeben in der Bewegungsphase.
 type Move struct {
 	From   string `json:"from"`
 	To     string `json:"to"`

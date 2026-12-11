@@ -32,6 +32,13 @@ func (g *Game) Submit(playerID string, o Orders) error {
 		if len(o.Trades) > 0 {
 			return errors.New("Karten werden in der Verstärkungsphase eingetauscht.")
 		}
+		if o.Move != nil {
+			return errors.New("Verschoben wird erst in der Bewegungsphase nach den Kämpfen.")
+		}
+	case PhaseMove:
+		if len(o.Trades) > 0 || len(o.Reinforce) > 0 || len(o.Attacks) > 0 || len(o.Surges) > 0 {
+			return errors.New("In der Bewegungsphase wird nur einmal verschoben.")
+		}
 	default:
 		return errors.New("Gerade werden keine Befehle angenommen.")
 	}
