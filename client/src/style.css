@@ -126,7 +126,7 @@ input, select { background: #fbf5e6; border: 1px solid var(--ink-soft); padding:
 .map { border: 1px solid var(--line); background: #efe3c6; }
 .map-svg { display: block; width: 100%; height: auto; }
 .map-territory { cursor: pointer; }
-.map-territory:hover { stroke: var(--seal); stroke-width: 4; }
+.map-territory:hover { stroke: var(--seal); stroke-width: 3; }
 
 .chat { list-style: none; margin: 0 0 0.5rem; padding: 0; max-height: 16rem; overflow-y: auto; font-size: 0.9rem; }
 .chat li { padding: 0.15rem 0; }
@@ -144,7 +144,7 @@ input, select { background: #fbf5e6; border: 1px solid var(--ink-soft); padding:
 
 .game {
   display: grid;
-  grid-template-columns: 16rem 1fr 20rem;
+  grid-template-columns: 14rem 1fr 18rem;
   grid-template-rows: auto 1fr;
   gap: 0.8rem;
   align-items: start;
@@ -192,12 +192,18 @@ input, select { background: #fbf5e6; border: 1px solid var(--ink-soft); padding:
 .g-player.out { opacity: 0.5; text-decoration: line-through; }
 
 .g-map { position: relative; }
-.map-territory.mine { stroke-width: 3.5; }
+.map-territory.mine { stroke-width: 1.8; }
 .map-territory.selected { stroke: #f8f0dc; stroke-width: 6; }
 .map-territory.target { stroke: var(--seal); stroke-width: 5; stroke-dasharray: 6 4; }
+.army-token {
+  stroke: #2a1d10;
+  stroke-width: 2px;
+  fill: #d9c9a3;
+  pointer-events: none;
+}
 .army-count {
   font-family: var(--font);
-  font-size: 19px;
+  font-size: 17px;
   font-weight: bold;
   fill: #fbf5e6;
   stroke: #2a1d10;
