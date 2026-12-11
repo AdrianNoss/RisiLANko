@@ -2,6 +2,7 @@ import { colorById, teamName } from './constants.ts';
 import type { Connection } from './connection.ts';
 import { $, h } from './dom.ts';
 import { figures } from './figures.ts';
+import { floatWin, type FloatWin } from './floatwin.ts';
 import type { GameMap } from './map.ts';
 import { loadMapInto } from './mapview.ts';
 import { attachZoom } from './mapzoom.ts';
@@ -74,19 +75,26 @@ export class GameScreen {
     }
   };
 
+  private readonly windows: FloatWin[];
+
   constructor(
     private readonly root: HTMLElement,
     private readonly conn: Connection,
     private readonly playerId: () => string,
   ) {
+    // Die Karte füllt den Bildschirm, alles andere schwebt in einklappbaren Fenstern darüber.
+    const players = floatWin({ id: 'players', title: 'Feldherren', key: 'f', side: 'left', bodyId: 'g-players', bodyTag: 'ol' });
+    const orders = floatWin({ id: 'orders', title: 'Befehle und Bericht', key: 'b', side: 'right', bodyId: 'g-side' });
+    players.root.classList.add('g-players');
+    orders.root.classList.add('g-side');
+    this.windows = [players, orders];
     root.replaceChildren(
       h(
         'div',
         { class: 'game' },
+        h('section', { class: 'g-map' }, h('div', { id: 'g-map', class: 'map' }), h('div', { id: 'g-battle', class: 'battle', hidden: true })),
         h('header', { class: 'game-bar panel' }, h('span', { id: 'g-round' }), h('span', { id: 'g-phase' }), h('span', { id: 'g-clock', class: 'clock' }), h('span', { id: 'g-narrator', class: 'narrator' }), narratorControls()),
-        h('aside', { class: 'panel g-players' }, h('h2', {}, 'Feldherren'), h('ol', { id: 'g-players' })),
-        h('section', { class: 'panel g-map' }, h('div', { id: 'g-map', class: 'map' }), h('div', { id: 'g-battle', class: 'battle', hidden: true })),
-        h('aside', { class: 'panel g-side', id: 'g-side' }),
+        ...this.windows.map((w) => w.root),
       ),
     );
     this.clock = window.setInterval(() => this.renderClock(), 250);
@@ -96,6 +104,7 @@ export class GameScreen {
   destroy(): void {
     window.clearInterval(this.clock);
     document.removeEventListener('keydown', this.onKey);
+    for (const w of this.windows) w.destroy();
     silence();
     if (this.playback?.timer) window.clearTimeout(this.playback.timer);
   }
