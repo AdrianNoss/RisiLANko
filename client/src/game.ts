@@ -4,6 +4,7 @@ import { $, h } from './dom.ts';
 import { figures } from './figures.ts';
 import type { GameMap } from './map.ts';
 import { loadMapInto } from './mapview.ts';
+import { attachZoom } from './mapzoom.ts';
 import { STAGE_NAMES, narratorControls, say, silence, type NarratorMoment } from './narrator.ts';
 import type { Attack, Card, GameEvent, GameView, LiveBattle, LobbyState, Orders, PublicPlayer, TerritoryState } from './protocol.ts';
 
@@ -152,6 +153,7 @@ export class GameScreen {
     const container = $('#g-map');
     this.map = await loadMapInto(container, mapId);
     this.svg = container.querySelector('svg');
+    if (this.svg) attachZoom(container, this.svg);
     this.adjacency.clear();
     this.names.clear();
     for (const t of this.map.territories) {
@@ -191,7 +193,7 @@ export class GameScreen {
       const token = document.createElementNS(SVG_NS, 'circle');
       token.setAttribute('cx', String(t.labelPos[0]));
       token.setAttribute('cy', String(t.labelPos[1]));
-      token.setAttribute('r', '15');
+      token.setAttribute('r', '17');
       token.setAttribute('class', 'army-token');
       token.dataset.token = t.id;
       labels.append(token);
@@ -202,7 +204,7 @@ export class GameScreen {
       text.dataset.territory = t.id;
       labels.append(text);
       const plus = document.createElementNS(SVG_NS, 'text');
-      plus.setAttribute('x', String(t.labelPos[0] + 22));
+      plus.setAttribute('x', String(t.labelPos[0] + 24));
       plus.setAttribute('y', String(t.labelPos[1] - 18));
       plus.setAttribute('class', 'army-plus');
       plus.dataset.plus = t.id;
@@ -226,8 +228,8 @@ export class GameScreen {
       const st = board[t.id];
       const shape = svg.querySelector<SVGElement>(`#${CSS.escape(t.svgId)}`);
       if (!shape || !st) continue;
+      // Flächen behalten die Kontinentfarbe, der Besitzer steht auf der Marke
       const color = colors.get(st.owner) ?? '#d9c9a3';
-      shape.style.fill = color;
       const token = svg.querySelector<SVGCircleElement>(`circle[data-token="${t.id}"]`);
       if (token) token.style.fill = color;
       shape.classList.toggle('mine', st.owner === this.playerId());
@@ -256,7 +258,7 @@ export class GameScreen {
       const dx = x2 - x1;
       const dy = y2 - y1;
       const len = Math.hypot(dx, dy) || 1;
-      const r = 18;
+      const r = 20;
       const l = document.createElementNS(SVG_NS, 'line');
       l.setAttribute('x1', String(x1 + (cut1 ? (dx / len) * r : 0)));
       l.setAttribute('y1', String(y1 + (cut1 ? (dy / len) * r : 0)));

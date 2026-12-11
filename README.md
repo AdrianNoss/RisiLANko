@@ -21,6 +21,8 @@ Die Regeln stehen in `server/internal/game`. Kurzfassung der Auflösung:
 | Angriff | ein Angreifer gegen ein Gebiet | bis zu 3 gegen bis zu 2 Würfel, Gleichstand gewinnt der Verteidiger, gekämpft wird bis zum Ende |
 | Vorstoß | Folgeangriff aus einem Gebiet, das man in dieser Runde erobern will | läuft nur nach erfolgreicher Eroberung, höchstens mit den dort angekommenen Armeen; vorher für andere unsichtbar |
 
+Die Karte lässt sich mit dem Mausrad oder den Knöpfen oben rechts zoomen und mit gedrückter Maustaste verschieben.
+
 Ein Sprecher sagt Phasen, Kampfstufen, eroberte Kontinente, ausgeschiedene Spieler und den Sieg an. In der Spielleiste lässt er sich pro Browser ein- und ausschalten, auf Deutsch oder Englisch stellen und leiser drehen.
 
 Armeen in einem Angriffsbefehl verteidigen ihr Startgebiet nicht mehr. Angriffe eines Spielers aus mehreren Gebieten auf dasselbe Ziel kämpfen gemeinsam.
