@@ -35,7 +35,8 @@ export type ClientMessage =
   | { t: 'chat'; text: string }
   | { t: 'startGame' }
   | { t: 'orders'; orders: Orders }
-  | { t: 'backToLobby' };
+  | { t: 'backToLobby' }
+  | { t: 'dice'; action: 'roll' | 'retreat' | 'blitz' };
 
 export type ServerMessage =
   /** Antwort auf hello: Token für den Wiedereinstieg nach Neuladen */
@@ -48,7 +49,7 @@ export type ServerMessage =
 
 // --- Partie ---
 
-export type Phase = 'placement' | 'planning' | 'review' | 'finished';
+export type Phase = 'placement' | 'planning' | 'resolving' | 'review' | 'finished';
 export type CardSymbol = 'schild' | 'schwert' | 'krone';
 
 export interface Card {
@@ -98,8 +99,32 @@ export interface GameEvent {
   defenders?: number;
   rolls?: Roll[];
   winner?: string;
+  /** Der Angreifer hat sich zurückgezogen. */
+  retreat?: boolean;
   attacks?: Attack[];
   changes?: { territory: string; owner: string; armies: number }[];
+}
+
+/** Der Kampf, der gerade läuft und auf die Würfeln-Knöpfe wartet. */
+export interface LiveBattle {
+  kind: 'clash' | 'battle';
+  stage: number;
+  attacker: string;
+  defender: string;
+  from: string[];
+  target: string;
+  startArmies: number;
+  startDefenders: number;
+  armies: number;
+  defenders: number;
+  rolls: Roll[];
+  canRetreat: boolean;
+  attackerReady: boolean;
+  defenderReady: boolean;
+  /** Automatisch würfeln um (Unix-ms), 0 = ohne Zeitlimit */
+  deadline: number;
+  blitz: boolean;
+  waiting: boolean;
 }
 
 export interface PublicPlayer {
@@ -123,6 +148,7 @@ export interface GameView {
   winner?: string;
   before?: Record<string, TerritoryState>;
   events?: GameEvent[];
+  live?: LiveBattle;
   you?: { playerId: string; cards: Card[]; budget: number; orders: Orders | null };
   rules: { setShields: number; setSwords: number; setCrowns: number; setMixed: number; territoryBonus: number; maxSurges: number };
 }

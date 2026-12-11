@@ -341,3 +341,61 @@ func TestAllSubmittedIgnoresDisconnected(t *testing.T) {
 		t.Fatal("getrennte Spieler halten die Runde nicht auf")
 	}
 }
+
+// scriptedRoller zieht sich nach n Würfen zurück und merkt sich, was er sah.
+type scriptedRoller struct {
+	retreatAfter int
+	seen         []LiveBattle
+}
+
+func (s *scriptedRoller) Next(b *LiveBattle) Decision {
+	s.seen = append(s.seen, *b)
+	if b.CanRetreat && len(b.Rolls) >= s.retreatAfter {
+		return DecideRetreat
+	}
+	return DecideRoll
+}
+
+func TestRetreatReturnsArmies(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 21}, "c": {"ben", 30}, "d": {"ben", 1}, "e": {"ben", 1}})
+	mustSubmit(t, g, "anna", Orders{Attacks: []Attack{{From: "b", To: "c", Armies: 20}}})
+	g.StartResolution()
+	if g.Phase != PhaseResolving {
+		t.Fatalf("Auflösung erwartet, %s", g.Phase)
+	}
+	roller := &scriptedRoller{retreatAfter: 1}
+	var emitted []string
+	g.Resolve(roller, func(e Event) { emitted = append(emitted, e.Kind) })
+	if len(roller.seen) != 2 || roller.seen[0].Attacker != "anna" || roller.seen[0].Target != "c" || roller.seen[0].Armies != 20 {
+		t.Fatalf("Roller sieht den laufenden Kampf vor jedem Wurf: %+v", roller.seen)
+	}
+	battle := eventsOf(g, "battle")[0]
+	if !battle.Retreat || battle.Winner != "ben" || len(battle.Rolls) != 1 {
+		t.Fatalf("Rückzug nach einem Wurf erwartet: %+v", battle)
+	}
+	back := 20 - battle.Rolls[0].ALoss
+	if got := g.Territories["b"].Armies; got != 1+back {
+		t.Fatalf("Überlebende kehren nach b zurück: %d statt %d", got, 1+back)
+	}
+	if g.Live != nil {
+		t.Fatal("nach der Auflösung läuft kein Kampf mehr")
+	}
+	if len(emitted) != len(g.Events) {
+		t.Fatalf("jeder Schritt wird gemeldet: %v", emitted)
+	}
+}
+
+func TestNoRetreatInBorderClash(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 10}, "c": {"ben", 10}, "d": {"ben", 1}, "e": {"ben", 1}})
+	mustSubmit(t, g, "ben", Orders{Attacks: []Attack{{From: "c", To: "b", Armies: 9}}})
+	mustSubmit(t, g, "anna", Orders{Attacks: []Attack{{From: "b", To: "c", Armies: 9}}})
+	g.StartResolution()
+	roller := &scriptedRoller{retreatAfter: 0}
+	g.Resolve(roller, nil)
+	if roller.seen[0].Kind != "clash" || roller.seen[0].CanRetreat {
+		t.Fatalf("im Grenzgefecht ist kein Rückzug möglich: %+v", roller.seen[0])
+	}
+	if c := eventsOf(g, "clash"); len(c) != 1 || c[0].Winner == "" && len(c[0].Rolls) == 0 {
+		t.Fatalf("Grenzgefecht muss ausgekämpft werden: %+v", c)
+	}
+}

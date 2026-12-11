@@ -5,7 +5,7 @@ import { figures } from './figures.ts';
 import type { GameMap } from './map.ts';
 import { loadMapInto } from './mapview.ts';
 import { STAGE_NAMES, say, type NarratorMoment } from './narrator.ts';
-import type { Attack, Card, GameEvent, GameView, LobbyState, Orders, PublicPlayer, TerritoryState } from './protocol.ts';
+import type { Attack, Card, GameEvent, GameView, LiveBattle, LobbyState, Orders, PublicPlayer, TerritoryState } from './protocol.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 type Mode = 'reinforce' | 'attack' | 'surge' | 'move';
@@ -35,6 +35,10 @@ interface Playback {
   stage: number;
   log: HTMLElement[];
   done: boolean;
+  /** Live-Auflösung: Kämpfe wurden schon live gezeigt und werden nicht nachgespielt. */
+  live: boolean;
+  /** Wartet auf weitere Schritte vom Server. */
+  idle: boolean;
 }
 
 /** Spielbildschirm: Karte, Befehle in der Planung und Rückblick der Auflösung. */
@@ -59,6 +63,15 @@ export class GameScreen {
   private playback: Playback | null = null;
   private clock: number;
   private error = '';
+  private liveRolls = -1;
+  private liveStage = 0;
+  private readonly onKey = (e: KeyboardEvent) => {
+    if (e.code !== 'Space' || (e.target as HTMLElement | null)?.closest('input, textarea, select, button')) return;
+    if (this.myDiceTurn()) {
+      e.preventDefault();
+      this.conn.send({ t: 'dice', action: 'roll' });
+    }
+  };
 
   constructor(
     private readonly root: HTMLElement,
@@ -76,10 +89,12 @@ export class GameScreen {
       ),
     );
     this.clock = window.setInterval(() => this.renderClock(), 250);
+    document.addEventListener('keydown', this.onKey);
   }
 
   destroy(): void {
     window.clearInterval(this.clock);
+    document.removeEventListener('keydown', this.onKey);
     if (this.playback?.timer) window.clearTimeout(this.playback.timer);
   }
 
@@ -113,8 +128,15 @@ export class GameScreen {
     }
 
     void this.ensureMap(view.mapId).then(() => {
-      const ended = view.phase === 'review' || view.phase === 'finished';
+      const ended = view.phase === 'resolving' || view.phase === 'review' || view.phase === 'finished';
       if (ended && view.events && this.playback?.key !== String(view.round)) this.startPlayback(view);
+      const pb = this.playback;
+      if (pb?.idle && (view.events?.length ?? 0) > pb.index) {
+        pb.idle = false;
+        this.step();
+      } else if (pb?.idle && view.phase !== 'resolving') {
+        this.finishPlayback();
+      }
       if (!ended && this.playback && !this.playback.done) this.skipPlayback();
       this.render();
     });
@@ -199,6 +221,8 @@ export class GameScreen {
       shape.classList.toggle('mine', st.owner === this.playerId());
       shape.classList.toggle('selected', planning && this.selected === t.id);
       shape.classList.toggle('target', planning && targets.has(t.id));
+      const live = this.view.phase === 'resolving' ? this.view.live : undefined;
+      shape.classList.toggle('fighting', !!live && (live.target === t.id || live.from.includes(t.id)));
       const label = svg.querySelector<SVGTextElement>(`text.army-count[data-territory="${t.id}"]`);
       if (label) label.textContent = String(st.armies);
       const plus = svg.querySelector<SVGTextElement>(`text[data-plus="${t.id}"]`);
@@ -212,29 +236,46 @@ export class GameScreen {
     const layer = this.svg?.querySelector('#g-arrows');
     if (!layer || !this.map) return;
     const pos = new Map(this.map.territories.map((t) => [t.id, t.labelPos]));
+    const width = this.svg?.viewBox.baseVal.width || 2000;
+    const segment = (x1: number, y1: number, x2: number, y2: number, cls: string, cut1: boolean, cut2: boolean, arrow: boolean) => {
+      // Pfeil an den Kreisrändern beginnen und enden lassen
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const r = 26;
+      const l = document.createElementNS(SVG_NS, 'line');
+      l.setAttribute('x1', String(x1 + (cut1 ? (dx / len) * r : 0)));
+      l.setAttribute('y1', String(y1 + (cut1 ? (dy / len) * r : 0)));
+      l.setAttribute('x2', String(x2 - (cut2 ? (dx / len) * r : 0)));
+      l.setAttribute('y2', String(y2 - (cut2 ? (dy / len) * r : 0)));
+      l.setAttribute('class', `order-arrow ${cls}`);
+      if (arrow) l.setAttribute('marker-end', `url(#arrow-${cls})`);
+      return l;
+    };
     const line = (a: string, b: string, cls: string, label: string) => {
       const p1 = pos.get(a);
       const p2 = pos.get(b);
       if (!p1 || !p2) return null;
-      // Pfeil an den Kreisrändern beginnen und enden lassen
-      const dx = p2[0] - p1[0];
-      const dy = p2[1] - p1[1];
-      const len = Math.hypot(dx, dy) || 1;
-      const r = 26;
       const g = document.createElementNS(SVG_NS, 'g');
-      const l = document.createElementNS(SVG_NS, 'line');
-      l.setAttribute('x1', String(p1[0] + (dx / len) * r));
-      l.setAttribute('y1', String(p1[1] + (dy / len) * r));
-      l.setAttribute('x2', String(p2[0] - (dx / len) * r));
-      l.setAttribute('y2', String(p2[1] - (dy / len) * r));
-      l.setAttribute('class', `order-arrow ${cls}`);
-      l.setAttribute('marker-end', `url(#arrow-${cls})`);
       const t = document.createElementNS(SVG_NS, 'text');
-      t.setAttribute('x', String((p1[0] + p2[0]) / 2));
-      t.setAttribute('y', String((p1[1] + p2[1]) / 2 - 6));
       t.setAttribute('class', `arrow-label ${cls}`);
       t.textContent = label;
-      g.append(l, t);
+      if (Math.abs(p2[0] - p1[0]) > width / 2) {
+        // Seeweg über den Kartenrand: in zwei Hälften zeichnen
+        const leftward = p2[0] > p1[0];
+        const span = leftward ? p1[0] + (width - p2[0]) : width - p1[0] + p2[0];
+        const yEdge = p1[1] + ((p2[1] - p1[1]) * (leftward ? p1[0] : width - p1[0])) / span;
+        const e1 = leftward ? 0 : width;
+        const e2 = leftward ? width : 0;
+        g.append(segment(p1[0], p1[1], e1, yEdge, cls, true, false, false), segment(e2, yEdge, p2[0], p2[1], cls, false, true, true));
+        t.setAttribute('x', String((p1[0] + e1) / 2));
+        t.setAttribute('y', String((p1[1] + yEdge) / 2 - 6));
+      } else {
+        g.append(segment(p1[0], p1[1], p2[0], p2[1], cls, true, true, true));
+        t.setAttribute('x', String((p1[0] + p2[0]) / 2));
+        t.setAttribute('y', String((p1[1] + p2[1]) / 2 - 6));
+      }
+      g.append(t);
       return g;
     };
     const nodes: SVGElement[] = [];
@@ -466,6 +507,8 @@ export class GameScreen {
       stage: 0,
       log: [],
       done: false,
+      live: view.phase === 'resolving',
+      idle: false,
     };
     this.step();
   }
@@ -487,7 +530,8 @@ export class GameScreen {
     const pb = this.playback;
     if (!pb) return;
     pb.done = true;
-    $('#g-battle').hidden = true;
+    pb.idle = false;
+    if (!this.view.live) $('#g-battle').hidden = true;
     if (this.view.phase === 'finished' && this.view.winner) this.narrate('victory', { name: this.playerName(this.view.winner) });
     this.render();
   }
@@ -502,6 +546,10 @@ export class GameScreen {
     if (!pb) return;
     const events = this.view.events ?? [];
     if (pb.index >= events.length) {
+      if (this.view.phase === 'resolving') {
+        pb.idle = true;
+        return;
+      }
       this.finishPlayback();
       return;
     }
@@ -511,16 +559,20 @@ export class GameScreen {
     switch (ev.kind) {
       case 'reinforce':
         this.narrate('reinforce');
-        wait = 1200;
+        wait = pb.live ? 500 : 1200;
         break;
       case 'march':
-        wait = 1400;
+        wait = pb.live ? 500 : 1400;
         break;
       case 'clash':
       case 'battle':
         if (ev.stage && ev.stage !== pb.stage) {
           pb.stage = ev.stage;
-          this.narrate(`stage${ev.stage}` as NarratorMoment);
+          if (ev.stage !== this.liveStage) this.narrate(`stage${ev.stage}` as NarratorMoment);
+        }
+        if (pb.live) {
+          wait = 300;
+          break;
         }
         this.animateBattle(ev, () => {
           this.apply(ev);
@@ -637,7 +689,7 @@ export class GameScreen {
       case 'clash':
         return h('li', {}, 'Grenzgefecht ', name(ev.player), ' gegen ', name(ev.opponent), ': ', ev.winner ? name(ev.winner) : 'beide aufgerieben', ev.winner ? ' gewinnt' : '', '.');
       case 'battle':
-        return h('li', {}, `${STAGE_NAMES[ev.stage ?? 3]}: `, name(ev.player), ` (${ev.armies}) auf ${this.tName(ev.target)} (${ev.defenders}), `, ev.winner === ev.player ? 'erobert.' : 'abgewehrt.');
+        return h('li', {}, `${STAGE_NAMES[ev.stage ?? 3]}: `, name(ev.player), ` (${ev.armies}) auf ${this.tName(ev.target)} (${ev.defenders}), `, ev.retreat ? 'Rückzug.' : ev.winner === ev.player ? 'erobert.' : 'abgewehrt.');
       case 'move':
         return h('li', {}, name(ev.player), ` zieht ${ev.armies} nach ${this.tName(ev.target)}.`);
       case 'card':
@@ -647,6 +699,79 @@ export class GameScreen {
       case 'victory':
         return h('li', { class: 'big' }, name(ev.player), ' gewinnt die Partie!');
     }
+  }
+
+  // --- Live-Kampf mit Würfeln-Knopf ---
+
+  /** Muss ich gerade würfeln? */
+  private myDiceTurn(): boolean {
+    const live = this.view?.live;
+    if (!live?.waiting || live.blitz) return false;
+    const me = this.playerId();
+    return (live.attacker === me && !live.attackerReady) || (live.defender === me && !live.defenderReady);
+  }
+
+  private renderLive(): void {
+    const box = document.getElementById('g-battle');
+    if (!box) return;
+    const live = this.view.phase === 'resolving' ? this.view.live : undefined;
+    if (!live) {
+      this.liveRolls = -1;
+      if (!this.playback || this.playback.live || this.playback.done) box.hidden = true;
+      return;
+    }
+    if (live.stage !== this.liveStage) {
+      this.liveStage = live.stage;
+      if (this.playback?.stage !== live.stage) this.narrate(`stage${live.stage}` as NarratorMoment);
+      if (this.playback) this.playback.stage = live.stage;
+    }
+    box.hidden = false;
+    const me = this.playerId();
+    const fresh = live.rolls.length !== this.liveRolls;
+    this.liveRolls = live.rolls.length;
+    const last = live.rolls[live.rolls.length - 1];
+    const attacker = this.player(live.attacker);
+    const defender = this.player(live.defender);
+    const title =
+      live.kind === 'clash'
+        ? `Grenzgefecht zwischen ${this.tName(live.target)} und ${this.tName(live.from[0])}`
+        : `${STAGE_NAMES[live.stage] ?? 'Angriff'}: ${live.from.map((f) => this.tName(f)).join(' + ')} → ${this.tName(live.target)}`;
+    const side = (p: PublicPlayer | undefined, n: number, dice: number[], loss: number, ready: boolean) => {
+      const hex = colorById(p?.color ?? '')?.hex ?? '#888';
+      return h(
+        'div',
+        { class: 'battle-side', style: `--player: ${hex}` },
+        h('div', { class: 'battle-name' }, p?.name ?? 'Neutral', h('b', {}, ` ${n}`)),
+        figures(n, hex),
+        h('div', { class: 'dice' }, ...dice.map((v) => h('span', { class: fresh ? 'die' : 'die still' }, String(v)))),
+        loss > 0 ? h('div', { class: 'loss' }, `−${loss}`) : '',
+        live.waiting && !live.blitz ? h('div', { class: ready ? 'ready yes' : 'ready' }, ready ? 'bereit' : 'wartet …') : '',
+      );
+    };
+    const controls: (HTMLElement | string)[] = [];
+    const isA = live.attacker === me;
+    const isD = live.defender === me;
+    if (live.waiting && (isA || isD)) {
+      controls.push(h('button', { class: 'primary dice-button', disabled: !this.myDiceTurn(), onclick: () => this.conn.send({ t: 'dice', action: 'roll' }) }, this.myDiceTurn() ? 'Würfeln (Leertaste)' : 'Warte auf den Gegner …'));
+      if (isA && !live.blitz) controls.push(h('button', { onclick: () => this.conn.send({ t: 'dice', action: 'blitz' }) }, 'Durchkämpfen'));
+      if (isA && live.canRetreat) controls.push(h('button', { onclick: () => this.conn.send({ t: 'dice', action: 'retreat' }) }, 'Rückzug'));
+    } else if (live.blitz) {
+      controls.push(h('span', { class: 'hint' }, 'Es wird durchgekämpft.'));
+    } else if (live.waiting) {
+      controls.push(h('span', { class: 'hint' }, 'Die Feldherren würfeln …'));
+    }
+    box.replaceChildren(
+      h('div', { class: 'battle-title' }, title),
+      h(
+        'div',
+        { class: 'battle-sides' },
+        side(attacker, live.armies, last?.a ?? [], last?.aLoss ?? 0, live.attackerReady),
+        h('div', { class: 'battle-vs' }, 'gegen'),
+        side(defender, live.defenders, last?.d ?? [], last?.dLoss ?? 0, live.defenderReady),
+      ),
+      h('div', { class: 'battle-controls row' }, ...controls, h('span', { id: 'live-countdown', class: 'hint' })),
+    );
+    this.renderClock();
   }
 
   // --- Anzeige ---
@@ -674,16 +799,20 @@ export class GameScreen {
 
   private render(): void {
     if (!this.view || !this.map) return;
-    const phaseNames = { placement: 'Startarmeen verteilen', planning: 'Planung', review: 'Auflösung', finished: 'Partie entschieden' };
+    const phaseNames = { placement: 'Startarmeen verteilen', planning: 'Planung', resolving: 'Kämpfe', review: 'Rückblick', finished: 'Partie entschieden' };
     $('#g-round').textContent = this.view.round > 0 ? `Runde ${this.view.round}` : 'Aufstellung';
     $('#g-phase').textContent = phaseNames[this.view.phase];
     this.renderClock();
     this.renderPlayers();
     this.paintMap();
     this.renderSide();
+    this.renderLive();
   }
 
   private renderClock(): void {
+    const liveClock = document.getElementById('live-countdown');
+    const live = this.view?.live;
+    if (liveClock && live) liveClock.textContent = live.waiting && live.deadline ? `Automatisch in ${Math.max(0, Math.ceil((live.deadline - Date.now()) / 1000))} s` : '';
     const el = document.getElementById('g-clock');
     if (!el) return;
     if (!this.deadline) {
@@ -741,7 +870,7 @@ export class GameScreen {
     const parts: (HTMLElement | string)[] = [];
     if (this.playback && (this.view.phase === 'review' || this.view.phase === 'finished' || !this.playback.done)) {
       parts.push(h('h2', {}, 'Bericht'), h('ol', { class: 'g-log' }, ...this.playback.log.map((el) => el.cloneNode(true) as HTMLElement)));
-      if (!this.playback.done) parts.push(h('button', { onclick: () => this.skipPlayback() }, 'Überspringen'));
+      if (!this.playback.done && !this.playback.live) parts.push(h('button', { onclick: () => this.skipPlayback() }, 'Überspringen'));
     }
     if (this.view.phase === 'finished') {
       parts.unshift(h('div', { class: 'victory' }, h('h2', {}, 'Sieg'), h('p', {}, `${this.playerName(this.view.winner)} hat die Welt erobert.`)));

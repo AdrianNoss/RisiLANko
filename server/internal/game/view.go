@@ -33,6 +33,8 @@ type View struct {
 	Before map[string]TerritoryState `json:"before,omitempty"`
 	Events []Event                   `json:"events,omitempty"`
 	You    *Private                  `json:"you,omitempty"`
+	// Laufender Kampf während der Auflösung
+	Live *LiveBattle `json:"live,omitempty"`
 	// Spielregeln, die der Client zur Vorschau braucht.
 	Rules ClientRules `json:"rules"`
 }
@@ -60,8 +62,8 @@ func (g *Game) ViewFor(playerID string) View {
 			SetMixed: g.Rules.SetMixed, TerritoryBonus: g.Rules.TerritoryBonus, MaxSurges: g.Rules.MaxSurges,
 		},
 	}
-	if g.Phase == PhaseReview || g.Phase == PhaseFinished {
-		v.Before, v.Events = g.Before, g.Events
+	if g.Phase == PhaseResolving || g.Phase == PhaseReview || g.Phase == PhaseFinished {
+		v.Before, v.Events, v.Live = g.Before, g.Events, g.Live
 	}
 	for _, p := range g.Players {
 		pp := PublicPlayer{

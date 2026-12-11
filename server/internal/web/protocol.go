@@ -21,6 +21,7 @@ type clientMessage struct {
 	MapID  string       `json:"mapId,omitempty"`  // selectMap
 	Text   string       `json:"text,omitempty"`   // chat
 	Orders *game.Orders `json:"orders,omitempty"` // orders
+	Action string       `json:"action,omitempty"` // dice: roll, retreat, blitz
 }
 
 type welcomeMsg struct {

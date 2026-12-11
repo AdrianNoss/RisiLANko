@@ -23,6 +23,8 @@ type Game struct {
 	// Zustand vor der letzten Auflösung und ihre Ereignisse, für den Rückblick.
 	Before map[string]TerritoryState
 	Events []Event
+	// Der Kampf, der gerade läuft (nur in PhaseResolving).
+	Live *LiveBattle
 
 	adj       map[string]map[string]bool
 	continent map[string][]string

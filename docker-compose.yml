@@ -12,6 +12,9 @@ services:
       # Planungszeit pro Runde und Zeit für die Startaufstellung in Sekunden
       RISILANKO_PLAN_SECONDS: ${RISILANKO_PLAN_SECONDS:-60}
       RISILANKO_PLACE_SECONDS: ${RISILANKO_PLACE_SECONDS:-60}
+      # Wartezeit auf den Würfeln-Knopf (0 = kein Auto-Würfeln) und Grenze für Kämpfe ohne Knopf (0 = aus)
+      RISILANKO_DICE_SECONDS: ${RISILANKO_DICE_SECONDS:-8}
+      RISILANKO_SMALL_BATTLE: ${RISILANKO_SMALL_BATTLE:-0}
     # Eigene Karten statt der eingebauten: Ordner einhängen.
     # volumes:
     #   - ./maps:/app/maps:ro

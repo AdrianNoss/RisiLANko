@@ -9,7 +9,7 @@ Stand: spielbar im Gleichzug. Lobby mit bis zu 10 Plätzen, Startarmeen verteile
 1. Alle nehmen in der Lobby einen Platz und klicken „Bereit“. Der Gastgeber (wer zuerst beigetreten ist) startet.
 2. Die Gebiete werden zufällig verteilt. Alle setzen gleichzeitig ihre Startarmeen (Klick auf ein eigenes Gebiet, Umschalt-Klick setzt fünf, Rechtsklick nimmt eine zurück).
 3. Jede Runde planen alle gleichzeitig und verdeckt: Verstärken, Angreifen, Vorstöße, einmal Verschieben, Karten eintauschen. Die Runde endet, wenn alle abgegeben haben oder die Zeit abläuft. Nicht gesetzte Armeen landen zufällig auf eigenen Gebieten.
-4. Der Server löst die Runde auf: Verstärkungen, Ausmarsch, Grenzgefechte, Mehrfrontenangriffe, normale Angriffe, Vorstöße, Verschieben. Alle sehen jeden Kampf mit Würfeln und Figuren (Fußsoldat 1, Reiter 10, Kanone 20).
+4. Der Server löst die Runde auf: Verstärkungen, Ausmarsch, Grenzgefechte, Mehrfrontenangriffe, normale Angriffe, Vorstöße, Verschieben. Jeder Kampf öffnet bei allen die Kampfansicht mit Figuren (Fußsoldat 1, Reiter 10, Kanone 20). Angreifer und Verteidiger drücken für jeden Wurf „Würfeln“ (oder die Leertaste); gewürfelt wird, wenn beide bereit sind. Wer nicht rechtzeitig drückt oder getrennt ist, würfelt automatisch (Standard nach 8 Sekunden). Der Angreifer kann jederzeit „Durchkämpfen“ oder „Rückzug“ wählen; beim Rückzug kehren die übrigen Armeen ins Startgebiet zurück.
 5. Wer ein Gebiet erobert hat, zieht eine Nachschubkarte. Wer alle Gebiete hält, gewinnt.
 
 Die Regeln stehen in `server/internal/game`. Kurzfassung der Auflösung:
@@ -101,6 +101,10 @@ cd client && npm run build
 | `RISILANKO_DEV_ORIGINS` | leer | Zusätzlich erlaubte WebSocket-Origins, kommagetrennt |
 | `RISILANKO_PLAN_SECONDS` | `60` | Planungszeit pro Runde |
 | `RISILANKO_PLACE_SECONDS` | `60` | Zeit zum Verteilen der Startarmeen |
+| `RISILANKO_DICE_SECONDS` | `8` | Wartezeit auf den Würfeln-Knopf, danach wird automatisch gewürfelt; `0` = kein Auto-Würfeln |
+| `RISILANKO_SMALL_BATTLE` | `0` | Kämpfe, in denen beide Seiten weniger Armeen haben, laufen ohne Knopf; `0` = aus |
+
+Planungszeit, Aufstellungszeit, Würfel-Wartezeit und die Grenze für kleine Kämpfe lassen sich zusätzlich im Admin-Panel unter „Regelwerte“ ändern. Diese Änderungen gelten bis zum Neustart des Servers.
 
 ## Eigenständigkeit
 
