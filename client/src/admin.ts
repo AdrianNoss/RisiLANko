@@ -1,15 +1,20 @@
 import './style.css';
 import { $, h } from './dom.ts';
 import type { MapSummary } from './map.ts';
-import type { LobbyState } from './protocol.ts';
+import type { LobbyState, SessionInfo } from './protocol.ts';
 import { DICE_NAMES, defaultDice, diceClass, type DiceRules } from './dice.ts';
 
 interface Overview {
   maps: MapSummary[];
   rejectedMaps: { folder: string; problems: string[] }[];
+  sessions: AdminSession[];
+  maxSessions: number;
+  settings: Settings;
+}
+
+interface AdminSession extends SessionInfo {
   lobby: LobbyState;
   game: { phase: string; round: number; mapId: string } | null;
-  settings: Settings;
 }
 
 interface Settings {
@@ -196,8 +201,32 @@ function placeholder(title: string, text: string): HTMLElement {
   return h('section', { class: 'panel placeholder' }, h('h2', {}, title), h('p', { class: 'hint' }, text), h('p', { class: 'soon' }, 'Kommt in einer späteren Version.'));
 }
 
+async function adminAction(method: string, url: string, question: string): Promise<void> {
+  if (!window.confirm(question)) return;
+  const password = sessionStorage.getItem(PASSWORD_KEY) ?? '';
+  await fetch(url, { method, headers: { 'X-Admin-Password': password } });
+  await login(password);
+}
+
+function sessionRow(s: AdminSession): HTMLElement {
+  const seated = s.lobby.seats.filter((x) => x !== null);
+  const base = `/api/admin/sessions/${encodeURIComponent(s.id)}`;
+  return h(
+    'li',
+    { class: 'admin-session' },
+    h('div', { class: 'admin-session-head' }, h('b', {}, s.locked ? '🔒 ' : '', s.name), ' ', h('a', { href: `/s/${s.id}` }, `/s/${s.id}`)),
+    h('p', { class: 'hint' }, `${seated.length} von ${s.lobby.seats.length} Plätzen, ${s.lobby.spectators.length} Zuschauer. `, s.game ? `Partie läuft: Runde ${s.game.round}, Karte ${s.game.mapId}.` : 'Keine Partie läuft.'),
+    seated.length > 0 ? h('p', {}, seated.map((x) => `${x!.name}${x!.connected ? '' : ' (getrennt)'}`).join(', ')) : '',
+    h(
+      'div',
+      { class: 'row' },
+      s.game ? h('button', { onclick: () => void adminAction('POST', `${base}/end-game`, `Partie in „${s.name}“ für alle beenden?`) }, 'Partie beenden') : '',
+      h('button', { class: 'text', onclick: () => void adminAction('DELETE', base, `Session „${s.name}“ schließen? Alle Verbundenen fliegen raus.`) }, 'Session schließen'),
+    ),
+  );
+}
+
 function renderOverview(o: Overview): void {
-  const seated = o.lobby.seats.filter((s) => s !== null);
   $('#app').replaceChildren(
     h(
       'div',
@@ -224,29 +253,9 @@ function renderOverview(o: Overview): void {
       h(
         'section',
         { class: 'panel' },
-        h('h2', {}, 'Laufende Lobby'),
-        h('p', {}, `${seated.length} von ${o.lobby.seats.length} Plätzen besetzt, ${o.lobby.spectators.length} Zuschauer.`),
-        h('ul', {}, ...seated.map((s) => h('li', {}, `${s!.name}: ${s!.ready ? 'bereit' : 'nicht bereit'}${s!.connected ? '' : ', getrennt'}`))),
-        o.game
-          ? h(
-              'div',
-              {},
-              h('p', {}, `Partie läuft: Runde ${o.game.round}, Karte ${o.game.mapId}.`),
-              h(
-                'button',
-                {
-                  onclick: async () => {
-                    if (!window.confirm('Partie wirklich für alle beenden?')) return;
-                    const password = sessionStorage.getItem(PASSWORD_KEY) ?? '';
-                    await fetch('/api/admin/end-game', { method: 'POST', headers: { 'X-Admin-Password': password } });
-                    await login(password);
-                  },
-                },
-                'Partie beenden',
-              ),
-            )
-          : h('p', {}, 'Keine Partie läuft.'),
-        h('p', { class: 'soon' }, 'Pausieren und Plätze freigeben kommen in einer späteren Version.'),
+        h('h2', {}, `Sessions (${o.sessions.length} von höchstens ${o.maxSessions})`),
+        o.sessions.length === 0 ? h('p', { class: 'hint' }, 'Keine Session offen.') : h('ul', { class: 'admin-sessions' }, ...o.sessions.map(sessionRow)),
+        h('p', { class: 'hint' }, 'Leere Sessions verschwinden nach einer Weile von selbst.'),
       ),
       placeholder('Spielvarianten', 'Weltherrschaft, Rundenlimit, Mission und Team ein- und ausschalten, Missionsliste bearbeiten.'),
       settingsPanel(o.settings),

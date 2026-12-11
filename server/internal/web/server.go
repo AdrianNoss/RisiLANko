@@ -1,11 +1,14 @@
 // Package web stellt HTTP, WebSocket und statische Dateien bereit.
+//
+// Ein Server führt beliebig viele Sessions (Räume). Jede Session hat ihre
+// eigene Lobby, Partie und Feldpost und kann mit einem Passwort geschützt
+// sein. Leere Sessions räumt der Server nach einer Weile ab.
 package web
 
 import (
 	"context"
 	"crypto/subtle"
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"net/http"
 	"os"
@@ -14,7 +17,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode/utf8"
 
 	"github.com/coder/websocket"
 
@@ -28,50 +30,52 @@ type Config struct {
 	AdminPassword string   // Zugang zum Admin-Panel
 	ExtraOrigins  []string // zusätzlich erlaubte Origins für WebSocket, z. B. Vite im Entwicklungsmodus
 	Timing        Timing   // Phasendauer; Nullwert = DefaultTiming
+	// Höchstzahl gleichzeitiger Sessions; 0 = DefaultMaxSessions
+	MaxSessions int
+	// Leere Sessions verschwinden nach dieser Zeit; 0 = DefaultSessionIdle
+	SessionIdle time.Duration
 }
+
+const (
+	DefaultMaxSessions = 20
+	DefaultSessionIdle = 30 * time.Minute
+)
 
 type Server struct {
 	cfg      Config
 	maps     map[string]*gamemap.Loaded
 	rejected []gamemap.Rejected
-	lobby    *lobby.Lobby
 	log      *slog.Logger
 
+	defaultMap string
+
+	// Sperrreihenfolge: Server.mu vor allen Sperren eines Raums.
 	mu      sync.Mutex
-	clients map[*client]struct{}
-
-	// Partie. Sperrreihenfolge: gameMu vor mu.
-	gameMu sync.Mutex
-	game   *game.Game
-	timing Timing
-	// Würfeltabelle für neue Partien (Admin-Panel)
+	rooms   map[string]*Room
+	counter int
+	// Regelwerte aus dem Admin-Panel, gelten für alle Sessions
+	timing    Timing
 	diceRules game.DiceRules
-	timer     *time.Timer
-	deadline  time.Time
-	phaseSeq  int
-
-	// Würfeln-Knopf: Signal an den wartenden Kampf, Rückzugswunsch.
-	diceSignal       chan struct{}
-	retreatRequested bool
-}
-
-type client struct {
-	playerID string
-	send     chan []byte
+	allowed   lobby.Allowed
 }
 
 func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejected, log *slog.Logger) *Server {
-	s := &Server{cfg: cfg, maps: maps, rejected: rejected, log: log, clients: map[*client]struct{}{}, timing: cfg.Timing, diceSignal: make(chan struct{}, 1), diceRules: game.DefaultDice()}
-	if s.timing == (Timing{}) {
-		s.timing = DefaultTiming()
+	if cfg.Timing == (Timing{}) {
+		cfg.Timing = DefaultTiming()
 	}
-	defaultMap := ""
+	if cfg.MaxSessions <= 0 {
+		cfg.MaxSessions = DefaultMaxSessions
+	}
+	if cfg.SessionIdle <= 0 {
+		cfg.SessionIdle = DefaultSessionIdle
+	}
+	s := &Server{cfg: cfg, maps: maps, rejected: rejected, log: log, rooms: map[string]*Room{}, timing: cfg.Timing, diceRules: game.DefaultDice()}
 	if _, ok := maps["erde"]; ok {
-		defaultMap = "erde"
+		s.defaultMap = "erde"
 	} else if sums := s.mapSummaries(); len(sums) > 0 {
-		defaultMap = sums[0].ID
+		s.defaultMap = sums[0].ID
 	}
-	s.lobby = lobby.New(s.mapSummaries, defaultMap)
+	s.allowed = lobby.New(s.mapSummaries, s.defaultMap).AllowedVariants()
 	return s
 }
 
@@ -84,15 +88,67 @@ func (s *Server) mapSummaries() []gamemap.Summary {
 	return list
 }
 
+// Run räumt leere Sessions ab, bis ctx endet.
+func (s *Server) Run(ctx context.Context) {
+	tick := time.NewTicker(time.Minute)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-tick.C:
+			s.sweep(now)
+		}
+	}
+}
+
+// sweep entfernt Sessions, in denen seit SessionIdle niemand mehr ist.
+func (s *Server) sweep(now time.Time) {
+	s.mu.Lock()
+	var stale []*Room
+	for id, r := range s.rooms {
+		if r.idleFor(now) >= s.cfg.SessionIdle {
+			delete(s.rooms, id)
+			stale = append(stale, r)
+		}
+	}
+	s.mu.Unlock()
+	for _, r := range stale {
+		r.shutdown("Die Session war zu lange leer.")
+		s.log.Info("Leere Session entfernt", "session", r.id, "name", r.name)
+	}
+}
+
+func (s *Server) room(id string) *Room {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.rooms[id]
+}
+
+func (s *Server) roomList() []*Room {
+	s.mu.Lock()
+	list := make([]*Room, 0, len(s.rooms))
+	for _, r := range s.rooms {
+		list = append(list, r)
+	}
+	s.mu.Unlock()
+	sort.Slice(list, func(i, j int) bool { return list[i].created.Before(list[j].created) })
+	return list
+}
+
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /ws", s.handleWS)
 	mux.HandleFunc("GET /api/maps", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.mapSummaries()) })
+	mux.HandleFunc("GET /api/sessions", s.handleListSessions)
+	mux.HandleFunc("POST /api/sessions", s.handleCreateSession)
+	mux.HandleFunc("POST /api/sessions/{id}/access", s.handleSessionAccess)
 	mux.HandleFunc("GET /maps/{id}/map.json", s.handleMapJSON)
 	mux.HandleFunc("GET /maps/{id}/map.svg", s.handleMapSVG)
 	mux.HandleFunc("GET /api/admin/overview", s.requireAdmin(s.handleAdminOverview))
-	mux.HandleFunc("POST /api/admin/end-game", s.requireAdmin(s.handleAdminEndGame))
+	mux.HandleFunc("POST /api/admin/sessions/{id}/end-game", s.requireAdmin(s.handleAdminEndGame))
+	mux.HandleFunc("DELETE /api/admin/sessions/{id}", s.requireAdmin(s.handleAdminDeleteSession))
 	mux.HandleFunc("POST /api/admin/settings", s.requireAdmin(s.handleAdminSettings))
 	mux.HandleFunc("GET /", s.handleStatic)
 	return mux
@@ -101,6 +157,12 @@ func (s *Server) Handler() http.Handler {
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeError(w http.ResponseWriter, status int, message string) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": message})
 }
 
 func (s *Server) handleMapJSON(w http.ResponseWriter, r *http.Request) {
@@ -126,11 +188,14 @@ func (s *Server) handleMapSVG(w http.ResponseWriter, r *http.Request) {
 // Spiel ohne Internet im LAN läuft.
 func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Path
-	switch p {
-	case "/":
+	switch {
+	case p == "/":
 		p = "/index.html"
-	case "/admin", "/admin/":
+	case p == "/admin" || p == "/admin/":
 		p = "/admin.html"
+	case strings.HasPrefix(p, "/s/"):
+		// Direktlink in eine Session, der Client liest die ID aus der Adresse.
+		p = "/index.html"
 	}
 	// filepath.Clean auf einem absoluten Pfad verhindert "../" aus dem Ordner heraus.
 	full := filepath.Join(s.cfg.ClientDir, filepath.FromSlash(filepath.Clean("/"+p)))
@@ -145,46 +210,157 @@ func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 	http.ServeFile(w, r, full)
 }
 
+// --- Sessions ---
+
+func (s *Server) handleListSessions(w http.ResponseWriter, _ *http.Request) {
+	rooms := s.roomList()
+	list := make([]SessionInfo, len(rooms))
+	for i, r := range rooms {
+		list[i] = r.info()
+	}
+	writeJSON(w, list)
+}
+
+type createRequest struct {
+	Name     string `json:"name"`
+	Password string `json:"password"`
+}
+
+func (s *Server) handleCreateSession(w http.ResponseWriter, r *http.Request) {
+	var req createRequest
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		return
+	}
+	name, err := sessionName(req.Name)
+	if err == nil {
+		err = checkPassword(req.Password)
+	}
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	var pw *passwordHash
+	if req.Password != "" {
+		if pw, err = hashPassword(req.Password); err != nil {
+			writeError(w, http.StatusInternalServerError, "Passwort konnte nicht gespeichert werden.")
+			return
+		}
+	}
+
+	s.mu.Lock()
+	if len(s.rooms) >= s.cfg.MaxSessions {
+		s.mu.Unlock()
+		writeError(w, http.StatusConflict, "Es laufen schon zu viele Sessions. Tritt einer bei oder warte, bis eine frei wird.")
+		return
+	}
+	id := newSessionID()
+	for s.rooms[id] != nil {
+		id = newSessionID()
+	}
+	s.counter++
+	if name == "" {
+		name = "Partie " + itoa(s.counter)
+	}
+	room := newRoom(id, name, pw, s.maps, s.mapSummaries, s.defaultMap, s.timing, s.diceRules, s.allowed, s.log)
+	s.rooms[id] = room
+	s.mu.Unlock()
+
+	s.log.Info("Session angelegt", "session", id, "name", name, "passwort", pw != nil)
+	writeJSON(w, map[string]string{"id": id, "access": room.access})
+}
+
+type accessRequest struct {
+	Password string `json:"password"`
+}
+
+// handleSessionAccess prüft das Passwort und gibt den Zugangsschlüssel für
+// die WebSocket-Verbindung heraus.
+func (s *Server) handleSessionAccess(w http.ResponseWriter, r *http.Request) {
+	room := s.room(r.PathValue("id"))
+	if room == nil {
+		writeError(w, http.StatusNotFound, "Diese Session gibt es nicht mehr.")
+		return
+	}
+	var req accessRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "Ungültige Anfrage.")
+		return
+	}
+	if !room.checkPassword(req.Password) {
+		// Bremst das Durchprobieren von Passwörtern.
+		time.Sleep(400 * time.Millisecond)
+		writeError(w, http.StatusForbidden, "Falsches Passwort.")
+		return
+	}
+	writeJSON(w, map[string]string{"access": room.access})
+}
+
 // --- Admin ---
 
 func (s *Server) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		got := r.Header.Get("X-Admin-Password")
 		if s.cfg.AdminPassword == "" || subtle.ConstantTimeCompare([]byte(got), []byte(s.cfg.AdminPassword)) != 1 {
-			w.Header().Set("Content-Type", "application/json; charset=utf-8")
-			w.WriteHeader(http.StatusUnauthorized)
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "Falsches Admin-Passwort."})
+			writeError(w, http.StatusUnauthorized, "Falsches Admin-Passwort.")
 			return
 		}
 		next(w, r)
 	}
 }
 
+type adminSession struct {
+	SessionInfo
+	Lobby lobby.State    `json:"lobby"`
+	Game  map[string]any `json:"game"`
+}
+
 func (s *Server) handleAdminOverview(w http.ResponseWriter, _ *http.Request) {
-	s.gameMu.Lock()
-	var running map[string]any
-	if s.game != nil {
-		running = map[string]any{"phase": s.game.Phase, "round": s.game.Round, "mapId": s.game.Map.ID}
+	rooms := s.roomList()
+	sessions := make([]adminSession, len(rooms))
+	for i, r := range rooms {
+		sessions[i] = adminSession{SessionInfo: r.info(), Lobby: r.lobby.State(), Game: r.gameSummary()}
 	}
+	s.mu.Lock()
 	settings := s.settingsLocked()
-	s.gameMu.Unlock()
+	s.mu.Unlock()
 	writeJSON(w, map[string]any{
 		"maps":         s.mapSummaries(),
 		"rejectedMaps": nonNil(s.rejected),
-		"lobby":        s.lobby.State(),
-		"game":         running,
+		"sessions":     sessions,
+		"maxSessions":  s.cfg.MaxSessions,
 		"settings":     settings,
 	})
 }
 
-func (s *Server) handleAdminEndGame(w http.ResponseWriter, _ *http.Request) {
-	if err := s.backToLobby("", true); err != nil {
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(http.StatusConflict)
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+func (s *Server) handleAdminEndGame(w http.ResponseWriter, r *http.Request) {
+	room := s.room(r.PathValue("id"))
+	if room == nil {
+		writeError(w, http.StatusNotFound, "Diese Session gibt es nicht mehr.")
 		return
 	}
-	s.broadcastLobby()
+	if err := room.backToLobby("", true); err != nil {
+		writeError(w, http.StatusConflict, err.Error())
+		return
+	}
+	room.broadcastLobby()
+	writeJSON(w, map[string]bool{"ok": true})
+}
+
+func (s *Server) handleAdminDeleteSession(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	s.mu.Lock()
+	room := s.rooms[id]
+	delete(s.rooms, id)
+	s.mu.Unlock()
+	if room == nil {
+		writeError(w, http.StatusNotFound, "Diese Session gibt es nicht mehr.")
+		return
+	}
+	room.shutdown("Der Admin hat die Session geschlossen.")
+	s.log.Info("Session gelöscht", "session", id, "name", room.name)
 	writeJSON(w, map[string]bool{"ok": true})
 }
 
@@ -197,8 +373,6 @@ func nonNil[T any](s []T) []T {
 
 // --- WebSocket ---
 
-const sendBuffer = 32
-
 func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: s.cfg.ExtraOrigins})
 	if err != nil {
@@ -209,230 +383,27 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 
-	// Erste Nachricht muss "hello" sein, optional mit Token für den Wiedereinstieg.
+	// Erste Nachricht muss "hello" sein, mit Session, Zugangsschlüssel und
+	// optional dem Token für den Wiedereinstieg.
 	var hello clientMessage
 	if err := readMsg(ctx, conn, &hello); err != nil || hello.T != "hello" {
 		conn.Close(websocket.StatusPolicyViolation, "hello erwartet")
 		return
 	}
-	session := s.lobby.Connect(hello.Token)
-	c := &client{playerID: session.PlayerID, send: make(chan []byte, sendBuffer)}
-	c.send <- mustJSON(welcomeMsg{T: "welcome", PlayerID: session.PlayerID, Token: session.Token, Name: session.Name})
-
-	s.mu.Lock()
-	s.clients[c] = struct{}{}
-	s.mu.Unlock()
-	s.broadcastLobby()
-	s.sendGameTo(c)
-	s.playerConnectionChanged()
-
-	go s.writeLoop(ctx, cancel, conn, c)
-
-	for {
-		var msg clientMessage
-		if err := readMsg(ctx, conn, &msg); err != nil {
-			break
-		}
-		s.handleMessage(c, msg)
+	room := s.room(r.URL.Query().Get("session"))
+	reason := ""
+	switch {
+	case room == nil:
+		reason = "missing"
+	case !room.allows(hello.Access):
+		reason = "password"
 	}
-
-	s.mu.Lock()
-	delete(s.clients, c)
-	s.mu.Unlock()
-	s.lobby.Disconnect(c.playerID)
-	s.broadcastLobby()
-	s.playerConnectionChanged()
-	conn.Close(websocket.StatusNormalClosure, "")
-}
-
-func readMsg(ctx context.Context, conn *websocket.Conn, v *clientMessage) error {
-	typ, data, err := conn.Read(ctx)
-	if err != nil {
-		return err
-	}
-	if typ != websocket.MessageText {
-		return errors.New("nur Textnachrichten")
-	}
-	return json.Unmarshal(data, v)
-}
-
-func (s *Server) writeLoop(ctx context.Context, cancel context.CancelFunc, conn *websocket.Conn, c *client) {
-	defer cancel()
-	ping := time.NewTicker(25 * time.Second)
-	defer ping.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case data := <-c.send:
-			wctx, wcancel := context.WithTimeout(ctx, 10*time.Second)
-			err := conn.Write(wctx, websocket.MessageText, data)
-			wcancel()
-			if err != nil {
-				return
-			}
-		case <-ping.C:
-			pctx, pcancel := context.WithTimeout(ctx, 10*time.Second)
-			err := conn.Ping(pctx)
-			pcancel()
-			if err != nil {
-				return
-			}
-		}
-	}
-}
-
-func (s *Server) handleMessage(c *client, msg clientMessage) {
-	var err error
-	switch msg.T {
-	case "join":
-		err = s.lobby.Join(c.playerID, msg.Name)
-	case "takeSeat":
-		if msg.Seat == nil {
-			err = errors.New("Platz fehlt.")
-		} else {
-			err = s.lobby.TakeSeat(c.playerID, *msg.Seat)
-		}
-	case "leaveSeat":
-		err = s.lobby.LeaveSeat(c.playerID)
-	case "setColor":
-		err = s.lobby.SetColor(c.playerID, msg.Color)
-	case "setReady":
-		err = s.lobby.SetReady(c.playerID, msg.Ready)
-	case "selectMap":
-		err = s.lobby.SelectMap(c.playerID, msg.MapID)
-	case "setTeam":
-		err = s.lobby.SetTeam(c.playerID, msg.Team)
-	case "setVariant":
-		if msg.Variant == nil {
-			err = errors.New("Variante fehlt.")
-		} else {
-			err = s.lobby.SetVariant(c.playerID, *msg.Variant)
-		}
-	case "chat":
-		s.handleChat(c, msg.Text, msg.To)
-		return
-	case "startGame":
-		err = s.startGame(c.playerID)
-	case "orders":
-		if err = s.submitOrders(c.playerID, msg.Orders); err == nil {
-			return
-		}
-	case "backToLobby":
-		err = s.backToLobby(c.playerID, false)
-	case "dice":
-		if err = s.dice(c.playerID, msg.Action); err == nil {
-			return
-		}
-	default:
-		err = errors.New("Unbekannte Nachricht.")
-	}
-	if err != nil {
-		s.sendTo(c, mustJSON(errorMsg{T: "error", Message: err.Error()}))
+	if reason != "" {
+		wctx, wcancel := context.WithTimeout(ctx, 5*time.Second)
+		_ = conn.Write(wctx, websocket.MessageText, mustJSON(deniedMsg{T: "denied", Reason: reason}))
+		wcancel()
+		conn.Close(websocket.StatusNormalClosure, reason)
 		return
 	}
-	s.broadcastLobby()
-}
-
-// handleChat verteilt eine Nachricht an alle, ans eigene Team oder an einen
-// einzelnen Spieler. Der Absender bekommt seine Nachricht immer zurück.
-func (s *Server) handleChat(c *client, raw, to string) {
-	name := s.lobby.Name(c.playerID)
-	if name == "" {
-		s.sendTo(c, mustJSON(errorMsg{T: "error", Message: "Bitte zuerst einen Namen wählen."}))
-		return
-	}
-	text := strings.TrimSpace(raw)
-	if text == "" {
-		return
-	}
-	if utf8.RuneCountInString(text) > maxChatLength {
-		text = string([]rune(text)[:maxChatLength])
-	}
-	msg := chatMsg{T: "chat", From: name, FromID: c.playerID, Text: text, At: time.Now().UnixMilli(), Scope: "all"}
-	var deliver func(playerID string) bool
-	switch to {
-	case "", "all":
-	case "team":
-		team := s.teamOf(c.playerID)
-		if team == 0 {
-			s.sendTo(c, mustJSON(errorMsg{T: "error", Message: "Du spielst in keinem Team."}))
-			return
-		}
-		msg.Scope = "team"
-		deliver = func(id string) bool { return s.teamOf(id) == team }
-	default:
-		toName := s.lobby.Name(to)
-		if toName == "" {
-			s.sendTo(c, mustJSON(errorMsg{T: "error", Message: "Diesen Spieler gibt es nicht."}))
-			return
-		}
-		msg.Scope, msg.To, msg.ToName = "private", to, toName
-		deliver = func(id string) bool { return id == to || id == c.playerID }
-	}
-	data := mustJSON(msg)
-	if deliver == nil {
-		s.broadcast(data)
-		return
-	}
-	// Empfänger vor dem Senden bestimmen: teamOf sperrt gameMu, das vor mu kommt.
-	s.mu.Lock()
-	ids := map[string]bool{}
-	for cl := range s.clients {
-		ids[cl.playerID] = false
-	}
-	s.mu.Unlock()
-	for id := range ids {
-		ids[id] = deliver(id)
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for cl := range s.clients {
-		if ids[cl.playerID] {
-			s.sendLocked(cl, data)
-		}
-	}
-}
-
-// teamOf: Team in der laufenden Partie, sonst das Team aus der Lobby.
-func (s *Server) teamOf(playerID string) int {
-	s.gameMu.Lock()
-	g := s.game
-	if g == nil {
-		s.gameMu.Unlock()
-		return s.lobby.Team(playerID)
-	}
-	defer s.gameMu.Unlock()
-	if p := g.Player(playerID); p != nil && g.Variant.Teams {
-		return p.Team
-	}
-	return 0
-}
-
-func (s *Server) broadcastLobby() {
-	s.broadcast(mustJSON(lobbyMsg{T: "lobby", State: s.lobby.State()}))
-}
-
-func (s *Server) broadcast(data []byte) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for c := range s.clients {
-		s.sendLocked(c, data)
-	}
-}
-
-func (s *Server) sendTo(c *client, data []byte) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.sendLocked(c, data)
-}
-
-// sendLocked verwirft Nachrichten an Clients, die nicht hinterherkommen. Der
-// nächste Lobby-Stand bringt sie wieder auf den aktuellen Zustand.
-func (s *Server) sendLocked(c *client, data []byte) {
-	select {
-	case c.send <- data:
-	default:
-		s.log.Warn("Client zu langsam, Nachricht verworfen", "player", c.playerID)
-	}
+	room.serve(ctx, cancel, conn, hello)
 }

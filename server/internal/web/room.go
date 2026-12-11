@@ -44,7 +44,7 @@ type gameMsg struct {
 }
 
 // startGame beginnt eine Partie mit allen Spielern, die einen Platz haben.
-func (s *Server) startGame(playerID string) error {
+func (s *Room) startGame(playerID string) error {
 	s.gameMu.Lock()
 	defer s.gameMu.Unlock()
 	if s.game != nil {
@@ -77,7 +77,7 @@ func (s *Server) startGame(playerID string) error {
 	return nil
 }
 
-func (s *Server) submitOrders(playerID string, o *game.Orders) error {
+func (s *Room) submitOrders(playerID string, o *game.Orders) error {
 	s.gameMu.Lock()
 	defer s.gameMu.Unlock()
 	if s.game == nil {
@@ -96,7 +96,7 @@ func (s *Server) submitOrders(playerID string, o *game.Orders) error {
 
 // backToLobby beendet eine entschiedene Partie (Gastgeber) oder bricht eine
 // laufende ab (Admin, force=true).
-func (s *Server) backToLobby(playerID string, force bool) error {
+func (s *Room) backToLobby(playerID string, force bool) error {
 	s.gameMu.Lock()
 	defer s.gameMu.Unlock()
 	if s.game == nil {
@@ -123,7 +123,7 @@ func (s *Server) backToLobby(playerID string, force bool) error {
 
 // checkAllSubmittedLocked beendet die Phase sofort, wenn alle verbundenen
 // Spieler abgegeben haben.
-func (s *Server) checkAllSubmittedLocked() {
+func (s *Room) checkAllSubmittedLocked() {
 	g := s.game
 	if g == nil || (g.Phase != game.PhasePlacement && g.Phase != game.PhasePlanning) {
 		return
@@ -139,7 +139,7 @@ func (s *Server) checkAllSubmittedLocked() {
 	}
 }
 
-func (s *Server) endPhaseLocked() {
+func (s *Room) endPhaseLocked() {
 	g := s.game
 	if g.Phase == game.PhasePlanning {
 		// Die Auflösung läuft in einer eigenen Goroutine, weil sie auf die
@@ -157,7 +157,7 @@ func (s *Server) endPhaseLocked() {
 	s.schedulePhaseLocked()
 }
 
-func (s *Server) runResolution(g *game.Game) {
+func (s *Room) runResolution(g *game.Game) {
 	s.gameMu.Lock()
 	defer s.gameMu.Unlock()
 	if s.game != g {
@@ -176,7 +176,7 @@ func (s *Server) runResolution(g *game.Game) {
 }
 
 // schedulePhaseLocked stellt den Timer für die aktuelle Phase.
-func (s *Server) schedulePhaseLocked() {
+func (s *Room) schedulePhaseLocked() {
 	if s.timer != nil {
 		s.timer.Stop()
 	}
@@ -208,7 +208,7 @@ func (s *Server) schedulePhaseLocked() {
 }
 
 // broadcastGameLocked schickt jedem Client seine eigene Ansicht der Partie.
-func (s *Server) broadcastGameLocked() {
+func (s *Room) broadcastGameLocked() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for c := range s.clients {
@@ -216,7 +216,7 @@ func (s *Server) broadcastGameLocked() {
 	}
 }
 
-func (s *Server) gameMessageLocked(playerID string) []byte {
+func (s *Room) gameMessageLocked(playerID string) []byte {
 	if s.game == nil {
 		return mustJSON(gameMsg{T: "game"})
 	}
@@ -229,7 +229,7 @@ func (s *Server) gameMessageLocked(playerID string) []byte {
 }
 
 // sendGameTo schickt einem neu verbundenen Client den Spielstand.
-func (s *Server) sendGameTo(c *client) {
+func (s *Room) sendGameTo(c *client) {
 	s.gameMu.Lock()
 	defer s.gameMu.Unlock()
 	if s.game == nil {
@@ -239,7 +239,7 @@ func (s *Server) sendGameTo(c *client) {
 }
 
 // playerConnectionChanged: Spielstand neu verschicken; wer geht, hält die Runde nicht auf.
-func (s *Server) playerConnectionChanged() {
+func (s *Room) playerConnectionChanged() {
 	s.gameMu.Lock()
 	defer s.gameMu.Unlock()
 	if s.game == nil {

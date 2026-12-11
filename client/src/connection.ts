@@ -1,40 +1,56 @@
 import type { ClientMessage, ServerMessage } from './protocol.ts';
 
-const TOKEN_KEY = 'risilanko.token';
-
 export type ConnectionStatus = 'verbinde' | 'verbunden' | 'getrennt';
 
+const tokenKey = (session: string) => `risilanko.token.${session}`;
+export const accessKey = (session: string) => `risilanko.access.${session}`;
+
 /**
- * WebSocket-Verbindung zum Server mit automatischem Wiederverbinden. Das Token
- * liegt im localStorage, damit ein Neuladen den Platz nicht kostet.
+ * WebSocket-Verbindung in eine Session mit automatischem Wiederverbinden.
+ * Token und Zugangsschlüssel liegen je Session im localStorage, damit ein
+ * Neuladen weder Platz noch Passwort kostet. Lehnt der Server ab (denied),
+ * versucht die Verbindung es nicht weiter.
  */
 export class Connection {
   private ws: WebSocket | null = null;
   private retryDelay = 500;
+  private stopped = false;
 
   constructor(
+    private readonly session: string,
     private readonly onMessage: (msg: ServerMessage) => void,
     private readonly onStatus: (status: ConnectionStatus) => void,
   ) {}
 
   connect(): void {
+    this.stopped = false;
     this.onStatus('verbinde');
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${proto}://${location.host}/ws`);
+    const ws = new WebSocket(`${proto}://${location.host}/ws?session=${encodeURIComponent(this.session)}`);
     this.ws = ws;
 
     ws.addEventListener('open', () => {
       this.retryDelay = 500;
       this.onStatus('verbunden');
-      this.send({ t: 'hello', token: localStorage.getItem(TOKEN_KEY) ?? undefined });
+      this.send({
+        t: 'hello',
+        token: localStorage.getItem(tokenKey(this.session)) ?? undefined,
+        access: localStorage.getItem(accessKey(this.session)) ?? undefined,
+      });
     });
     ws.addEventListener('message', (event) => {
       const msg = JSON.parse(String(event.data)) as ServerMessage;
-      if (msg.t === 'welcome') localStorage.setItem(TOKEN_KEY, msg.token);
+      if (msg.t === 'welcome') localStorage.setItem(tokenKey(this.session), msg.token);
+      if (msg.t === 'denied') {
+        this.stopped = true;
+        if (msg.reason === 'password') localStorage.removeItem(accessKey(this.session));
+      }
       this.onMessage(msg);
     });
     ws.addEventListener('close', () => {
+      if (ws !== this.ws) return;
       this.onStatus('getrennt');
+      if (this.stopped) return;
       setTimeout(() => this.connect(), this.retryDelay);
       this.retryDelay = Math.min(this.retryDelay * 2, 8000);
     });

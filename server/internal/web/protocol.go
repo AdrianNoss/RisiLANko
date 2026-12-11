@@ -14,6 +14,7 @@ import (
 type clientMessage struct {
 	T       string         `json:"t"`
 	Token   string         `json:"token,omitempty"`   // hello
+	Access  string         `json:"access,omitempty"`  // hello: Zugangsschlüssel geschützter Sessions
 	Name    string         `json:"name,omitempty"`    // join
 	Seat    *int           `json:"seat,omitempty"`    // takeSeat
 	Color   string         `json:"color,omitempty"`   // setColor
@@ -32,6 +33,16 @@ type welcomeMsg struct {
 	PlayerID string `json:"playerId"`
 	Token    string `json:"token"`
 	Name     string `json:"name"`
+	// Die Session, in der man gelandet ist
+	Session SessionInfo `json:"session"`
+}
+
+// deniedMsg: Verbindung abgelehnt oder beendet. Reason ist missing (Session
+// gibt es nicht), password (Zugang fehlt) oder closed (Session geschlossen).
+type deniedMsg struct {
+	T       string `json:"t"`
+	Reason  string `json:"reason"`
+	Message string `json:"message,omitempty"`
 }
 
 type lobbyMsg struct {

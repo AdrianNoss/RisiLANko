@@ -775,3 +775,82 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .dice-editor .scroll { overflow-x: auto; }
 .dice-editor input.dice-num { width: 3.2rem; min-width: 0; padding: 0.35rem 0.4rem; }
 .dice-editor th, .dice-editor td { padding: 0.3rem 0.35rem; white-space: nowrap; }
+
+/* --- Sessions: Startseite, Chip in der App-Leiste, Admin-Liste --- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.topbar { gap: 1rem; }
+.topbar h1 { margin-right: auto; }
+.session-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 32px;
+  padding: 0 0.25rem 0 0.8rem;
+  border-radius: var(--radius-s);
+  background: var(--secondary-container);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.session-chip[hidden] { display: none; }
+.session-copy { min-height: 28px; padding: 0 0.6rem; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  gap: 1rem;
+  max-width: 68rem;
+  margin: 1rem auto;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .home { grid-template-columns: 1fr; }
+}
+.session-list { list-style: none; margin: 0 -0.5rem; padding: 0; }
+.session-item {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr auto;
+  grid-template-areas: 'icon name state' 'icon meta state';
+  column-gap: 0.9rem;
+  align-items: center;
+  min-height: 72px;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-m);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s var(--ease);
+}
+.session-item:hover { background: rgba(47, 36, 24, 0.06); }
+.session-item:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.session-list li + li { margin-top: 2px; }
+.session-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-weight: 500;
+}
+.session-name { grid-area: name; font-weight: 500; font-size: 1rem; }
+.session-meta { grid-area: meta; font-size: 0.82rem; color: var(--on-surface-variant); }
+.session-state {
+  grid-area: state;
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--radius-s);
+  background: var(--success-container);
+  color: #1d3a1a;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+.session-state.running { background: var(--surface-highest); color: var(--on-surface-variant); }
+.session-empty { padding: 1rem 0.75rem; }
+.create-form { display: grid; gap: 0.75rem; }
+.create-form button { justify-self: start; }
+
+.admin-sessions { list-style: none; margin: 0; padding: 0; }
+.admin-session { padding: 0.6rem 0; border-bottom: 1px solid var(--outline-variant); }
+.admin-session:last-child { border-bottom: none; }
+.admin-session p { margin: 0.3rem 0; }
+.status[hidden] { display: none; }

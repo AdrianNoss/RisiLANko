@@ -12,7 +12,7 @@ import (
 // Wartezeit würfeln alle automatisch. Wird mit gehaltenem gameMu aufgerufen
 // und gibt die Sperre nur während des Wartens frei.
 type liveRoller struct {
-	s *Server
+	s *Room
 	g *game.Game
 }
 
@@ -83,7 +83,7 @@ func (r *liveRoller) Next(b *game.LiveBattle) game.Decision {
 	}
 }
 
-func (s *Server) sleepUnlocked(d time.Duration) {
+func (s *Room) sleepUnlocked(d time.Duration) {
 	if d <= 0 {
 		return
 	}
@@ -92,7 +92,7 @@ func (s *Server) sleepUnlocked(d time.Duration) {
 	s.gameMu.Lock()
 }
 
-func (s *Server) signalDice() {
+func (s *Room) signalDice() {
 	select {
 	case s.diceSignal <- struct{}{}:
 	default:
@@ -101,7 +101,7 @@ func (s *Server) signalDice() {
 
 // dice verarbeitet die Knöpfe der Kampfansicht: roll (Würfeln), retreat
 // (Rückzug, nur Angreifer) und blitz (Durchkämpfen, nur Angreifer).
-func (s *Server) dice(playerID, action string) error {
+func (s *Room) dice(playerID, action string) error {
 	s.gameMu.Lock()
 	defer s.gameMu.Unlock()
 	if s.game == nil || s.game.Live == nil || !s.game.Live.Waiting {
