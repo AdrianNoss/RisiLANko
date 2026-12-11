@@ -4,6 +4,7 @@ import { MAX_NAME_LENGTH, MODE_NAMES, PLAYER_COLORS, TEAM_NAMES, colorById, team
 import { Connection, type ConnectionStatus } from './connection.ts';
 import { $, h } from './dom.ts';
 import { GameScreen } from './game.ts';
+import { settingsButton } from './settingsdialog.ts';
 import { renderGone, renderPasswordGate, renderServerGate, sessionUrl, startHome } from './home.ts';
 import { loadMapInto } from './mapview.ts';
 import type { GameView, LobbyState, ServerMessage, SessionInfo, Variant, VictoryMode } from './protocol.ts';
@@ -398,6 +399,8 @@ async function renderMap(lobby: LobbyState): Promise<void> {
     $('#map').replaceChildren(h('p', { class: 'error' }, (err as Error).message));
   }
 }
+
+$('#status').after(settingsButton());
 
 if (sessionId) {
   render();

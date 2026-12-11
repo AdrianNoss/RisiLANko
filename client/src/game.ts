@@ -8,8 +8,8 @@ import { floatWin, type FloatWin } from './floatwin.ts';
 import type { GameMap } from './map.ts';
 import { loadMapInto } from './mapview.ts';
 import { attachZoom } from './mapzoom.ts';
-import { STAGE_NAMES, narratorControls, say, silence, type NarratorMoment } from './narrator.ts';
-import { soundControls, soundOff, soundOn } from './sound.ts';
+import { STAGE_NAMES, say, silence, type NarratorMoment } from './narrator.ts';
+import { soundOff, soundOn } from './sound.ts';
 import type { Attack, Card, GameEvent, GameView, LiveBattle, LobbyState, Orders, PublicPlayer, TerritoryState } from './protocol.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -97,7 +97,7 @@ export class GameScreen {
         'div',
         { class: 'game' },
         h('section', { class: 'g-map' }, h('div', { id: 'g-map', class: 'map' }), h('div', { id: 'g-battle', class: 'battle', hidden: true }, this.stage.ok ? this.stage.el : '', h('div', { id: 'g-battle-ui' }))),
-        h('header', { class: 'game-bar panel' }, h('span', { id: 'g-round' }), h('span', { id: 'g-phase' }), h('span', { id: 'g-clock', class: 'clock' }), h('span', { id: 'g-narrator', class: 'narrator' }), narratorControls(), soundControls()),
+        h('header', { class: 'game-bar panel' }, h('span', { id: 'g-round' }), h('span', { id: 'g-phase' }), h('span', { id: 'g-clock', class: 'clock' }), h('span', { id: 'g-narrator', class: 'narrator' })),
         ...this.windows.map((w) => w.root),
       ),
     );

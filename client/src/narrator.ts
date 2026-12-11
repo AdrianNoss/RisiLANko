@@ -1,4 +1,5 @@
-import { h } from './dom.ts';
+import { segmentRow, sliderRow, switchRow } from './controls.ts';
+import { masterLevel, onMasterChange } from './sound.ts';
 import LINES from './narrator-lines.json';
 
 /**
@@ -55,7 +56,7 @@ function play(url: string): void {
     return;
   }
   const audio = new Audio(url);
-  audio.volume = settings.volume;
+  audio.volume = settings.volume * masterLevel();
   audio.addEventListener('ended', () => {
     current = null;
     const next = pending;
@@ -97,7 +98,7 @@ export function say(moment: NarratorMoment, vars: Record<string, string> = {}): 
   const continentId = vars.continent ?? '';
   const known = continentId in (LINES.continents[settings.lang] as Record<string, string>);
   const text = fill(line.text, { ...vars, continent: continentName(continentId, vars.continentName ?? continentId) });
-  if (settings.on) {
+  if (settings.on && masterLevel() > 0) {
     const spoken = line.speak ?? line.text;
     if (!spoken.includes('{continent}')) play(`/audio/narrator/${settings.lang}/${moment}-${index}.mp3`);
     else if (known) play(`/audio/narrator/${settings.lang}/${moment}-${continentId}-${index}.mp3`);
@@ -113,51 +114,29 @@ const STAGES: Record<NarratorLang, Record<number, string>> = {
 /** Namen der Kampfstufen; die Oberfläche bleibt deutsch. */
 export const STAGE_NAMES = STAGES.de;
 
-/** Bedienelemente für die Spielleiste: an/aus, Sprache, Lautstärke. */
-export function narratorControls(): HTMLElement {
-  const toggle = h('button', { type: 'button', class: 'narrator-toggle', title: 'Sprecher an/aus' });
-  const showToggle = () => {
-    toggle.textContent = settings.on ? '🔊' : '🔇';
-    toggle.setAttribute('aria-pressed', String(settings.on));
-    toggle.setAttribute('aria-label', settings.on ? 'Sprecher ausschalten' : 'Sprecher einschalten');
-  };
-  showToggle();
-  toggle.addEventListener('click', () => {
-    settings.on = !settings.on;
-    if (!settings.on) stop();
-    save();
-    showToggle();
-  });
+onMasterChange(() => {
+  if (masterLevel() === 0) stop();
+  else if (current) current.volume = settings.volume * masterLevel();
+});
 
-  const lang = h(
-    'select',
-    { class: 'narrator-lang', 'aria-label': 'Sprache des Sprechers', title: 'Sprache des Sprechers' },
-    h('option', { value: 'de' }, 'DE'),
-    h('option', { value: 'en' }, 'EN'),
-  );
-  lang.value = settings.lang;
-  lang.addEventListener('change', () => {
-    settings.lang = lang.value === 'en' ? 'en' : 'de';
-    save();
-  });
-
-  const volume = h('input', {
-    type: 'range',
-    min: '0',
-    max: '1',
-    step: '0.05',
-    class: 'narrator-volume',
-    'aria-label': 'Lautstärke des Sprechers',
-    title: 'Lautstärke',
-  });
-  volume.value = String(settings.volume);
-  volume.addEventListener('input', () => {
-    settings.volume = Number(volume.value);
-    if (current) current.volume = settings.volume;
-    save();
-  });
-
-  return h('span', { class: 'narrator-controls' }, toggle, lang, volume);
+/** Sprecher im Einstellungsdialog: an/aus, Sprache, Lautstärke. */
+export function narratorSettings(): HTMLElement[] {
+  return [
+    switchRow('Sprecher', settings.on, (on) => {
+      settings.on = on;
+      if (!on) stop();
+      save();
+    }, 'Sagt Phasen, Kampfstufen und Siege an'),
+    segmentRow<NarratorLang>('Sprache des Sprechers', [['de', 'Deutsch'], ['en', 'English']], settings.lang, (lang) => {
+      settings.lang = lang;
+      save();
+    }),
+    sliderRow('Lautstärke Sprecher', settings.volume, (v) => {
+      settings.volume = v;
+      if (current) current.volume = v * masterLevel();
+      save();
+    }),
+  ];
 }
 
 /** Beim Verlassen der Partie verstummen. */

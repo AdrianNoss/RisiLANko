@@ -1,4 +1,4 @@
-import { h } from './dom.ts';
+import { sliderRow, switchRow } from './controls.ts';
 
 /**
  * Kampfgeräusche und Hintergrundmusik. Lärmteppich, Musketen, Kanonen und
@@ -8,6 +8,9 @@ import { h } from './dom.ts';
  * Einstellungen bleiben im Browser gespeichert.
  */
 interface Settings {
+  /** Gesamtschalter und Gesamtlautstärke für alles, auch den Sprecher */
+  master: boolean;
+  masterVolume: number;
   sfx: boolean;
   sfxVolume: number;
   music: boolean;
@@ -20,11 +23,13 @@ const CHEERS_SHORT = 2;
 const CHEERS_LONG = 3;
 
 function loadSettings(): Settings {
-  const s: Settings = { sfx: true, sfxVolume: 0.7, music: true, musicVolume: 0.3 };
+  const s: Settings = { master: true, masterVolume: 1, sfx: true, sfxVolume: 0.7, music: true, musicVolume: 0.3 };
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<Settings>;
     const vol = (v: unknown, d: number) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : d);
     return {
+      master: typeof raw.master === 'boolean' ? raw.master : s.master,
+      masterVolume: vol(raw.masterVolume, s.masterVolume),
       sfx: typeof raw.sfx === 'boolean' ? raw.sfx : s.sfx,
       sfxVolume: vol(raw.sfxVolume, s.sfxVolume),
       music: typeof raw.music === 'boolean' ? raw.music : s.music,
@@ -47,6 +52,7 @@ function save(): void {
 let ctx: AudioContext | null = null;
 /** Musik nur, während eine Partie läuft. */
 let inGame = false;
+let masterBus: GainNode;
 let sfxBus: GainNode;
 let musicBus: GainNode;
 let noise: AudioBuffer;
@@ -61,8 +67,11 @@ function init(): AudioContext | null {
   } catch {
     return null;
   }
+  masterBus = ctx.createGain();
+  masterBus.gain.value = masterLevel();
+  masterBus.connect(ctx.destination);
   const comp = ctx.createDynamicsCompressor();
-  comp.connect(ctx.destination);
+  comp.connect(masterBus);
   sfxBus = ctx.createGain();
   sfxBus.gain.value = settings.sfx ? settings.sfxVolume : 0;
   sfxBus.connect(comp);
@@ -97,7 +106,7 @@ function unlock(): void {
 }
 for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, unlock, { capture: true });
 
-const live = () => !!ctx && settings.sfx && ctx.state === 'running';
+const live = () => !!ctx && settings.master && settings.sfx && ctx.state === 'running';
 
 function out(node: AudioNode, pan: number, dest?: AudioNode): void {
   const p = ctx!.createStereoPanner();
@@ -352,54 +361,67 @@ export function soundOn(): void {
   if (settings.music && ctx) startMusic();
 }
 
-/** Schalter für die Spielleiste: Kampflärm und Musik, je mit Lautstärke. */
-export function soundControls(): HTMLElement {
-  const toggle = (label: string, get: () => boolean, set: (on: boolean) => void) => {
-    const b = h('button', { type: 'button', class: 'sound-toggle', title: `${label} an/aus` }, label);
-    const show = () => b.setAttribute('aria-pressed', String(get()));
-    show();
-    b.addEventListener('click', () => {
-      set(!get());
-      save();
-      show();
-    });
-    return b;
+/** Wirksame Gesamtlautstärke: 0, wenn der Ton aus ist. */
+export function masterLevel(): number {
+  return settings.master ? settings.masterVolume : 0;
+}
+
+const masterListeners: (() => void)[] = [];
+/** Meldet Änderungen am Gesamtschalter oder an der Gesamtlautstärke (für den Sprecher). */
+export function onMasterChange(fn: () => void): void {
+  masterListeners.push(fn);
+}
+
+function masterChanged(): void {
+  save();
+  if (ctx) masterBus.gain.setTargetAtTime(masterLevel(), ctx.currentTime, 0.05);
+  for (const fn of masterListeners) fn();
+}
+
+/** Gesamtschalter und Gesamtlautstärke für den Einstellungsdialog. */
+export function masterSettings(): HTMLElement[] {
+  return [
+    switchRow('Ton', settings.master, (on) => {
+      settings.master = on;
+      masterChanged();
+    }, 'Schaltet Sprecher, Schlachtlärm und Musik zusammen ab.'),
+    sliderRow('Gesamtlautstärke', settings.masterVolume, (v) => {
+      settings.masterVolume = v;
+      masterChanged();
+    }),
+  ];
+}
+
+/** Schlachtlärm und Musik, je mit Schalter und Lautstärke. */
+export function soundSettings(): { sfx: HTMLElement[]; music: HTMLElement[] } {
+  return {
+    sfx: [
+      switchRow('Schlachtlärm', settings.sfx, (on) => {
+        settings.sfx = on;
+        save();
+        init();
+        if (ctx) sfxBus.gain.setTargetAtTime(on ? settings.sfxVolume : 0, ctx.currentTime, 0.2);
+        if (!on) battleNoise(false);
+      }, 'Musketen, Kanonen, Schreie und Jubel'),
+      sliderRow('Lautstärke Schlachtlärm', settings.sfxVolume, (v) => {
+        settings.sfxVolume = v;
+        save();
+        if (ctx && settings.sfx) sfxBus.gain.value = v;
+      }),
+    ],
+    music: [
+      switchRow('Musik', settings.music, (on) => {
+        settings.music = on;
+        save();
+        init();
+        if (on && inGame) startMusic();
+        else stopMusic();
+      }, 'Marsch für Pfeife und Trommeln während der Partie'),
+      sliderRow('Lautstärke Musik', settings.musicVolume, (v) => {
+        settings.musicVolume = v;
+        save();
+        if (ctx && musicTimer) musicBus.gain.value = v * 0.5;
+      }),
+    ],
   };
-  const slider = (label: string, value: number, set: (v: number) => void) => {
-    const s = h('input', { type: 'range', min: '0', max: '1', step: '0.05', class: 'sound-volume', 'aria-label': label, title: label });
-    s.value = String(value);
-    s.addEventListener('input', () => {
-      set(Number(s.value));
-      save();
-    });
-    return s;
-  };
-  const sfx = toggle(
-    'Lärm',
-    () => settings.sfx,
-    (on) => {
-      settings.sfx = on;
-      init();
-      sfxBus.gain.setTargetAtTime(on ? settings.sfxVolume : 0, ctx!.currentTime, 0.2);
-    },
-  );
-  const sfxVol = slider('Lautstärke Kampflärm', settings.sfxVolume, (v) => {
-    settings.sfxVolume = v;
-    if (ctx && settings.sfx) sfxBus.gain.value = v;
-  });
-  const music = toggle(
-    'Musik',
-    () => settings.music,
-    (on) => {
-      settings.music = on;
-      init();
-      if (on && inGame) startMusic();
-      else stopMusic();
-    },
-  );
-  const musicVol = slider('Lautstärke Musik', settings.musicVolume, (v) => {
-    settings.musicVolume = v;
-    if (ctx && musicTimer) musicBus.gain.value = v * 0.5;
-  });
-  return h('span', { class: 'sound-controls' }, sfx, sfxVol, music, musicVol);
 }
