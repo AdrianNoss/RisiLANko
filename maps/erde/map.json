@@ -66,8 +66,8 @@
       "continent": "nordamerika",
       "svgId": "t-arktische-inseln",
       "labelPos": [
-        472,
-        38
+        444,
+        47
       ]
     },
     {
@@ -126,8 +126,8 @@
       "continent": "nordamerika",
       "svgId": "t-pazifikkueste",
       "labelPos": [
-        322,
-        250
+        349,
+        248
       ]
     },
     {
@@ -146,8 +146,8 @@
       "continent": "nordamerika",
       "svgId": "t-atlantikkueste",
       "labelPos": [
-        572,
-        275
+        529,
+        287
       ]
     },
     {
@@ -166,8 +166,8 @@
       "continent": "nordamerika",
       "svgId": "t-mittelamerika-karibik",
       "labelPos": [
-        533,
-        412
+        525,
+        413
       ]
     },
     {
@@ -196,8 +196,8 @@
       "continent": "suedamerika",
       "svgId": "t-nordanden",
       "labelPos": [
-        572,
-        550
+        576,
+        525
       ]
     },
     {
@@ -227,7 +227,7 @@
       "svgId": "t-patagonien",
       "labelPos": [
         617,
-        775
+        765
       ]
     },
     {
@@ -236,8 +236,8 @@
       "continent": "europa",
       "svgId": "t-island",
       "labelPos": [
-        894,
-        94
+        896,
+        95
       ]
     },
     {
@@ -246,8 +246,8 @@
       "continent": "europa",
       "svgId": "t-britische-inseln",
       "labelPos": [
-        983,
-        162
+        989,
+        169
       ]
     },
     {
@@ -256,8 +256,8 @@
       "continent": "europa",
       "svgId": "t-skandinavien",
       "labelPos": [
-        1072,
-        106
+        1081,
+        109
       ]
     },
     {
@@ -266,8 +266,8 @@
       "continent": "europa",
       "svgId": "t-finnland-baltikum",
       "labelPos": [
-        1144,
-        125
+        1147,
+        109
       ]
     },
     {
@@ -286,8 +286,8 @@
       "continent": "europa",
       "svgId": "t-frankreich-benelux",
       "labelPos": [
-        1017,
-        206
+        1011,
+        208
       ]
     },
     {
@@ -296,8 +296,8 @@
       "continent": "europa",
       "svgId": "t-mitteleuropa",
       "labelPos": [
-        1083,
-        181
+        1092,
+        178
       ]
     },
     {
@@ -306,8 +306,8 @@
       "continent": "europa",
       "svgId": "t-italien-alpen",
       "labelPos": [
-        1061,
-        231
+        1075,
+        236
       ]
     },
     {
@@ -316,8 +316,8 @@
       "continent": "europa",
       "svgId": "t-balkan",
       "labelPos": [
-        1122,
-        231
+        1128,
+        228
       ]
     },
     {
@@ -326,8 +326,8 @@
       "continent": "europa",
       "svgId": "t-osteuropaeische-ebene",
       "labelPos": [
-        1200,
-        169
+        1211,
+        162
       ]
     },
     {
@@ -346,8 +346,8 @@
       "continent": "afrika",
       "svgId": "t-sahara",
       "labelPos": [
-        1056,
-        369
+        962,
+        382
       ]
     },
     {
@@ -366,8 +366,8 @@
       "continent": "afrika",
       "svgId": "t-westafrika",
       "labelPos": [
-        956,
-        431
+        994,
+        440
       ]
     },
     {
@@ -376,8 +376,8 @@
       "continent": "afrika",
       "svgId": "t-horn-von-afrika",
       "labelPos": [
-        1244,
-        450
+        1218,
+        446
       ]
     },
     {
@@ -416,8 +416,8 @@
       "continent": "afrika",
       "svgId": "t-madagaskar",
       "labelPos": [
-        1261,
-        619
+        1260,
+        613
       ]
     },
     {
@@ -426,8 +426,8 @@
       "continent": "asien",
       "svgId": "t-anatolien-kaukasus",
       "labelPos": [
-        1211,
-        250
+        1189,
+        256
       ]
     },
     {
@@ -486,8 +486,8 @@
       "continent": "asien",
       "svgId": "t-russischer-ferner-osten",
       "labelPos": [
-        1806,
-        125
+        1833,
+        100
       ]
     },
     {
@@ -526,8 +526,8 @@
       "continent": "asien",
       "svgId": "t-nordchina-korea",
       "labelPos": [
-        1667,
-        250
+        1706,
+        215
       ]
     },
     {
@@ -546,8 +546,8 @@
       "continent": "asien",
       "svgId": "t-indochina",
       "labelPos": [
-        1567,
-        412
+        1565,
+        392
       ]
     },
     {
@@ -556,8 +556,8 @@
       "continent": "asien",
       "svgId": "t-japan",
       "labelPos": [
-        1772,
-        269
+        1774,
+        272
       ]
     },
     {
@@ -566,8 +566,8 @@
       "continent": "ozeanien",
       "svgId": "t-sundainseln",
       "labelPos": [
-        1639,
-        519
+        1634,
+        498
       ]
     },
     {
@@ -576,8 +576,8 @@
       "continent": "ozeanien",
       "svgId": "t-neuguinea-melanesien",
       "labelPos": [
-        1822,
-        538
+        1787,
+        536
       ]
     },
     {
@@ -606,8 +606,8 @@
       "continent": "ozeanien",
       "svgId": "t-neuseeland",
       "labelPos": [
-        1956,
-        762
+        1939,
+        783
       ]
     },
     {
@@ -626,8 +626,8 @@
       "continent": "antarktis",
       "svgId": "t-westantarktis",
       "labelPos": [
-        556,
-        919
+        444,
+        984
       ]
     },
     {
@@ -636,8 +636,8 @@
       "continent": "antarktis",
       "svgId": "t-ostantarktis",
       "labelPos": [
-        1444,
-        919
+        1389,
+        969
       ]
     }
   ],

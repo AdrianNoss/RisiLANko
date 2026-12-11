@@ -188,6 +188,13 @@ export class GameScreen {
         e.preventDefault();
         this.onTerritoryRight(t.id);
       });
+      const token = document.createElementNS(SVG_NS, 'circle');
+      token.setAttribute('cx', String(t.labelPos[0]));
+      token.setAttribute('cy', String(t.labelPos[1]));
+      token.setAttribute('r', '15');
+      token.setAttribute('class', 'army-token');
+      token.dataset.token = t.id;
+      labels.append(token);
       const text = document.createElementNS(SVG_NS, 'text');
       text.setAttribute('x', String(t.labelPos[0]));
       text.setAttribute('y', String(t.labelPos[1] + 6));
@@ -219,12 +226,17 @@ export class GameScreen {
       const st = board[t.id];
       const shape = svg.querySelector<SVGElement>(`#${CSS.escape(t.svgId)}`);
       if (!shape || !st) continue;
-      shape.style.fill = colors.get(st.owner) ?? '#d9c9a3';
+      const color = colors.get(st.owner) ?? '#d9c9a3';
+      shape.style.fill = color;
+      const token = svg.querySelector<SVGCircleElement>(`circle[data-token="${t.id}"]`);
+      if (token) token.style.fill = color;
       shape.classList.toggle('mine', st.owner === this.playerId());
       shape.classList.toggle('selected', planning && this.selected === t.id);
       shape.classList.toggle('target', planning && targets.has(t.id));
       const live = this.view.phase === 'resolving' ? this.view.live : undefined;
       shape.classList.toggle('fighting', !!live && (live.target === t.id || live.from.includes(t.id)));
+      // Hervorgehobene Gebiete nach vorn, damit Nachbarn ihren Rand nicht verdecken
+      if (shape.matches('.selected, .target, .fighting') && shape.nextElementSibling) shape.parentNode?.appendChild(shape);
       const label = svg.querySelector<SVGTextElement>(`text.army-count[data-territory="${t.id}"]`);
       if (label) label.textContent = String(st.armies);
       const plus = svg.querySelector<SVGTextElement>(`text[data-plus="${t.id}"]`);
@@ -244,7 +256,7 @@ export class GameScreen {
       const dx = x2 - x1;
       const dy = y2 - y1;
       const len = Math.hypot(dx, dy) || 1;
-      const r = 26;
+      const r = 18;
       const l = document.createElementNS(SVG_NS, 'line');
       l.setAttribute('x1', String(x1 + (cut1 ? (dx / len) * r : 0)));
       l.setAttribute('y1', String(y1 + (cut1 ? (dy / len) * r : 0)));

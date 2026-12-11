@@ -1,10 +1,10 @@
 // mapsvg erzeugt eine schematische Platzhalter-Grafik (map.svg) aus map.json.
 //
 // Jedes Gebiet wird als Kreis an seiner labelPos gezeichnet, Landgrenzen als
-// Linie, Seewege gestrichelt. Die gezeichnete Pergamentkarte ersetzt diese
-// Datei später; die svgIds bleiben dabei gleich.
+// Linie, Seewege gestrichelt. Gedacht für neue Karten, bevor sie gezeichnet
+// sind; die Karte "Erde" zeichnet scripts/map/build_erde.py.
 //
-// Aufruf (im Ordner server/): go run ./cmd/mapsvg ../maps/erde
+// Aufruf (im Ordner server/): go run ./cmd/mapsvg ../maps/<id>
 package main
 
 import (

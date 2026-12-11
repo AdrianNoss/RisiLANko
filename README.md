@@ -65,13 +65,14 @@ Eine Karte ist ein Ordner mit `map.json` und `map.svg`. Jedes Gebiet in `map.jso
 
 Beim Start prüft der Server jede Karte: Pflichtfelder, eindeutige ids, jede Verbindung gilt beidseitig und kommt nur einmal vor, jeder Kontinent hat Gebiete, jedes Gebiet ist erreichbar, jede `svgId` steht in der Grafik. Fehlerhafte Karten werden mit Begründung im Log und im Admin-Panel gezeigt und nicht geladen.
 
-Die Standardkarte „Erde“ hat 60 Gebiete in 7 Kontinenten. Ihre `map.svg` ist eine schematische Platzhaltergrafik, die aus `map.json` erzeugt wird:
+Die Standardkarte „Erde“ hat 60 Gebiete in 7 Kontinenten. Ihre `map.svg` ist eine Pergamentkarte, die `scripts/map/build_erde.py` aus den gemeinfreien Küsten- und Grenzdaten von [Natural Earth](https://www.naturalearthdata.com) zeichnet. Welche Länder und Provinzen zu welchem Gebiet gehören, steht oben im Skript. Es prüft auch, dass Gebiete mit gemeinsamer Grenze in `map.json` verbunden sind, zeichnet Verbindungen ohne gemeinsame Grenze als gestrichelte Seewege und setzt `labelPos` (Position der Armee-Marke) ins Innere des Gebiets:
 
 ```sh
-cd server && go run ./cmd/mapsvg ../maps/erde
+pip install shapely numpy pillow
+python3 scripts/map/build_erde.py
 ```
 
-Die gezeichnete Pergamentkarte ersetzt sie später; die `svgId`s bleiben dabei gleich.
+Für eigene Karten erzeugt `cd server && go run ./cmd/mapsvg ../maps/<id>` eine schematische Platzhaltergrafik aus `map.json` (Kreise statt Flächen), mit der sich eine Karte schon spielen lässt, bevor sie gezeichnet ist.
 
 ## Entwickeln
 
