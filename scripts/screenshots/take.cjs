@@ -274,6 +274,18 @@ async function autopilot(page) {
   // den ersten Runden hat noch niemand fünf Karten.
   const benStore = await ben.evaluate(() => JSON.stringify(localStorage));
   await ben.close();
+
+  // Wiedereinstieg ohne Token: Ein frischer Browser landet als Zuschauer und
+  // bekommt den getrennten Ben zur Auswahl angeboten.
+  await anna.waitForSelector('.g-player .offline');
+  const stranger = await newPage();
+  await stranger.goto(BASE);
+  await stranger.evaluate(([id, access]) => localStorage.setItem(`risilanko.access.${id}`, access), [freitag.id, freitag.access]);
+  await stranger.goto(`${BASE}/s/${freitag.id}`);
+  await stranger.waitForSelector('.reclaim-btn');
+  await stranger.waitForTimeout(800);
+  await shot(stranger, 'wiedereinstieg');
+  await stranger.close();
   const cardsPage = await newPage();
   await cardsPage.goto(BASE);
   await cardsPage.evaluate((store) => {

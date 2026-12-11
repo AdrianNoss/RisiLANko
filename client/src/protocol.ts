@@ -47,6 +47,8 @@ export interface LobbyState {
 export type ClientMessage =
   | { t: 'hello'; token?: string; access?: string }
   | { t: 'join'; name: string }
+  /** Platz eines getrennten Spielers übernehmen (Rückkehr ohne Token) */
+  | { t: 'reclaim'; playerId: string }
   | { t: 'takeSeat'; seat: number }
   | { t: 'leaveSeat' }
   | { t: 'setColor'; color: ColorId }

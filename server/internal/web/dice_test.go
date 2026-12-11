@@ -12,7 +12,11 @@ import (
 // startTwoPlayerGame bringt Anna und Ben bis in die Planung von Runde 1.
 func startTwoPlayerGame(t *testing.T, timing Timing) (a, b *wsClient, view map[string]any) {
 	t.Helper()
-	ts := testServerWith(t, timing)
+	return startTwoPlayerGameOn(t, testServerWith(t, timing))
+}
+
+func startTwoPlayerGameOn(t *testing.T, ts *testSrv) (a, b *wsClient, view map[string]any) {
+	t.Helper()
 	a = dial(t, ts, "")
 	a.next("welcome")
 	b = dial(t, ts, "")
