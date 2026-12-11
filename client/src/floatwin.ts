@@ -10,6 +10,8 @@ export interface FloatWin {
   root: HTMLElement;
   body: HTMLElement;
   toggle(open?: boolean): void;
+  /** Kurzer Zusatz im Kopf, z. B. "2/5 bereit"; leer blendet ihn aus. */
+  setBadge(text: string, done?: boolean): void;
   destroy(): void;
 }
 
@@ -19,6 +21,7 @@ export function floatWin(opts: { id: string; title: string; key: string; side: '
     'button',
     { type: 'button', class: 'win-head', title: `${opts.title} ein- oder ausklappen (Taste ${opts.key.toUpperCase()})` },
     h('span', { class: 'win-title' }, opts.title),
+    h('span', { class: 'win-badge', hidden: true }),
     h('span', { class: 'win-key' }, opts.key.toUpperCase()),
     h('span', { class: 'win-chevron', 'aria-hidden': 'true' }),
   );
@@ -44,5 +47,11 @@ export function floatWin(opts: { id: string; title: string; key: string; side: '
   };
   document.addEventListener('keydown', onKey);
   apply();
-  return { root, body, toggle, destroy: () => document.removeEventListener('keydown', onKey) };
+  const badge = head.querySelector('.win-badge') as HTMLElement;
+  const setBadge = (text: string, done = false) => {
+    badge.textContent = text;
+    badge.hidden = !text;
+    badge.classList.toggle('done', done);
+  };
+  return { root, body, toggle, setBadge, destroy: () => document.removeEventListener('keydown', onKey) };
 }

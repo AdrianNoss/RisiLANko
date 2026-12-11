@@ -399,6 +399,11 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .g-player-name { grid-area: name; font-weight: 500; }
 .g-player-stats { grid-area: stats; font-size: 0.78rem; color: var(--on-surface-variant); }
 .g-player-state { grid-area: state; font-size: 0.8rem; }
+.ready-chip { padding: 2px 8px; border-radius: 8px; font-size: 0.72rem; font-weight: 500; white-space: nowrap; color: var(--on-surface-variant); border: 1px solid var(--outline-variant); }
+.ready-chip.yes { background: #cfe5c4; border-color: #cfe5c4; color: #1f4a1a; }
+.ready-chip.offline { background: #f2d4cf; border-color: #f2d4cf; color: #6b1d16; }
+.win-badge { margin-right: 0.4rem; padding: 2px 8px; border-radius: 8px; font-size: 0.72rem; font-weight: 500; background: var(--surface-highest); color: var(--on-surface-variant); }
+.win-badge.done { background: #cfe5c4; color: #1f4a1a; }
 .g-player.mine { background: var(--primary-container); color: var(--on-primary-container); }
 .g-player.out { opacity: 0.45; }
 .g-player.out .g-player-name { text-decoration: line-through; }

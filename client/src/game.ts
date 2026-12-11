@@ -962,6 +962,10 @@ export class GameScreen {
       const pendingOut = (this.view.events ?? []).slice(pb.index).some((e) => e.kind === 'eliminated' && e.player === p.id);
       return { ...p, territories, armies, cards: p.cards - pendingCards, eliminated: p.eliminated && !pendingOut };
     };
+    // Bereitmeldungen: wer seine Befehle abgegeben hat, steht als bereit in der Liste.
+    const active = this.view.players.filter((p) => !p.eliminated && connected.get(p.id) !== false);
+    const ready = active.filter((p) => p.submitted).length;
+    this.windows[0]?.setBadge(planning && active.length ? `${ready}/${active.length} bereit` : '', ready === active.length);
     list.replaceChildren(
       ...this.view.players.map((raw) => {
         const p = stats(raw);
@@ -976,10 +980,18 @@ export class GameScreen {
             { class: 'g-player-stats', title: rounds ? 'Gebiete / Armeen / Nachschub / Karten / Punkte' : 'Gebiete / Armeen / Nachschub / Karten' },
             p.eliminated ? 'ausgeschieden' : `${p.territories} G · ${p.armies} A · +${p.income} · ${p.cards} K${rounds ? ` · ${raw.score} P` : ''}`,
           ),
-          h('span', { class: 'g-player-state' }, connected.get(p.id) === false ? 'getrennt' : planning && !p.eliminated ? (p.submitted ? '✓' : '…') : ''),
+          this.playerState(p, connected.get(p.id) === false, planning),
         );
       }),
     );
+  }
+
+  private playerState(p: PublicPlayer, offline: boolean, planning: boolean): HTMLElement | string {
+    if (offline) return h('span', { class: 'g-player-state ready-chip offline' }, 'getrennt');
+    if (!planning || p.eliminated) return '';
+    return p.submitted
+      ? h('span', { class: 'g-player-state ready-chip yes', title: 'Hat den Zug beendet' }, '✓ bereit')
+      : h('span', { class: 'g-player-state ready-chip', title: 'Plant noch' }, 'plant …');
   }
 
   private renderSide(): void {
