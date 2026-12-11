@@ -8,10 +8,12 @@ import (
 	"github.com/AdrianNoss/RisiLANko/server/internal/gamemap"
 )
 
-// randomOrders erzeugt gültige, angriffslustige Befehle für einen Spieler.
+// randomOrders erzeugt gültige, angriffslustige Befehle für einen Spieler:
+// in der Verstärkungsphase Nachschub und Kartentausch, in der Planung Angriffe,
+// Vorstöße und Verschieben.
 func randomOrders(g *Game, p *Player, rng *rand.Rand) Orders {
 	o := Orders{Reinforce: map[string]int{}}
-	if set, ok := g.bestSet(p.Cards); ok && rng.IntN(2) == 0 {
+	if set, ok := g.bestSet(p.Cards); ok && g.Phase != PhasePlanning && rng.IntN(2) == 0 {
 		o.Trades = [][3]int{set}
 	}
 	var own []string
@@ -27,6 +29,9 @@ func randomOrders(g *Game, p *Player, rng *rand.Rand) Orders {
 	budget := p.Budget + pl.tradeValue
 	for range budget {
 		o.Reinforce[own[rng.IntN(len(own))]]++
+	}
+	if g.Phase != PhasePlanning {
+		return o
 	}
 	pl, _ = g.check(p, &o)
 	free := map[string]int{}
