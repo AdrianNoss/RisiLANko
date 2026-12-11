@@ -1220,3 +1220,9 @@ p.pact-warn { display: flex; margin: 0 0 0.4rem; }
 .pact-form { flex-wrap: wrap; gap: 0.4rem; }
 .pact-form select { flex: 1 1 7rem; min-width: 0; }
 .pact-rule { margin: 0.3rem 0 0; font-size: 0.8rem; }
+
+/* Rückkehr ohne Token: getrennte Feldherren zur Auswahl */
+.reclaim .hint { margin: 0 0 0.5rem; }
+.reclaim-list { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.reclaim-btn { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0 0.9rem 0 0.25rem; min-height: 36px; }
+.reclaim-btn .crest { width: 1.6rem; height: 1.6rem; font-size: 0.75rem; }

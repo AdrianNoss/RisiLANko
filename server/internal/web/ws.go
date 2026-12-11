@@ -9,6 +9,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/coder/websocket"
+
+	"github.com/AdrianNoss/RisiLANko/server/internal/lobby"
 )
 
 // --- WebSocket ---
@@ -93,7 +95,22 @@ func (s *Room) handleMessage(c *client, msg clientMessage) {
 	var err error
 	switch msg.T {
 	case "join":
-		err = s.lobby.Join(c.playerID, msg.Name)
+		// Gleicher Name wie ein getrennter Spieler mit Platz: das ist er.
+		var sess lobby.Session
+		var ok bool
+		if sess, ok, err = s.lobby.Reclaim(c.playerID, "", msg.Name); err == nil {
+			if ok {
+				s.takeOver(c, sess)
+				return
+			}
+			err = s.lobby.Join(c.playerID, msg.Name)
+		}
+	case "reclaim":
+		var sess lobby.Session
+		if sess, _, err = s.lobby.Reclaim(c.playerID, msg.PlayerID, ""); err == nil {
+			s.takeOver(c, sess)
+			return
+		}
 	case "takeSeat":
 		if msg.Seat == nil {
 			err = errors.New("Platz fehlt.")
@@ -147,6 +164,19 @@ func (s *Room) handleMessage(c *client, msg clientMessage) {
 		return
 	}
 	s.broadcastLobby()
+}
+
+// takeOver: Diese Verbindung gehört ab jetzt zum zurückgeholten Spieler. Der
+// Browser bekommt dessen Token, damit das nächste Neuladen von selbst klappt.
+func (s *Room) takeOver(c *client, sess lobby.Session) {
+	s.mu.Lock()
+	c.playerID = sess.PlayerID
+	s.mu.Unlock()
+	s.log.Info("Spieler zurück auf seinem Platz", "player", sess.PlayerID, "name", sess.Name)
+	s.sendTo(c, mustJSON(welcomeMsg{T: "welcome", PlayerID: sess.PlayerID, Token: sess.Token, Name: sess.Name, Session: s.info()}))
+	s.broadcastLobby()
+	s.sendGameTo(c)
+	s.playerConnectionChanged()
 }
 
 // handleChat verteilt eine Nachricht an alle, ans eigene Team oder an einen
