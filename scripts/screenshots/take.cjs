@@ -4,7 +4,7 @@
 //   cd client && npm run build && cd ..
 //   cd server && go build -o /tmp/risilanko ./cmd/risilanko && cd ..
 //   RISILANKO_MAPS_DIR=maps RISILANKO_CLIENT_DIR=client/dist RISILANKO_ADMIN_PASSWORD=test \
-//     RISILANKO_DICE_SECONDS=4 /tmp/risilanko &
+//     RISILANKO_DICE_SECONDS=4 RISILANKO_MUSIC_DIR=$(mktemp -d) /tmp/risilanko &
 //   node scripts/screenshots/take.cjs
 //
 // Braucht Playwright mit Chromium. Nach jeder Änderung an der Oberfläche
@@ -18,6 +18,26 @@ const OUT = path.join(__dirname, '..', '..', 'docs', 'screenshots');
 const VIEW = { width: 1600, height: 950 };
 
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}.jpg`), type: 'jpeg', quality: 82 });
+
+// Kurzer Sinuston als WAV, Platzhalter für hochgeladene Musik.
+function sineWav(freq, seconds, rate = 8000) {
+  const n = seconds * rate;
+  const buf = Buffer.alloc(44 + n * 2);
+  buf.write('RIFF', 0);
+  buf.writeUInt32LE(36 + n * 2, 4);
+  buf.write('WAVEfmt ', 8);
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(rate, 24);
+  buf.writeUInt32LE(rate * 2, 28);
+  buf.writeUInt16LE(2, 32);
+  buf.writeUInt16LE(16, 34);
+  buf.write('data', 36);
+  buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(Math.sin((2 * Math.PI * freq * i) / rate) * 8000), 44 + i * 2);
+  return buf;
+}
 
 async function api(p, body) {
   const res = await fetch(BASE + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -197,6 +217,19 @@ async function autopilot(page) {
   await admin.waitForSelector('.admin-sessions');
   await admin.waitForTimeout(300);
   await shot(admin, 'admin');
+
+  // Admin-Panel: eigene Musik (kurze erzeugte Töne als Platzhalter)
+  for (const [name, f] of [['Marsch_der_Pergamentreiter.wav', 330], ['Lagerfeuer am Rhein.wav', 262], ['Sturm_auf_die_Bastion.wav', 392]]) {
+    const body = new FormData();
+    body.append('file', new Blob([sineWav(f, 3)], { type: 'audio/wav' }), name);
+    const res = await fetch(`${BASE}/api/admin/music`, { method: 'POST', headers: { 'X-Admin-Password': ADMIN }, body });
+    if (!res.ok) console.log('Musik-Upload:', res.status, await res.text());
+  }
+  await admin.reload();
+  await admin.waitForSelector('.music-table');
+  await admin.locator('.music-admin').scrollIntoViewIfNeeded();
+  await admin.waitForTimeout(300);
+  await admin.locator('.music-admin').screenshot({ path: path.join(OUT, 'admin-musik.jpg'), type: 'jpeg', quality: 82 });
 
   // Kartenreiter: Ben öffnet die Partie neu. Nur für dieses Bild bekommt seine
   // Ansicht im Browser eine volle Hand (der Server weiß davon nichts), denn in

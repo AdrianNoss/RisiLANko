@@ -16,6 +16,7 @@
 //	RISILANKO_MAX_SESSIONS    Höchstzahl gleichzeitiger Sessions, Standard 20
 //	RISILANKO_SESSION_IDLE    Minuten, nach denen eine leere Session verschwindet, Standard 30
 //	RISILANKO_SERVER_PASSWORD Server-Passwort für den internen Modus; leer = offen. Im Admin-Panel änderbar.
+//	RISILANKO_MUSIC_DIR       Ordner für eigene Musik aus dem Admin-Panel, Standard "music"; "-" = aus
 package main
 
 import (
@@ -112,12 +113,18 @@ func main() {
 	timing.SmallBattle = intEnv(log, "RISILANKO_SMALL_BATTLE", 0, 0, 100)
 	timing.Confirm = time.Duration(intEnv(log, "RISILANKO_CONFIRM_SECONDS", int(timing.Confirm/time.Second), 0, 600)) * time.Second
 
+	musicDir := env("RISILANKO_MUSIC_DIR", "music")
+	if musicDir == "-" {
+		musicDir = ""
+	}
+
 	srv := web.New(web.Config{
 		Timing:         timing,
 		ClientDir:      env("RISILANKO_CLIENT_DIR", "client/dist"),
 		AdminPassword:  adminPassword,
 		ExtraOrigins:   origins,
 		ServerPassword: os.Getenv("RISILANKO_SERVER_PASSWORD"),
+		MusicDir:       musicDir,
 		MaxSessions:    intEnv(log, "RISILANKO_MAX_SESSIONS", web.DefaultMaxSessions, 1, 1000),
 		SessionIdle:    time.Duration(intEnv(log, "RISILANKO_SESSION_IDLE", int(web.DefaultSessionIdle/time.Minute), 1, 24*60)) * time.Minute,
 	}, maps, rejected, log)

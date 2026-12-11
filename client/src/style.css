@@ -1039,6 +1039,27 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .victory button { margin-top: 0.5rem; }
 .sum-head h2:focus { outline: none; }
 
+/* Admin: eigene Musik */
+.music-admin { grid-column: 1 / -1; }
+.music-admin .scroll { overflow-x: auto; }
+.music-table { width: 100%; }
+.music-table td { vertical-align: middle; padding: 0.3rem 0.4rem; }
+.music-table input[type='text'] { width: 100%; min-width: 12rem; }
+.music-table audio { height: 2.2rem; width: 18rem; max-width: 100%; display: block; }
+.music-table .num { white-space: nowrap; text-align: right; }
+.music-upload {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0.8rem 0 0.4rem;
+  padding: 0.9rem 1rem;
+  border: 2px dashed var(--outline-variant);
+  border-radius: var(--radius-m);
+  background: var(--surface-low);
+}
+.music-upload.drag { border-color: var(--primary); background: var(--primary-container); }
+.music-upload input[type='file'] { flex: 1 1 14rem; min-width: 0; }
 /* Übergänge: neue Armeen und angesagte Kämpfe blinken, alle bestätigen */
 @keyframes blink-land {
   0%, 100% { stroke: #f4d35e; stroke-width: 4; fill-opacity: 1; }

@@ -21,6 +21,12 @@ services:
       RISILANKO_MAX_SESSIONS: ${RISILANKO_MAX_SESSIONS:-20}
       RISILANKO_SESSION_IDLE: ${RISILANKO_SESSION_IDLE:-30}
       RISILANKO_SERVER_PASSWORD: ${RISILANKO_SERVER_PASSWORD:-}
-    # Eigene Karten statt der eingebauten: Ordner einhängen.
-    # volumes:
-    #   - ./maps:/app/maps:ro
+    volumes:
+      # Eigene Musik aus dem Admin-Panel. Statt des Volumes geht auch ein
+      # Ordner, etwa ./music:/app/music (muss für UID 10001 beschreibbar sein).
+      - music:/app/music
+      # Eigene Karten statt der eingebauten: Ordner einhängen.
+      # - ./maps:/app/maps:ro
+
+volumes:
+  music:

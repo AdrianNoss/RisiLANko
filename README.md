@@ -30,7 +30,7 @@
 - **Spielvarianten:** Weltherrschaft, Rundenlimit mit Punkten, geheime Missionen, Teams
 - **Auswertung nach der Partie:** Rangliste und Grafen über Gebiete, Armeen, Nachschub, Verluste und Eroberungen für alle
 - **Feldpost:** Chat an alle, ans Team oder privat, als einfahrbares Fenster
-- **Sprecher und Klang:** Ansagen auf Deutsch oder Englisch, Kampflärm und Marschmusik, alles abschaltbar
+- **Sprecher und Klang:** Ansagen auf Deutsch oder Englisch, Kampflärm und Marschmusik oder eigene Musik per Upload im Admin-Panel, alles abschaltbar
 - **Sessions mit Passwort** und ein **interner Modus**, in dem nur Eingeladene den Server sehen
 - **Admin-Panel** für Sessions, Regelwerte, Würfeltabelle und freigegebene Varianten
 - **Deutsch und Englisch:** Die Oberfläche folgt der Browsersprache und lässt sich im Einstellungsdialog umstellen
@@ -179,6 +179,10 @@ Dazu kommen Schlachtlärm und Musik (ein leiser Marsch für Pfeife und Trommeln,
 
 <p align="center"><img src="docs/screenshots/einstellungen.jpg" alt="Einstellungsdialog für Ton, Sprecher, Schlachtlärm und Musik" width="70%"></p>
 
+**Eigene Musik:** Im Admin-Panel unter „Musik“ lädt der Admin eigene Stücke hoch (MP3, OGG, Opus, M4A, AAC, FLAC, WAV oder WebM, bis 100 MB je Datei, per Dateiauswahl oder Ziehen und Ablegen). Dort lassen sie sich anhören, umbenennen und löschen. Während der Partie spielt jeder Browser die Stücke in zufälliger Reihenfolge, auf Wunsch abwechselnd mit dem eingebauten Marsch; im Einstellungsdialog steht, was gerade läuft, und ein Knopf springt zum nächsten Stück. Die Dateien liegen im Musikordner des Servers (`RISILANKO_MUSIC_DIR`, im Container das Volume `music` unter `/app/music`) und überstehen Neustarts und Updates. Dateien, die man von Hand in den Ordner legt, nimmt der Server beim nächsten Start auf.
+
+<p align="center"><img src="docs/screenshots/admin-musik.jpg" alt="Admin-Panel mit hochgeladenen Musikstücken" width="80%"></p>
+
 ### Sprache
 
 Die Oberfläche gibt es auf Deutsch und Englisch, samt Gebiets- und Kontinentnamen auf der Karte, Meldungen des Servers und geheimen Missionen. Beim ersten Besuch entscheidet die Browsersprache: Deutsch für deutsche Browser, sonst Englisch. Im Einstellungsdialog unter „Sprache“ lässt sie sich umstellen; die Wahl gilt pro Browser. Mitspieler mit verschiedenen Sprachen können am selben Tisch sitzen. Der Sprecher folgt anfangs der Oberfläche, seine Sprache ist aber getrennt einstellbar.
@@ -216,6 +220,7 @@ Alle Einstellungen kommen als Umgebungsvariablen, mit Docker Compose aus der `.e
 | `RISILANKO_CONFIRM_SECONDS` | `60` | Höchste Wartezeit auf Bestätigungen zwischen den Phasen und vor und nach jedem Kampf, danach geht es von selbst weiter; `0` = ohne Grenze |
 | `RISILANKO_MAX_SESSIONS` | `20` | Höchstzahl gleichzeitiger Sessions (Partien) |
 | `RISILANKO_SESSION_IDLE` | `30` | Minuten, nach denen eine leere Session verschwindet |
+| `RISILANKO_MUSIC_DIR` | `music` | Ordner für eigene Musik aus dem Admin-Panel (im Container `/app/music`); `-` schaltet eigene Musik ab |
 | `RISILANKO_SERVER_PASSWORD` | leer | Interner Modus: Startseite und Sessions nur mit diesem Passwort; leer = offen. Im Admin-Panel änderbar (gilt bis zum Neustart) |
 
 Planungszeit, Aufstellungszeit, Würfel-Wartezeit und die Grenze für kleine Kämpfe lassen sich zusätzlich im Admin-Panel unter „Regelwerte“ ändern. Diese Änderungen gelten bis zum Neustart des Servers.

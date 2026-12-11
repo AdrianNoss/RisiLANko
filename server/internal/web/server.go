@@ -36,6 +36,8 @@ type Config struct {
 	SessionIdle time.Duration
 	// Server-Passwort für den internen Modus; leer = offen
 	ServerPassword string
+	// Ordner für hochgeladene Musik; leer = keine eigene Musik
+	MusicDir string
 }
 
 const (
@@ -64,6 +66,8 @@ type Server struct {
 	gateMu    sync.Mutex
 	serverPW  *passwordHash // nil = offen
 	serverKey string
+
+	music *musicStore
 }
 
 func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejected, log *slog.Logger) *Server {
@@ -83,6 +87,11 @@ func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejecte
 		s.defaultMap = sums[0].ID
 	}
 	s.allowed = lobby.New(s.mapSummaries, s.defaultMap).AllowedVariants()
+	music, err := openMusic(cfg.MusicDir)
+	if err != nil {
+		log.Error("Musikordner nicht nutzbar", "dir", cfg.MusicDir, "err", err)
+	}
+	s.music = music
 	if err := s.setServerPassword(cfg.ServerPassword); err != nil {
 		log.Error("Server-Passwort nicht übernommen", "err", err)
 	}
@@ -159,6 +168,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/sessions/{id}/access", s.requireServer(s.handleSessionAccess))
 	mux.HandleFunc("GET /maps/{id}/map.json", s.requireServer(s.handleMapJSON))
 	mux.HandleFunc("GET /maps/{id}/map.svg", s.requireServer(s.handleMapSVG))
+	mux.HandleFunc("GET /api/music", s.requireServer(s.handleMusicList))
+	mux.HandleFunc("GET /music/{id}", s.requireServer(s.handleMusicFile))
+	mux.HandleFunc("POST /api/admin/music", s.requireAdmin(s.handleAdminMusicUpload))
+	mux.HandleFunc("PATCH /api/admin/music/{id}", s.requireAdmin(s.handleAdminMusicRename))
+	mux.HandleFunc("DELETE /api/admin/music/{id}", s.requireAdmin(s.handleAdminMusicDelete))
+	mux.HandleFunc("POST /api/admin/music-settings", s.requireAdmin(s.handleAdminMusicSettings))
 	mux.HandleFunc("POST /api/admin/server-password", s.requireAdmin(s.handleAdminServerPassword))
 	mux.HandleFunc("GET /api/admin/overview", s.requireAdmin(s.handleAdminOverview))
 	mux.HandleFunc("POST /api/admin/sessions/{id}/end-game", s.requireAdmin(s.handleAdminEndGame))
@@ -348,6 +363,7 @@ func (s *Server) handleAdminOverview(w http.ResponseWriter, _ *http.Request) {
 		"maxSessions":  s.cfg.MaxSessions,
 		"internal":     s.internalMode(),
 		"settings":     settings,
+		"music":        s.adminMusic(),
 	})
 }
 
