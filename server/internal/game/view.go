@@ -45,6 +45,8 @@ type View struct {
 	Live *LiveBattle `json:"live,omitempty"`
 	// Spielregeln, die der Client zur Vorschau braucht.
 	Rules ClientRules `json:"rules"`
+	// Verlauf aller Runden, nur nach Partieende (Auswertung).
+	History []RoundStats `json:"history,omitempty"`
 }
 
 type ClientRules struct {
@@ -71,6 +73,9 @@ func (g *Game) ViewFor(playerID string) View {
 			SetShields: g.Rules.SetShields, SetSwords: g.Rules.SetSwords, SetCrowns: g.Rules.SetCrowns,
 			SetMixed: g.Rules.SetMixed, TerritoryBonus: g.Rules.TerritoryBonus, MaxSurges: g.Rules.MaxSurges,
 		},
+	}
+	if g.Phase == PhaseFinished {
+		v.History = g.History
 	}
 	if g.Phase == PhaseResolving || g.Phase == PhaseReview || g.Phase == PhaseFinished {
 		v.Before, v.Events, v.Live = g.Before, g.Events, g.Live

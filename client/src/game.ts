@@ -5,6 +5,7 @@ import { $, h } from './dom.ts';
 import { BattleStage } from './battle3d.ts';
 import { diceClass } from './dice.ts';
 import { figures } from './figures.ts';
+import { closeSummary, openSummary } from './summary.ts';
 import { floatWin, type FloatWin } from './floatwin.ts';
 import type { GameMap } from './map.ts';
 import { loadMapInto } from './mapview.ts';
@@ -80,6 +81,7 @@ export class GameScreen {
   };
 
   private readonly windows: FloatWin[];
+  private summaryShown = false;
   private readonly stage = new BattleStage();
 
   constructor(
@@ -110,6 +112,7 @@ export class GameScreen {
   destroy(): void {
     window.clearInterval(this.clock);
     document.removeEventListener('keydown', this.onKey);
+    closeSummary();
     for (const w of this.windows) w.destroy();
     silence();
     this.stage.dispose();
@@ -1012,8 +1015,14 @@ export class GameScreen {
           h('h2', {}, t('Sieg')),
           h('p', {}, this.victoryText()),
           missions.length > 0 ? h('ul', { class: 'missions' }, ...missions.map((p) => h('li', {}, h('b', {}, p.name), ': ', tServer(p.mission!.text)))) : '',
+          this.view.history?.length ? h('button', { class: 'primary', onclick: () => openSummary(this.view) }, t('Auswertung anzeigen')) : '',
         ),
       );
+      // Nach dem letzten Kampf öffnet die Auswertung einmal von selbst.
+      if (this.view.history?.length && !this.summaryShown && (!this.playback || this.playback.done)) {
+        this.summaryShown = true;
+        window.setTimeout(() => openSummary(this.view), 1500);
+      }
       if (this.lobby?.hostId === this.playerId()) parts.push(h('button', { class: 'primary', onclick: () => this.conn.send({ t: 'backToLobby' }) }, t('Zurück in die Lobby')));
     }
     const mission = this.view.you?.mission;

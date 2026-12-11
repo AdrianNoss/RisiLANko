@@ -175,6 +175,7 @@ func (g *Game) EndPhase() {
 		g.Before = g.snapshot()
 		g.Events = nil
 		g.applyReinforcements()
+		g.recordStats()
 		g.startPlanning()
 	case PhasePlanning:
 		g.StartResolution()
@@ -822,6 +823,7 @@ func (r *resolution) finishRound() {
 	for _, p := range g.Players {
 		p.Orders, p.Submitted = nil, false
 	}
+	g.recordStats()
 	if winners := g.checkVictory(); len(winners) > 0 {
 		g.Winners = winners
 		g.Winner = winners[0]

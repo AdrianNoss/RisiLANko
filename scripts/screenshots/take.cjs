@@ -53,7 +53,7 @@ async function clickTerritory(page, selector, shift = false) {
 
   // Startseite mit zwei Sessions
   const freitag = await api('/api/sessions', { name: 'Freitagsrunde', password: 'pferd' });
-  await api('/api/sessions', { name: 'Turnier Tisch 2' });
+  const turnier = await api('/api/sessions', { name: 'Turnier Tisch 2' });
 
   // Drei Spieler in der Freitagsrunde
   const names = ['Anna', 'Ben', 'Clara'];
@@ -160,6 +160,49 @@ async function clickTerritory(page, selector, shift = false) {
   await admin.waitForSelector('.admin-sessions');
   await admin.waitForTimeout(300);
   await shot(admin, 'admin');
+
+  // Auswertung: kurze Partie mit Rundenlimit 3 am zweiten Tisch
+  const players = [];
+  for (const name of ['Dora', 'Emil', 'Frida']) {
+    const p = await newPage();
+    await p.goto(`${BASE}/s/${turnier.id}`);
+    await p.waitForSelector('text=Dem Feldherrentisch beitreten');
+    await p.fill('input', name);
+    await p.click('button[type=submit]');
+    await p.waitForSelector('#seats');
+    await p.click(`#seats li:nth-child(${players.length + 1}) button`);
+    await p.waitForTimeout(200);
+    players.push(p);
+  }
+  const [dora] = players;
+  await dora.selectOption('#variant select', 'rounds');
+  await dora.waitForSelector('.round-limit');
+  await dora.fill('.round-limit', '3');
+  await dora.press('.round-limit', 'Enter');
+  await dora.locator('.round-limit').blur();
+  await dora.waitForTimeout(300);
+  for (const p of players) await p.click('button:has-text("Bereit")');
+  await dora.waitForTimeout(300);
+  await dora.click('button:has-text("Partie starten")');
+  for (const p of players) await p.waitForSelector('.game .army-count');
+  for (const p of players) await p.click('button:has-text("Befehle abgeben")');
+  for (let round = 1; round <= 3; round++) {
+    await dora.waitForSelector(`#g-round:has-text("Runde ${round} ")`, { timeout: 60000 });
+    for (const p of players) await p.waitForSelector('button:has-text("Befehle abgeben")', { timeout: 60000 });
+    for (const p of players) {
+      await clickTerritory(p, '.map-territory.mine', true);
+      await p.click('button.mode:has-text("Angreifen")');
+      await clickTerritory(p, '.map-territory.mine');
+      if (await clickTerritory(p, '.map-territory.target')) await p.click('.amount-dialog button[type=submit]');
+      await p.click('button:has-text("Befehle abgeben")');
+    }
+  }
+  await dora.waitForSelector('.summary-dialog[open]', { timeout: 120000 });
+  await dora.waitForTimeout(500);
+  const hit = await dora.locator('.sum-chart .sum-hit').first().boundingBox();
+  await dora.mouse.move(hit.x + hit.width * 0.55, hit.y + hit.height / 2);
+  await dora.waitForTimeout(300);
+  await shot(dora, 'auswertung');
 
   await browser.close();
   console.log('Screenshots in', OUT);
