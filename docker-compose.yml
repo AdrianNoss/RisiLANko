@@ -1,0 +1,14 @@
+services:
+  risilanko:
+    build: .
+    image: risilanko:latest
+    container_name: risilanko
+    restart: unless-stopped
+    ports:
+      - "${RISILANKO_PORT:-8080}:8080"
+    environment:
+      # Passwort fürs Admin-Panel. Ohne Angabe erzeugt der Server beim Start eins und schreibt es ins Log.
+      RISILANKO_ADMIN_PASSWORD: ${RISILANKO_ADMIN_PASSWORD:-}
+    # Eigene Karten statt der eingebauten: Ordner einhängen.
+    # volumes:
+    #   - ./maps:/app/maps:ro

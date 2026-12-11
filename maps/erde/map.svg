@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Platzhaltergrafik, erzeugt aus map.json mit server/cmd/mapsvg. Nicht von Hand bearbeiten. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1000" width="2000" height="1000">
+<style>
+.land{stroke:#5a4630;stroke-width:3}
+.sea{stroke:#3c5a73;stroke-width:2.5;stroke-dasharray:10 8}
+.territory circle{stroke:#3b2c1c;stroke-width:2.5}
+.name{font-family:Georgia,'Palatino Linotype',serif;font-size:15px;fill:#3b2c1c;text-anchor:middle}
+</style>
+<rect width="2000" height="1000" fill="#efe3c6"/>
+<g id="links">
+<line class="land" x1="156" y1="100" x2="344" y2="100"/>
+<line class="land" x1="156" y1="100" x2="333" y2="175"/>
+<line class="land" x1="344" y1="100" x2="472" y2="38"/>
+<line class="land" x1="344" y1="100" x2="333" y2="175"/>
+<line class="land" x1="344" y1="100" x2="433" y2="162"/>
+<line class="land" x1="344" y1="100" x2="600" y2="150"/>
+<line class="land" x1="333" y1="175" x2="433" y2="162"/>
+<line class="land" x1="333" y1="175" x2="322" y2="250"/>
+<line class="land" x1="333" y1="175" x2="456" y2="256"/>
+<line class="land" x1="433" y1="162" x2="600" y2="150"/>
+<line class="land" x1="433" y1="162" x2="528" y2="212"/>
+<line class="land" x1="433" y1="162" x2="456" y2="256"/>
+<line class="land" x1="600" y1="150" x2="528" y2="212"/>
+<line class="land" x1="600" y1="150" x2="572" y2="275"/>
+<line class="land" x1="528" y1="212" x2="456" y2="256"/>
+<line class="land" x1="528" y1="212" x2="572" y2="275"/>
+<line class="land" x1="322" y1="250" x2="456" y2="256"/>
+<line class="land" x1="322" y1="250" x2="428" y2="350"/>
+<line class="land" x1="456" y1="256" x2="572" y2="275"/>
+<line class="land" x1="456" y1="256" x2="428" y2="350"/>
+<line class="land" x1="428" y1="350" x2="533" y2="412"/>
+<line class="land" x1="533" y1="412" x2="611" y2="450"/>
+<line class="land" x1="611" y1="450" x2="656" y2="525"/>
+<line class="land" x1="611" y1="450" x2="572" y2="550"/>
+<line class="land" x1="656" y1="525" x2="572" y2="550"/>
+<line class="land" x1="656" y1="525" x2="750" y2="588"/>
+<line class="land" x1="656" y1="525" x2="661" y2="675"/>
+<line class="land" x1="572" y1="550" x2="661" y2="675"/>
+<line class="land" x1="750" y1="588" x2="661" y2="675"/>
+<line class="land" x1="661" y1="675" x2="617" y2="775"/>
+<line class="land" x1="978" y1="250" x2="1017" y2="206"/>
+<line class="land" x1="1017" y1="206" x2="1083" y2="181"/>
+<line class="land" x1="1017" y1="206" x2="1061" y2="231"/>
+<line class="land" x1="1083" y1="181" x2="1061" y2="231"/>
+<line class="land" x1="1083" y1="181" x2="1122" y2="231"/>
+<line class="land" x1="1083" y1="181" x2="1200" y2="169"/>
+<line class="land" x1="1083" y1="181" x2="1072" y2="106"/>
+<line class="land" x1="1083" y1="181" x2="1144" y2="125"/>
+<line class="land" x1="1072" y1="106" x2="1144" y2="125"/>
+<line class="land" x1="1144" y1="125" x2="1200" y2="169"/>
+<line class="land" x1="1061" y1="231" x2="1122" y2="231"/>
+<line class="land" x1="1122" y1="231" x2="1200" y2="169"/>
+<line class="land" x1="1122" y1="231" x2="1211" y2="250"/>
+<line class="land" x1="1200" y1="169" x2="1211" y2="250"/>
+<line class="land" x1="1200" y1="169" x2="1433" y2="112"/>
+<line class="land" x1="1200" y1="169" x2="1367" y2="212"/>
+<line class="land" x1="1011" y1="300" x2="1056" y2="369"/>
+<line class="land" x1="1011" y1="300" x2="1172" y2="375"/>
+<line class="land" x1="1056" y1="369" x2="1172" y2="375"/>
+<line class="land" x1="1056" y1="369" x2="956" y2="431"/>
+<line class="land" x1="1056" y1="369" x2="1111" y2="500"/>
+<line class="land" x1="1172" y1="375" x2="1244" y2="450"/>
+<line class="land" x1="1172" y1="375" x2="1111" y2="500"/>
+<line class="land" x1="1172" y1="375" x2="1183" y2="525"/>
+<line class="land" x1="1172" y1="375" x2="1256" y2="356"/>
+<line class="land" x1="956" y1="431" x2="1111" y2="500"/>
+<line class="land" x1="1244" y1="450" x2="1183" y2="525"/>
+<line class="land" x1="1111" y1="500" x2="1183" y2="525"/>
+<line class="land" x1="1111" y1="500" x2="1133" y2="650"/>
+<line class="land" x1="1183" y1="525" x2="1133" y2="650"/>
+<line class="land" x1="1211" y1="250" x2="1256" y2="356"/>
+<line class="land" x1="1211" y1="250" x2="1317" y2="300"/>
+<line class="land" x1="1256" y1="356" x2="1317" y2="300"/>
+<line class="land" x1="1317" y1="300" x2="1367" y2="212"/>
+<line class="land" x1="1317" y1="300" x2="1433" y2="375"/>
+<line class="land" x1="1317" y1="300" x2="1478" y2="294"/>
+<line class="land" x1="1367" y1="212" x2="1433" y2="112"/>
+<line class="land" x1="1367" y1="212" x2="1567" y2="219"/>
+<line class="land" x1="1367" y1="212" x2="1478" y2="294"/>
+<line class="land" x1="1433" y1="112" x2="1611" y2="100"/>
+<line class="land" x1="1433" y1="112" x2="1567" y2="219"/>
+<line class="land" x1="1611" y1="100" x2="1806" y2="125"/>
+<line class="land" x1="1611" y1="100" x2="1567" y2="219"/>
+<line class="land" x1="1806" y1="125" x2="1667" y2="250"/>
+<line class="land" x1="1567" y1="219" x2="1667" y2="250"/>
+<line class="land" x1="1567" y1="219" x2="1478" y2="294"/>
+<line class="land" x1="1478" y1="294" x2="1433" y2="375"/>
+<line class="land" x1="1478" y1="294" x2="1611" y2="331"/>
+<line class="land" x1="1478" y1="294" x2="1667" y2="250"/>
+<line class="land" x1="1433" y1="375" x2="1567" y2="412"/>
+<line class="land" x1="1667" y1="250" x2="1611" y2="331"/>
+<line class="land" x1="1611" y1="331" x2="1567" y2="412"/>
+<line class="land" x1="1711" y1="650" x2="1817" y2="675"/>
+<line class="land" x1="556" y1="919" x2="1444" y2="919"/>
+<line class="sea" x1="156" y1="100" x2="0" y2="111.1"/>
+<line class="sea" x1="1806" y1="125" x2="2000" y2="111.1"/>
+<line class="sea" x1="1772" y1="269" x2="1806" y2="125"/>
+<line class="sea" x1="1772" y1="269" x2="1667" y2="250"/>
+<line class="sea" x1="167" y1="594" x2="322" y2="250"/>
+<line class="sea" x1="167" y1="594" x2="572" y2="550"/>
+<line class="sea" x1="167" y1="594" x2="0" y2="566.9"/>
+<line class="sea" x1="1822" y1="538" x2="2000" y2="566.9"/>
+<line class="sea" x1="167" y1="594" x2="0" y2="727"/>
+<line class="sea" x1="1956" y1="762" x2="2000" y2="727"/>
+<line class="sea" x1="472" y1="38" x2="767" y2="50"/>
+<line class="sea" x1="767" y1="50" x2="894" y2="94"/>
+<line class="sea" x1="894" y1="94" x2="983" y2="162"/>
+<line class="sea" x1="894" y1="94" x2="1072" y2="106"/>
+<line class="sea" x1="983" y1="162" x2="1072" y2="106"/>
+<line class="sea" x1="983" y1="162" x2="1017" y2="206"/>
+<line class="sea" x1="750" y1="588" x2="956" y2="431"/>
+<line class="sea" x1="978" y1="250" x2="1011" y2="300"/>
+<line class="sea" x1="1061" y1="231" x2="1011" y2="300"/>
+<line class="sea" x1="1256" y1="356" x2="1244" y2="450"/>
+<line class="sea" x1="1256" y1="356" x2="1433" y2="375"/>
+<line class="sea" x1="1261" y1="619" x2="1133" y2="650"/>
+<line class="sea" x1="1261" y1="619" x2="1183" y2="525"/>
+<line class="sea" x1="1567" y1="412" x2="1639" y2="519"/>
+<line class="sea" x1="1639" y1="519" x2="1822" y2="538"/>
+<line class="sea" x1="1639" y1="519" x2="1711" y2="650"/>
+<line class="sea" x1="1822" y1="538" x2="1817" y2="675"/>
+<line class="sea" x1="1817" y1="675" x2="1956" y2="762"/>
+<line class="sea" x1="617" y1="775" x2="556" y2="919"/>
+<line class="sea" x1="1444" y1="919" x2="1133" y2="650"/>
+<line class="sea" x1="1444" y1="919" x2="1711" y2="650"/>
+</g>
+<g id="territories">
+<g class="territory" data-continent="nordamerika"><circle id="t-alaska" cx="156" cy="100" r="24" fill="#d9c9a3"/><text class="name" x="156" y="140">Alaska</text></g>
+<g class="territory" data-continent="nordamerika"><circle id="t-kanadischer-norden" cx="344" cy="100" r="24" fill="#d9c9a3"/><text class="name" x="344" y="140">Kanadischer Norden</text></g>
+<g class="territory" data-continent="nordamerika"><circle id="t-arktische-inseln" cx="472" cy="38" r="24" fill="#d9c9a3"/><text class="name" x="472" y="78">Arktische Inseln</text></g>
+<g class="territory" data-continent="nordamerika"><circle id="t-groenland" cx="767" cy="50" r="24" fill="#d9c9a3"/><text class="name" x="767" y="90">Grönland</text></g>
+<g class="territory" data-continent="nordamerika"><circle id="t-rocky-mountains" cx="333" cy="175" r="24" fill="#d9c9a3"/><text class="name" x="333" y="215">Rocky Mountains</text></g>
+<g class="territory" data-continent="nordamerika"><circle id="t-kanadische-praerien" cx="433" cy="162" r="24" fill="#d9c9a3"/><text class="name" x="433" y="202">Kanadische Prärien</text></g>
+<g class="territory" data-continent="nordamerika"><circle id="t-hudson-bay-labrador" cx="600" cy="150" r="24" fill="#d9c9a3"/><text class="name" x="600" y="190">Hudson Bay &amp; Labrador</text></g>
+<g class="territory" data-continent="nordamerika"><circle id="t-grosse-seen" cx="528" cy="212" r="24" fill="#d9c9a3"/><text class="name" x="528" y="252">Große Seen</text></g>
+<g class="territory" data-continent="nordamerika"><circle id="t-pazifikkueste" cx="322" cy="250" r="24" fill="#d9c9a3"/><text class="name" x="322" y="290">Pazifikküste</text></g>
+<g class="territory" data-continent="nordamerika"><circle id="t-mittlerer-westen" cx="456" cy="256" r="24" fill="#d9c9a3"/><text class="name" x="456" y="296">Mittlerer Westen</text></g>
+<g class="territory" data-continent="nordamerika"><circle id="t-atlantikkueste" cx="572" cy="275" r="24" fill="#d9c9a3"/><text class="name" x="572" y="315">Atlantikküste</text></g>
+<g class="territory" data-continent="nordamerika"><circle id="t-mexiko" cx="428" cy="350" r="24" fill="#d9c9a3"/><text class="name" x="428" y="390">Mexiko</text></g>
+<g class="territory" data-continent="nordamerika"><circle id="t-mittelamerika-karibik" cx="533" cy="412" r="24" fill="#d9c9a3"/><text class="name" x="533" y="452">Mittelamerika &amp; Karibik</text></g>
+<g class="territory" data-continent="suedamerika"><circle id="t-karibikkueste" cx="611" cy="450" r="24" fill="#cdb98c"/><text class="name" x="611" y="490">Karibikküste</text></g>
+<g class="territory" data-continent="suedamerika"><circle id="t-amazonas" cx="656" cy="525" r="24" fill="#cdb98c"/><text class="name" x="656" y="565">Amazonas</text></g>
+<g class="territory" data-continent="suedamerika"><circle id="t-nordanden" cx="572" cy="550" r="24" fill="#cdb98c"/><text class="name" x="572" y="590">Nordanden</text></g>
+<g class="territory" data-continent="suedamerika"><circle id="t-brasilianisches-hochland" cx="750" cy="588" r="24" fill="#cdb98c"/><text class="name" x="750" y="628">Brasilianisches Hochland</text></g>
+<g class="territory" data-continent="suedamerika"><circle id="t-gran-chaco-pampa" cx="661" cy="675" r="24" fill="#cdb98c"/><text class="name" x="661" y="715">Gran Chaco &amp; Pampa</text></g>
+<g class="territory" data-continent="suedamerika"><circle id="t-patagonien" cx="617" cy="775" r="24" fill="#cdb98c"/><text class="name" x="617" y="815">Patagonien</text></g>
+<g class="territory" data-continent="europa"><circle id="t-island" cx="894" cy="94" r="24" fill="#e0d2ad"/><text class="name" x="894" y="134">Island</text></g>
+<g class="territory" data-continent="europa"><circle id="t-britische-inseln" cx="983" cy="162" r="24" fill="#e0d2ad"/><text class="name" x="983" y="202">Britische Inseln</text></g>
+<g class="territory" data-continent="europa"><circle id="t-skandinavien" cx="1072" cy="106" r="24" fill="#e0d2ad"/><text class="name" x="1072" y="146">Skandinavien</text></g>
+<g class="territory" data-continent="europa"><circle id="t-finnland-baltikum" cx="1144" cy="125" r="24" fill="#e0d2ad"/><text class="name" x="1144" y="165">Finnland &amp; Baltikum</text></g>
+<g class="territory" data-continent="europa"><circle id="t-iberien" cx="978" cy="250" r="24" fill="#e0d2ad"/><text class="name" x="978" y="290">Iberien</text></g>
+<g class="territory" data-continent="europa"><circle id="t-frankreich-benelux" cx="1017" cy="206" r="24" fill="#e0d2ad"/><text class="name" x="1017" y="246">Frankreich &amp; Benelux</text></g>
+<g class="territory" data-continent="europa"><circle id="t-mitteleuropa" cx="1083" cy="181" r="24" fill="#e0d2ad"/><text class="name" x="1083" y="221">Mitteleuropa</text></g>
+<g class="territory" data-continent="europa"><circle id="t-italien-alpen" cx="1061" cy="231" r="24" fill="#e0d2ad"/><text class="name" x="1061" y="271">Italien &amp; Alpen</text></g>
+<g class="territory" data-continent="europa"><circle id="t-balkan" cx="1122" cy="231" r="24" fill="#e0d2ad"/><text class="name" x="1122" y="271">Balkan</text></g>
+<g class="territory" data-continent="europa"><circle id="t-osteuropaeische-ebene" cx="1200" cy="169" r="24" fill="#e0d2ad"/><text class="name" x="1200" y="209">Osteuropäische Ebene</text></g>
+<g class="territory" data-continent="afrika"><circle id="t-maghreb" cx="1011" cy="300" r="24" fill="#c9b48a"/><text class="name" x="1011" y="340">Maghreb</text></g>
+<g class="territory" data-continent="afrika"><circle id="t-sahara" cx="1056" cy="369" r="24" fill="#c9b48a"/><text class="name" x="1056" y="409">Sahara</text></g>
+<g class="territory" data-continent="afrika"><circle id="t-nil" cx="1172" cy="375" r="24" fill="#c9b48a"/><text class="name" x="1172" y="415">Nil</text></g>
+<g class="territory" data-continent="afrika"><circle id="t-westafrika" cx="956" cy="431" r="24" fill="#c9b48a"/><text class="name" x="956" y="471">Westafrika</text></g>
+<g class="territory" data-continent="afrika"><circle id="t-horn-von-afrika" cx="1244" cy="450" r="24" fill="#c9b48a"/><text class="name" x="1244" y="490">Horn von Afrika</text></g>
+<g class="territory" data-continent="afrika"><circle id="t-kongobecken" cx="1111" cy="500" r="24" fill="#c9b48a"/><text class="name" x="1111" y="540">Kongobecken</text></g>
+<g class="territory" data-continent="afrika"><circle id="t-grosse-seen-afrikas" cx="1183" cy="525" r="24" fill="#c9b48a"/><text class="name" x="1183" y="565">Große Seen Afrikas</text></g>
+<g class="territory" data-continent="afrika"><circle id="t-suedliches-afrika" cx="1133" cy="650" r="24" fill="#c9b48a"/><text class="name" x="1133" y="690">Südliches Afrika</text></g>
+<g class="territory" data-continent="afrika"><circle id="t-madagaskar" cx="1261" cy="619" r="24" fill="#c9b48a"/><text class="name" x="1261" y="659">Madagaskar</text></g>
+<g class="territory" data-continent="asien"><circle id="t-anatolien-kaukasus" cx="1211" cy="250" r="24" fill="#d4c19a"/><text class="name" x="1211" y="290">Anatolien &amp; Kaukasus</text></g>
+<g class="territory" data-continent="asien"><circle id="t-arabien" cx="1256" cy="356" r="24" fill="#d4c19a"/><text class="name" x="1256" y="396">Arabien</text></g>
+<g class="territory" data-continent="asien"><circle id="t-persien" cx="1317" cy="300" r="24" fill="#d4c19a"/><text class="name" x="1317" y="340">Persien</text></g>
+<g class="territory" data-continent="asien"><circle id="t-zentralasiatische-steppe" cx="1367" cy="212" r="24" fill="#d4c19a"/><text class="name" x="1367" y="252">Zentralasiatische Steppe</text></g>
+<g class="territory" data-continent="asien"><circle id="t-westsibirien" cx="1433" cy="112" r="24" fill="#d4c19a"/><text class="name" x="1433" y="152">Westsibirien</text></g>
+<g class="territory" data-continent="asien"><circle id="t-ostsibirien" cx="1611" cy="100" r="24" fill="#d4c19a"/><text class="name" x="1611" y="140">Ostsibirien</text></g>
+<g class="territory" data-continent="asien"><circle id="t-russischer-ferner-osten" cx="1806" cy="125" r="24" fill="#d4c19a"/><text class="name" x="1806" y="165">Russischer Ferner Osten</text></g>
+<g class="territory" data-continent="asien"><circle id="t-gobi" cx="1567" cy="219" r="24" fill="#d4c19a"/><text class="name" x="1567" y="259">Gobi</text></g>
+<g class="territory" data-continent="asien"><circle id="t-tibet-himalaya" cx="1478" cy="294" r="24" fill="#d4c19a"/><text class="name" x="1478" y="334">Tibet &amp; Himalaya</text></g>
+<g class="territory" data-continent="asien"><circle id="t-indien" cx="1433" cy="375" r="24" fill="#d4c19a"/><text class="name" x="1433" y="415">Indien</text></g>
+<g class="territory" data-continent="asien"><circle id="t-nordchina-korea" cx="1667" cy="250" r="24" fill="#d4c19a"/><text class="name" x="1667" y="290">Nordchina &amp; Korea</text></g>
+<g class="territory" data-continent="asien"><circle id="t-suedchina" cx="1611" cy="331" r="24" fill="#d4c19a"/><text class="name" x="1611" y="371">Südchina</text></g>
+<g class="territory" data-continent="asien"><circle id="t-indochina" cx="1567" cy="412" r="24" fill="#d4c19a"/><text class="name" x="1567" y="452">Indochina</text></g>
+<g class="territory" data-continent="asien"><circle id="t-japan" cx="1772" cy="269" r="24" fill="#d4c19a"/><text class="name" x="1772" y="309">Japan</text></g>
+<g class="territory" data-continent="ozeanien"><circle id="t-sundainseln" cx="1639" cy="519" r="24" fill="#d8c69c"/><text class="name" x="1639" y="559">Sundainseln</text></g>
+<g class="territory" data-continent="ozeanien"><circle id="t-neuguinea-melanesien" cx="1822" cy="538" r="24" fill="#d8c69c"/><text class="name" x="1822" y="578">Neuguinea &amp; Melanesien</text></g>
+<g class="territory" data-continent="ozeanien"><circle id="t-australisches-outback" cx="1711" cy="650" r="24" fill="#d8c69c"/><text class="name" x="1711" y="690">Australisches Outback</text></g>
+<g class="territory" data-continent="ozeanien"><circle id="t-australische-ostkueste" cx="1817" cy="675" r="24" fill="#d8c69c"/><text class="name" x="1817" y="715">Australische Ostküste</text></g>
+<g class="territory" data-continent="ozeanien"><circle id="t-neuseeland" cx="1956" cy="762" r="24" fill="#d8c69c"/><text class="name" x="1956" y="802">Neuseeland</text></g>
+<g class="territory" data-continent="ozeanien"><circle id="t-polynesien" cx="167" cy="594" r="24" fill="#d8c69c"/><text class="name" x="167" y="634">Polynesien</text></g>
+<g class="territory" data-continent="antarktis"><circle id="t-westantarktis" cx="556" cy="919" r="24" fill="#e6ddc8"/><text class="name" x="556" y="959">Westantarktis</text></g>
+<g class="territory" data-continent="antarktis"><circle id="t-ostantarktis" cx="1444" cy="919" r="24" fill="#e6ddc8"/><text class="name" x="1444" y="959">Ostantarktis</text></g>
+</g>
+</svg>

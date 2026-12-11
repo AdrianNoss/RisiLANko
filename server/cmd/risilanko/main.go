@@ -1,0 +1,97 @@
+// RisiLANko-Server: liefert den Browser-Client aus und führt die Partie.
+//
+// Umgebungsvariablen:
+//
+//	RISILANKO_ADDR            Adresse, Standard ":8080"
+//	RISILANKO_MAPS_DIR        Kartenordner, Standard "maps"
+//	RISILANKO_CLIENT_DIR      gebauter Client, Standard "client/dist"
+//	RISILANKO_ADMIN_PASSWORD  Admin-Passwort; fehlt es, wird beim Start eins erzeugt und ausgegeben
+//	RISILANKO_DEV_ORIGINS     zusätzlich erlaubte WebSocket-Origins, kommagetrennt (nur Entwicklung)
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/AdrianNoss/RisiLANko/server/internal/gamemap"
+	"github.com/AdrianNoss/RisiLANko/server/internal/web"
+)
+
+func env(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func main() {
+	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
+
+	mapsDir := env("RISILANKO_MAPS_DIR", "maps")
+	maps, rejected, err := gamemap.LoadAll(mapsDir)
+	if err != nil {
+		log.Error("Kartenordner nicht lesbar", "dir", mapsDir, "err", err)
+		os.Exit(1)
+	}
+	for _, r := range rejected {
+		log.Warn("Karte abgelehnt", "ordner", r.Folder, "fehler", strings.Join(r.Problems, "; "))
+	}
+	for id, l := range maps {
+		log.Info("Karte geladen", "id", id, "name", l.Map.Name, "gebiete", len(l.Map.Territories))
+	}
+	if len(maps) == 0 {
+		log.Error("Keine gültige Karte gefunden", "dir", mapsDir)
+		os.Exit(1)
+	}
+
+	adminPassword := os.Getenv("RISILANKO_ADMIN_PASSWORD")
+	if adminPassword == "" {
+		b := make([]byte, 6)
+		_, _ = rand.Read(b)
+		adminPassword = hex.EncodeToString(b)
+		log.Warn("Kein RISILANKO_ADMIN_PASSWORD gesetzt, erzeugtes Admin-Passwort für diesen Start", "passwort", adminPassword)
+	}
+
+	var origins []string
+	for _, o := range strings.Split(os.Getenv("RISILANKO_DEV_ORIGINS"), ",") {
+		if o = strings.TrimSpace(o); o != "" {
+			origins = append(origins, o)
+		}
+	}
+
+	srv := web.New(web.Config{
+		ClientDir:     env("RISILANKO_CLIENT_DIR", "client/dist"),
+		AdminPassword: adminPassword,
+		ExtraOrigins:  origins,
+	}, maps, rejected, log)
+
+	httpServer := &http.Server{
+		Addr:              env("RISILANKO_ADDR", ":8080"),
+		Handler:           srv.Handler(),
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		<-ctx.Done()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = httpServer.Shutdown(shutdownCtx)
+	}()
+
+	log.Info("RisiLANko läuft", "adresse", httpServer.Addr)
+	if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Error("Server beendet", "err", err)
+		os.Exit(1)
+	}
+}

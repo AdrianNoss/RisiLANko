@@ -1,0 +1,136 @@
+package lobby
+
+import (
+	"testing"
+
+	"github.com/AdrianNoss/RisiLANko/server/internal/gamemap"
+)
+
+func newLobby() *Lobby {
+	return New(func() []gamemap.Summary {
+		return []gamemap.Summary{{ID: "erde", Name: "Erde", MaxPlayers: 10}, {ID: "klein", Name: "Klein", MaxPlayers: 3}}
+	}, "erde")
+}
+
+func joined(t *testing.T, l *Lobby, name string) Session {
+	t.Helper()
+	s := l.Connect("")
+	if err := l.Join(s.PlayerID, name); err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func TestTenSeats(t *testing.T) {
+	l := newLobby()
+	if n := len(l.State().Seats); n != 10 {
+		t.Fatalf("10 Plätze erwartet, %d gefunden", n)
+	}
+	for i := range 10 {
+		s := joined(t, l, string(rune('A'+i)))
+		if err := l.TakeSeat(s.PlayerID, i); err != nil {
+			t.Fatal(err)
+		}
+	}
+	colors := map[string]bool{}
+	for _, seat := range l.State().Seats {
+		colors[seat.Color] = true
+	}
+	if len(colors) != 10 {
+		t.Fatalf("jede Person braucht eine eigene Farbe: %v", colors)
+	}
+	extra := joined(t, l, "Elf")
+	if err := l.TakeSeat(extra.PlayerID, 10); err == nil {
+		t.Fatal("Platz 11 darf es nicht geben")
+	}
+}
+
+func TestSeatTakenAndNameRequired(t *testing.T) {
+	l := newLobby()
+	anon := l.Connect("")
+	if err := l.TakeSeat(anon.PlayerID, 0); err == nil {
+		t.Fatal("ohne Namen kein Platz")
+	}
+	a := joined(t, l, "Anna")
+	b := joined(t, l, "Ben")
+	_ = l.TakeSeat(a.PlayerID, 0)
+	if err := l.TakeSeat(b.PlayerID, 0); err == nil {
+		t.Fatal("besetzter Platz darf nicht doppelt vergeben werden")
+	}
+}
+
+func TestDuplicateNameRejected(t *testing.T) {
+	l := newLobby()
+	joined(t, l, "Anna")
+	s := l.Connect("")
+	if err := l.Join(s.PlayerID, "  anna "); err == nil {
+		t.Fatal("Name darf nicht doppelt vorkommen (Groß/Klein egal)")
+	}
+}
+
+func TestColorConflict(t *testing.T) {
+	l := newLobby()
+	a := joined(t, l, "Anna")
+	b := joined(t, l, "Ben")
+	_ = l.TakeSeat(a.PlayerID, 0)
+	_ = l.TakeSeat(b.PlayerID, 1)
+	if err := l.SetColor(b.PlayerID, l.State().Seats[0].Color); err == nil {
+		t.Fatal("Farbe ist schon vergeben")
+	}
+	if err := l.SetColor(b.PlayerID, "rosa"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestReconnectKeepsSeat(t *testing.T) {
+	l := newLobby()
+	a := joined(t, l, "Anna")
+	_ = l.TakeSeat(a.PlayerID, 3)
+	l.Disconnect(a.PlayerID)
+	if seat := l.State().Seats[3]; seat == nil || seat.Connected {
+		t.Fatal("Platz soll bleiben und als getrennt gelten")
+	}
+	again := l.Connect(a.Token)
+	if again.PlayerID != a.PlayerID || again.Name != "Anna" {
+		t.Fatal("Wiedereinstieg mit Token soll denselben Spieler liefern")
+	}
+	if !l.State().Seats[3].Connected {
+		t.Fatal("nach Wiedereinstieg verbunden")
+	}
+}
+
+func TestSpectatorRemovedOnDisconnect(t *testing.T) {
+	l := newLobby()
+	a := joined(t, l, "Anna")
+	l.Disconnect(a.PlayerID)
+	if len(l.State().Spectators) != 0 {
+		t.Fatal("Zuschauer ohne Platz sollen verschwinden")
+	}
+}
+
+func TestHostAndMapSelection(t *testing.T) {
+	l := newLobby()
+	a := joined(t, l, "Anna")
+	b := joined(t, l, "Ben")
+	if l.State().HostID != a.PlayerID {
+		t.Fatal("wer zuerst beitritt, ist Gastgeber")
+	}
+	if err := l.SelectMap(b.PlayerID, "klein"); err == nil {
+		t.Fatal("nur der Gastgeber wählt die Karte")
+	}
+	_ = l.TakeSeat(b.PlayerID, 5)
+	if err := l.SelectMap(a.PlayerID, "klein"); err == nil {
+		t.Fatal("Platz 6 passt nicht auf eine 3er-Karte")
+	}
+	_ = l.TakeSeat(b.PlayerID, 1)
+	if err := l.SelectMap(a.PlayerID, "klein"); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(l.State().Seats); n != 3 {
+		t.Fatalf("3 Plätze erwartet, %d", n)
+	}
+	l.Disconnect(a.PlayerID)
+	if l.State().HostID != b.PlayerID {
+		t.Fatal("Gastgeberrolle geht an den nächsten verbundenen Spieler")
+	}
+}

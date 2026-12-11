@@ -1,0 +1,248 @@
+import './style.css';
+import { MAX_CHAT_LENGTH, MAX_NAME_LENGTH, PLAYER_COLORS, colorById } from './constants.ts';
+import { Connection, type ConnectionStatus } from './connection.ts';
+import { $, h } from './dom.ts';
+import { loadMapInto } from './mapview.ts';
+import type { LobbyState, ServerMessage } from './protocol.ts';
+
+interface ChatLine {
+  from: string;
+  text: string;
+  at: number;
+}
+
+const state = {
+  playerId: '',
+  name: '',
+  lobby: null as LobbyState | null,
+  status: 'verbinde' as ConnectionStatus,
+  error: '',
+  chat: [] as ChatLine[],
+  shownMapId: '',
+};
+
+const conn = new Connection(handleMessage, (status) => {
+  state.status = status;
+  renderStatus();
+});
+
+function handleMessage(msg: ServerMessage): void {
+  switch (msg.t) {
+    case 'welcome':
+      state.playerId = msg.playerId;
+      state.name = msg.name;
+      break;
+    case 'lobby':
+      state.lobby = msg.state;
+      state.name = findName(msg.state) ?? state.name;
+      state.error = '';
+      break;
+    case 'chat':
+      state.chat.push(msg);
+      if (state.chat.length > 100) state.chat.shift();
+      break;
+    case 'error':
+      state.error = msg.message;
+      break;
+  }
+  render();
+}
+
+function findName(lobby: LobbyState): string | undefined {
+  return (
+    lobby.seats.find((s) => s?.playerId === state.playerId)?.name ??
+    lobby.spectators.find((s) => s.playerId === state.playerId)?.name
+  );
+}
+
+function renderStatus(): void {
+  const el = $('#status');
+  el.textContent = { verbinde: 'Verbinde …', verbunden: 'Verbunden', getrennt: 'Verbindung getrennt' }[state.status];
+  el.dataset.status = state.status;
+}
+
+function render(): void {
+  renderStatus();
+  const main = $('#app');
+  if (!state.lobby) {
+    main.replaceChildren(h('p', { class: 'hint' }, 'Warte auf den Server …'));
+    return;
+  }
+  if (!state.name) {
+    main.replaceChildren(renderJoin());
+    return;
+  }
+  if (!main.querySelector('.lobby')) main.replaceChildren(renderLobbyFrame());
+  renderSeats(state.lobby);
+  renderControls(state.lobby);
+  renderChat();
+  void renderMap(state.lobby);
+}
+
+function renderJoin(): HTMLElement {
+  const input = h('input', {
+    type: 'text',
+    maxlength: String(MAX_NAME_LENGTH),
+    placeholder: 'Dein Name',
+    autofocus: true,
+    'aria-label': 'Name',
+  });
+  const submit = (e: Event) => {
+    e.preventDefault();
+    conn.send({ t: 'join', name: input.value });
+  };
+  return h(
+    'section',
+    { class: 'join panel' },
+    h('h2', {}, 'Dem Feldherrentisch beitreten'),
+    h('form', { onsubmit: submit }, input, h('button', { type: 'submit' }, 'Beitreten')),
+    state.error && h('p', { class: 'error' }, state.error),
+  );
+}
+
+function renderLobbyFrame(): HTMLElement {
+  return h(
+    'div',
+    { class: 'lobby' },
+    h('section', { class: 'panel seats-panel' }, h('h2', {}, 'Plätze'), h('ol', { id: 'seats', class: 'seats' }), h('div', { id: 'spectators' })),
+    h(
+      'section',
+      { class: 'panel map-panel' },
+      h('div', { class: 'map-head' }, h('h2', { id: 'map-title' }, 'Karte'), h('div', { id: 'map-select' })),
+      h('div', { id: 'map', class: 'map' }),
+    ),
+    h(
+      'section',
+      { class: 'panel side-panel' },
+      h('h2', {}, 'Deine Armee'),
+      h('div', { id: 'controls' }),
+      h('p', { id: 'error', class: 'error' }),
+      h('h2', {}, 'Feldpost'),
+      h('ul', { id: 'chat', class: 'chat' }),
+      h(
+        'form',
+        {
+          class: 'chat-form',
+          onsubmit: (e: Event) => {
+            e.preventDefault();
+            const input = (e.target as HTMLFormElement).elements.namedItem('text') as HTMLInputElement;
+            if (input.value.trim()) conn.send({ t: 'chat', text: input.value });
+            input.value = '';
+          },
+        },
+        h('input', { name: 'text', type: 'text', maxlength: String(MAX_CHAT_LENGTH), placeholder: 'Nachricht', 'aria-label': 'Nachricht' }),
+        h('button', { type: 'submit' }, 'Senden'),
+      ),
+    ),
+  );
+}
+
+function renderSeats(lobby: LobbyState): void {
+  const mySeat = lobby.seats.findIndex((s) => s?.playerId === state.playerId);
+  $('#seats').replaceChildren(
+    ...lobby.seats.map((seat, i) => {
+      if (!seat) {
+        return h(
+          'li',
+          { class: 'seat free' },
+          h('span', { class: 'seat-no' }, String(i + 1)),
+          h('span', { class: 'seat-name' }, 'frei'),
+          h('button', { onclick: () => conn.send({ t: 'takeSeat', seat: i }) }, mySeat >= 0 ? 'Wechseln' : 'Platz nehmen'),
+        );
+      }
+      const color = colorById(seat.color);
+      return h(
+        'li',
+        { class: `seat${seat.playerId === state.playerId ? ' mine' : ''}`, style: `--player: ${color?.hex ?? '#888'}` },
+        h('span', { class: 'seat-no' }, String(i + 1)),
+        h('span', { class: 'crest', title: `${color?.name} (${color?.crest})` }, color?.crest.slice(0, 1) ?? '?'),
+        h('span', { class: 'seat-name' }, seat.name, seat.playerId === lobby.hostId ? ' (Gastgeber)' : ''),
+        h('span', { class: 'seat-state' }, !seat.connected ? 'getrennt' : seat.ready ? 'bereit' : 'wählt …'),
+      );
+    }),
+  );
+  const spectators = lobby.spectators;
+  $('#spectators').replaceChildren(
+    spectators.length > 0 ? h('p', { class: 'hint' }, 'Zuschauer: ', spectators.map((s) => s.name).join(', ')) : '',
+  );
+}
+
+function renderControls(lobby: LobbyState): void {
+  const seat = lobby.seats.find((s) => s?.playerId === state.playerId);
+  const controls = $('#controls');
+  if (!seat) {
+    controls.replaceChildren(h('p', { class: 'hint' }, `Du bist als ${state.name} dabei. Wähle links einen freien Platz.`));
+  } else {
+    const taken = new Set(lobby.seats.filter((s) => s && s.playerId !== state.playerId).map((s) => s!.color));
+    controls.replaceChildren(
+      h(
+        'div',
+        { class: 'colors', role: 'radiogroup', 'aria-label': 'Farbe' },
+        ...PLAYER_COLORS.map((c) =>
+          h(
+            'button',
+            {
+              class: `color${c.id === seat.color ? ' chosen' : ''}`,
+              style: `--player: ${c.hex}`,
+              title: `${c.name} (${c.crest})`,
+              'aria-label': `${c.name}, Wappen ${c.crest}`,
+              disabled: taken.has(c.id),
+              onclick: () => conn.send({ t: 'setColor', color: c.id }),
+            },
+            c.crest.slice(0, 1),
+          ),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'row' },
+        h('button', { class: seat.ready ? 'primary active' : 'primary', onclick: () => conn.send({ t: 'setReady', ready: !seat.ready }) }, seat.ready ? 'Doch nicht bereit' : 'Bereit'),
+        h('button', { onclick: () => conn.send({ t: 'leaveSeat' }) }, 'Platz räumen'),
+      ),
+    );
+  }
+  $('#error').textContent = state.error;
+
+  const isHost = lobby.hostId === state.playerId;
+  const current = lobby.maps.find((m) => m.id === lobby.mapId);
+  const select = h(
+    'select',
+    {
+      'aria-label': 'Karte wählen',
+      disabled: !isHost,
+      title: isHost ? 'Karte wählen' : 'Nur der Gastgeber wählt die Karte',
+      onchange: (e: Event) => conn.send({ t: 'selectMap', mapId: (e.target as HTMLSelectElement).value }),
+    },
+    ...lobby.maps.map((m) => {
+      const opt = h('option', { value: m.id }, `${m.name} (${m.territoryCount} Gebiete, bis ${m.maxPlayers} Spieler)`);
+      opt.selected = m.id === lobby.mapId;
+      return opt;
+    }),
+  );
+  $('#map-select').replaceChildren(select);
+  $('#map-title').textContent = current ? `Karte: ${current.name}` : 'Karte';
+}
+
+function renderChat(): void {
+  const list = $('#chat');
+  list.replaceChildren(
+    ...state.chat.map((line) =>
+      h('li', {}, h('time', {}, new Date(line.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })), h('b', {}, line.from), ' ', line.text),
+    ),
+  );
+  list.scrollTop = list.scrollHeight;
+}
+
+async function renderMap(lobby: LobbyState): Promise<void> {
+  if (!lobby.mapId || lobby.mapId === state.shownMapId) return;
+  state.shownMapId = lobby.mapId;
+  try {
+    await loadMapInto($('#map'), lobby.mapId);
+  } catch (err) {
+    state.shownMapId = '';
+    $('#map').replaceChildren(h('p', { class: 'error' }, (err as Error).message));
+  }
+}
+
+render();
+conn.connect();
