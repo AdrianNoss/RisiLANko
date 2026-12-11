@@ -1,0 +1,6 @@
+# Sprecher-Generator (Python 3.11), siehe generate.py
+chatterbox-tts==0.1.7
+piper-tts==1.9.0
+faster-whisper==1.2.1
+# resemble-perth (von chatterbox) braucht noch pkg_resources
+setuptools<81
