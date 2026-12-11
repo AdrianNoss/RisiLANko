@@ -1,0 +1,56 @@
+package web
+
+import (
+	"encoding/json"
+
+	"github.com/AdrianNoss/RisiLANko/server/internal/lobby"
+)
+
+// Nachrichten zwischen Browser und Server. Jede Nachricht ist ein JSON-Objekt
+// mit dem Feld "t" als Typ. Gegenstück im Client: client/src/protocol.ts.
+
+// clientMessage enthält die Felder aller Nachrichten vom Browser.
+type clientMessage struct {
+	T     string `json:"t"`
+	Token string `json:"token,omitempty"` // hello
+	Name  string `json:"name,omitempty"`  // join
+	Seat  *int   `json:"seat,omitempty"`  // takeSeat
+	Color string `json:"color,omitempty"` // setColor
+	Ready bool   `json:"ready,omitempty"` // setReady
+	MapID string `json:"mapId,omitempty"` // selectMap
+	Text  string `json:"text,omitempty"`  // chat
+}
+
+type welcomeMsg struct {
+	T        string `json:"t"`
+	PlayerID string `json:"playerId"`
+	Token    string `json:"token"`
+	Name     string `json:"name"`
+}
+
+type lobbyMsg struct {
+	T     string      `json:"t"`
+	State lobby.State `json:"state"`
+}
+
+type chatMsg struct {
+	T    string `json:"t"`
+	From string `json:"from"`
+	Text string `json:"text"`
+	At   int64  `json:"at"`
+}
+
+type errorMsg struct {
+	T       string `json:"t"`
+	Message string `json:"message"`
+}
+
+const maxChatLength = 300
+
+func mustJSON(v any) []byte {
+	b, err := json.Marshal(v)
+	if err != nil {
+		panic(err)
+	}
+	return b
+}

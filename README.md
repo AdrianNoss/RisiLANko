@@ -1,3 +1,86 @@
 # RisiLANko
 
 Rundenbasiertes Eroberungsspiel für LAN-Partys. Alle spielen im Browser, ein zentraler Server im Docker-Container führt die Partie. Läuft unter Linux und Windows, komplett offline im LAN.
+
+Stand: Grundgerüst. Lobby mit bis zu 10 Plätzen, Farbwahl, Bereit-Status, Chat, Kartenauswahl, Kartenvorschau und Admin-Panel als Platzhalter. Der Spielablauf folgt in den nächsten Schritten.
+
+## Spielen auf der LAN-Party
+
+```sh
+cp .env.example .env      # Admin-Passwort eintragen
+docker compose up -d --build
+```
+
+Danach öffnen alle im Browser `http://<server-ip>:8080`. Das Admin-Panel liegt unter `/admin`. Ohne gesetztes Passwort erzeugt der Server beim Start eins und schreibt es ins Log (`docker compose logs`).
+
+Wer einen Browser neu lädt, bekommt seinen Platz zurück: der Browser merkt sich ein Sitzungs-Token.
+
+## Aufbau
+
+| Ordner | Inhalt |
+| --- | --- |
+| `server/` | Autoritativer Spielserver in Go: HTTP, WebSocket (`/ws`), Lobby, Kartenprüfung |
+| `client/` | Browser-Client in TypeScript mit Vite, ohne Framework |
+| `maps/` | Karten, je Ordner eine `map.json` (Spiellogik) und `map.svg` (Grafik) |
+
+Alle Schriften, Skripte und Grafiken kommen vom Server, es gibt keine Abhängigkeit zu einem CDN.
+
+### Kartenformat
+
+Eine Karte ist ein Ordner mit `map.json` und `map.svg`. Jedes Gebiet in `map.json` verweist mit `svgId` auf ein Element der Grafik:
+
+```json
+{
+  "id": "erde",
+  "name": "Erde",
+  "maxPlayers": 10,
+  "continents": [{ "id": "europa", "name": "Europa", "bonus": 5 }],
+  "territories": [
+    { "id": "island", "name": "Island", "continent": "europa", "svgId": "t-island", "labelPos": [894, 94] }
+  ],
+  "links": [{ "a": "island", "b": "britische-inseln", "type": "sea" }]
+}
+```
+
+Beim Start prüft der Server jede Karte: Pflichtfelder, eindeutige ids, jede Verbindung gilt beidseitig und kommt nur einmal vor, jeder Kontinent hat Gebiete, jedes Gebiet ist erreichbar, jede `svgId` steht in der Grafik. Fehlerhafte Karten werden mit Begründung im Log und im Admin-Panel gezeigt und nicht geladen.
+
+Die Standardkarte „Erde“ hat 60 Gebiete in 7 Kontinenten. Ihre `map.svg` ist eine schematische Platzhaltergrafik, die aus `map.json` erzeugt wird:
+
+```sh
+cd server && go run ./cmd/mapsvg ../maps/erde
+```
+
+Die gezeichnete Pergamentkarte ersetzt sie später; die `svgId`s bleiben dabei gleich.
+
+## Entwickeln
+
+Voraussetzungen: Go 1.26 und Node.js 22.
+
+```sh
+# Server (Port 8080)
+cd server && RISILANKO_MAPS_DIR=../maps RISILANKO_ADMIN_PASSWORD=test go run ./cmd/risilanko
+
+# Client mit Hot Reload (Port 5173, leitet /ws, /api und /maps an den Server weiter)
+cd client && npm install && npm run dev
+```
+
+Tests und Prüfungen:
+
+```sh
+cd server && go vet ./... && go test ./...
+cd client && npm run build
+```
+
+### Umgebungsvariablen des Servers
+
+| Variable | Standard | Bedeutung |
+| --- | --- | --- |
+| `RISILANKO_ADDR` | `:8080` | Adresse und Port |
+| `RISILANKO_MAPS_DIR` | `maps` | Kartenordner |
+| `RISILANKO_CLIENT_DIR` | `client/dist` | Gebauter Browser-Client |
+| `RISILANKO_ADMIN_PASSWORD` | zufällig | Passwort fürs Admin-Panel |
+| `RISILANKO_DEV_ORIGINS` | leer | Zusätzlich erlaubte WebSocket-Origins, kommagetrennt |
+
+## Eigenständigkeit
+
+RisiLANko ist ein eigenständiges Spiel. Namen, Karte, Gebietsaufteilung, Grafiken und Töne sind eigene Entwürfe; aus anderen Spielen wird nichts übernommen.

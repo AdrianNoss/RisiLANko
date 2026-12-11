@@ -1,0 +1,1206 @@
+{
+  "id": "erde",
+  "name": "Erde",
+  "maxPlayers": 10,
+  "continents": [
+    {
+      "id": "nordamerika",
+      "name": "Nordamerika",
+      "bonus": 6
+    },
+    {
+      "id": "suedamerika",
+      "name": "Südamerika",
+      "bonus": 3
+    },
+    {
+      "id": "europa",
+      "name": "Europa",
+      "bonus": 5
+    },
+    {
+      "id": "afrika",
+      "name": "Afrika",
+      "bonus": 4
+    },
+    {
+      "id": "asien",
+      "name": "Asien",
+      "bonus": 7
+    },
+    {
+      "id": "ozeanien",
+      "name": "Ozeanien",
+      "bonus": 3
+    },
+    {
+      "id": "antarktis",
+      "name": "Antarktis",
+      "bonus": 1
+    }
+  ],
+  "territories": [
+    {
+      "id": "alaska",
+      "name": "Alaska",
+      "continent": "nordamerika",
+      "svgId": "t-alaska",
+      "labelPos": [
+        156,
+        100
+      ]
+    },
+    {
+      "id": "kanadischer-norden",
+      "name": "Kanadischer Norden",
+      "continent": "nordamerika",
+      "svgId": "t-kanadischer-norden",
+      "labelPos": [
+        344,
+        100
+      ]
+    },
+    {
+      "id": "arktische-inseln",
+      "name": "Arktische Inseln",
+      "continent": "nordamerika",
+      "svgId": "t-arktische-inseln",
+      "labelPos": [
+        472,
+        38
+      ]
+    },
+    {
+      "id": "groenland",
+      "name": "Grönland",
+      "continent": "nordamerika",
+      "svgId": "t-groenland",
+      "labelPos": [
+        767,
+        50
+      ]
+    },
+    {
+      "id": "rocky-mountains",
+      "name": "Rocky Mountains",
+      "continent": "nordamerika",
+      "svgId": "t-rocky-mountains",
+      "labelPos": [
+        333,
+        175
+      ]
+    },
+    {
+      "id": "kanadische-praerien",
+      "name": "Kanadische Prärien",
+      "continent": "nordamerika",
+      "svgId": "t-kanadische-praerien",
+      "labelPos": [
+        433,
+        162
+      ]
+    },
+    {
+      "id": "hudson-bay-labrador",
+      "name": "Hudson Bay & Labrador",
+      "continent": "nordamerika",
+      "svgId": "t-hudson-bay-labrador",
+      "labelPos": [
+        600,
+        150
+      ]
+    },
+    {
+      "id": "grosse-seen",
+      "name": "Große Seen",
+      "continent": "nordamerika",
+      "svgId": "t-grosse-seen",
+      "labelPos": [
+        528,
+        212
+      ]
+    },
+    {
+      "id": "pazifikkueste",
+      "name": "Pazifikküste",
+      "continent": "nordamerika",
+      "svgId": "t-pazifikkueste",
+      "labelPos": [
+        322,
+        250
+      ]
+    },
+    {
+      "id": "mittlerer-westen",
+      "name": "Mittlerer Westen",
+      "continent": "nordamerika",
+      "svgId": "t-mittlerer-westen",
+      "labelPos": [
+        456,
+        256
+      ]
+    },
+    {
+      "id": "atlantikkueste",
+      "name": "Atlantikküste",
+      "continent": "nordamerika",
+      "svgId": "t-atlantikkueste",
+      "labelPos": [
+        572,
+        275
+      ]
+    },
+    {
+      "id": "mexiko",
+      "name": "Mexiko",
+      "continent": "nordamerika",
+      "svgId": "t-mexiko",
+      "labelPos": [
+        428,
+        350
+      ]
+    },
+    {
+      "id": "mittelamerika-karibik",
+      "name": "Mittelamerika & Karibik",
+      "continent": "nordamerika",
+      "svgId": "t-mittelamerika-karibik",
+      "labelPos": [
+        533,
+        412
+      ]
+    },
+    {
+      "id": "karibikkueste",
+      "name": "Karibikküste",
+      "continent": "suedamerika",
+      "svgId": "t-karibikkueste",
+      "labelPos": [
+        611,
+        450
+      ]
+    },
+    {
+      "id": "amazonas",
+      "name": "Amazonas",
+      "continent": "suedamerika",
+      "svgId": "t-amazonas",
+      "labelPos": [
+        656,
+        525
+      ]
+    },
+    {
+      "id": "nordanden",
+      "name": "Nordanden",
+      "continent": "suedamerika",
+      "svgId": "t-nordanden",
+      "labelPos": [
+        572,
+        550
+      ]
+    },
+    {
+      "id": "brasilianisches-hochland",
+      "name": "Brasilianisches Hochland",
+      "continent": "suedamerika",
+      "svgId": "t-brasilianisches-hochland",
+      "labelPos": [
+        750,
+        588
+      ]
+    },
+    {
+      "id": "gran-chaco-pampa",
+      "name": "Gran Chaco & Pampa",
+      "continent": "suedamerika",
+      "svgId": "t-gran-chaco-pampa",
+      "labelPos": [
+        661,
+        675
+      ]
+    },
+    {
+      "id": "patagonien",
+      "name": "Patagonien",
+      "continent": "suedamerika",
+      "svgId": "t-patagonien",
+      "labelPos": [
+        617,
+        775
+      ]
+    },
+    {
+      "id": "island",
+      "name": "Island",
+      "continent": "europa",
+      "svgId": "t-island",
+      "labelPos": [
+        894,
+        94
+      ]
+    },
+    {
+      "id": "britische-inseln",
+      "name": "Britische Inseln",
+      "continent": "europa",
+      "svgId": "t-britische-inseln",
+      "labelPos": [
+        983,
+        162
+      ]
+    },
+    {
+      "id": "skandinavien",
+      "name": "Skandinavien",
+      "continent": "europa",
+      "svgId": "t-skandinavien",
+      "labelPos": [
+        1072,
+        106
+      ]
+    },
+    {
+      "id": "finnland-baltikum",
+      "name": "Finnland & Baltikum",
+      "continent": "europa",
+      "svgId": "t-finnland-baltikum",
+      "labelPos": [
+        1144,
+        125
+      ]
+    },
+    {
+      "id": "iberien",
+      "name": "Iberien",
+      "continent": "europa",
+      "svgId": "t-iberien",
+      "labelPos": [
+        978,
+        250
+      ]
+    },
+    {
+      "id": "frankreich-benelux",
+      "name": "Frankreich & Benelux",
+      "continent": "europa",
+      "svgId": "t-frankreich-benelux",
+      "labelPos": [
+        1017,
+        206
+      ]
+    },
+    {
+      "id": "mitteleuropa",
+      "name": "Mitteleuropa",
+      "continent": "europa",
+      "svgId": "t-mitteleuropa",
+      "labelPos": [
+        1083,
+        181
+      ]
+    },
+    {
+      "id": "italien-alpen",
+      "name": "Italien & Alpen",
+      "continent": "europa",
+      "svgId": "t-italien-alpen",
+      "labelPos": [
+        1061,
+        231
+      ]
+    },
+    {
+      "id": "balkan",
+      "name": "Balkan",
+      "continent": "europa",
+      "svgId": "t-balkan",
+      "labelPos": [
+        1122,
+        231
+      ]
+    },
+    {
+      "id": "osteuropaeische-ebene",
+      "name": "Osteuropäische Ebene",
+      "continent": "europa",
+      "svgId": "t-osteuropaeische-ebene",
+      "labelPos": [
+        1200,
+        169
+      ]
+    },
+    {
+      "id": "maghreb",
+      "name": "Maghreb",
+      "continent": "afrika",
+      "svgId": "t-maghreb",
+      "labelPos": [
+        1011,
+        300
+      ]
+    },
+    {
+      "id": "sahara",
+      "name": "Sahara",
+      "continent": "afrika",
+      "svgId": "t-sahara",
+      "labelPos": [
+        1056,
+        369
+      ]
+    },
+    {
+      "id": "nil",
+      "name": "Nil",
+      "continent": "afrika",
+      "svgId": "t-nil",
+      "labelPos": [
+        1172,
+        375
+      ]
+    },
+    {
+      "id": "westafrika",
+      "name": "Westafrika",
+      "continent": "afrika",
+      "svgId": "t-westafrika",
+      "labelPos": [
+        956,
+        431
+      ]
+    },
+    {
+      "id": "horn-von-afrika",
+      "name": "Horn von Afrika",
+      "continent": "afrika",
+      "svgId": "t-horn-von-afrika",
+      "labelPos": [
+        1244,
+        450
+      ]
+    },
+    {
+      "id": "kongobecken",
+      "name": "Kongobecken",
+      "continent": "afrika",
+      "svgId": "t-kongobecken",
+      "labelPos": [
+        1111,
+        500
+      ]
+    },
+    {
+      "id": "grosse-seen-afrikas",
+      "name": "Große Seen Afrikas",
+      "continent": "afrika",
+      "svgId": "t-grosse-seen-afrikas",
+      "labelPos": [
+        1183,
+        525
+      ]
+    },
+    {
+      "id": "suedliches-afrika",
+      "name": "Südliches Afrika",
+      "continent": "afrika",
+      "svgId": "t-suedliches-afrika",
+      "labelPos": [
+        1133,
+        650
+      ]
+    },
+    {
+      "id": "madagaskar",
+      "name": "Madagaskar",
+      "continent": "afrika",
+      "svgId": "t-madagaskar",
+      "labelPos": [
+        1261,
+        619
+      ]
+    },
+    {
+      "id": "anatolien-kaukasus",
+      "name": "Anatolien & Kaukasus",
+      "continent": "asien",
+      "svgId": "t-anatolien-kaukasus",
+      "labelPos": [
+        1211,
+        250
+      ]
+    },
+    {
+      "id": "arabien",
+      "name": "Arabien",
+      "continent": "asien",
+      "svgId": "t-arabien",
+      "labelPos": [
+        1256,
+        356
+      ]
+    },
+    {
+      "id": "persien",
+      "name": "Persien",
+      "continent": "asien",
+      "svgId": "t-persien",
+      "labelPos": [
+        1317,
+        300
+      ]
+    },
+    {
+      "id": "zentralasiatische-steppe",
+      "name": "Zentralasiatische Steppe",
+      "continent": "asien",
+      "svgId": "t-zentralasiatische-steppe",
+      "labelPos": [
+        1367,
+        212
+      ]
+    },
+    {
+      "id": "westsibirien",
+      "name": "Westsibirien",
+      "continent": "asien",
+      "svgId": "t-westsibirien",
+      "labelPos": [
+        1433,
+        112
+      ]
+    },
+    {
+      "id": "ostsibirien",
+      "name": "Ostsibirien",
+      "continent": "asien",
+      "svgId": "t-ostsibirien",
+      "labelPos": [
+        1611,
+        100
+      ]
+    },
+    {
+      "id": "russischer-ferner-osten",
+      "name": "Russischer Ferner Osten",
+      "continent": "asien",
+      "svgId": "t-russischer-ferner-osten",
+      "labelPos": [
+        1806,
+        125
+      ]
+    },
+    {
+      "id": "gobi",
+      "name": "Gobi",
+      "continent": "asien",
+      "svgId": "t-gobi",
+      "labelPos": [
+        1567,
+        219
+      ]
+    },
+    {
+      "id": "tibet-himalaya",
+      "name": "Tibet & Himalaya",
+      "continent": "asien",
+      "svgId": "t-tibet-himalaya",
+      "labelPos": [
+        1478,
+        294
+      ]
+    },
+    {
+      "id": "indien",
+      "name": "Indien",
+      "continent": "asien",
+      "svgId": "t-indien",
+      "labelPos": [
+        1433,
+        375
+      ]
+    },
+    {
+      "id": "nordchina-korea",
+      "name": "Nordchina & Korea",
+      "continent": "asien",
+      "svgId": "t-nordchina-korea",
+      "labelPos": [
+        1667,
+        250
+      ]
+    },
+    {
+      "id": "suedchina",
+      "name": "Südchina",
+      "continent": "asien",
+      "svgId": "t-suedchina",
+      "labelPos": [
+        1611,
+        331
+      ]
+    },
+    {
+      "id": "indochina",
+      "name": "Indochina",
+      "continent": "asien",
+      "svgId": "t-indochina",
+      "labelPos": [
+        1567,
+        412
+      ]
+    },
+    {
+      "id": "japan",
+      "name": "Japan",
+      "continent": "asien",
+      "svgId": "t-japan",
+      "labelPos": [
+        1772,
+        269
+      ]
+    },
+    {
+      "id": "sundainseln",
+      "name": "Sundainseln",
+      "continent": "ozeanien",
+      "svgId": "t-sundainseln",
+      "labelPos": [
+        1639,
+        519
+      ]
+    },
+    {
+      "id": "neuguinea-melanesien",
+      "name": "Neuguinea & Melanesien",
+      "continent": "ozeanien",
+      "svgId": "t-neuguinea-melanesien",
+      "labelPos": [
+        1822,
+        538
+      ]
+    },
+    {
+      "id": "australisches-outback",
+      "name": "Australisches Outback",
+      "continent": "ozeanien",
+      "svgId": "t-australisches-outback",
+      "labelPos": [
+        1711,
+        650
+      ]
+    },
+    {
+      "id": "australische-ostkueste",
+      "name": "Australische Ostküste",
+      "continent": "ozeanien",
+      "svgId": "t-australische-ostkueste",
+      "labelPos": [
+        1817,
+        675
+      ]
+    },
+    {
+      "id": "neuseeland",
+      "name": "Neuseeland",
+      "continent": "ozeanien",
+      "svgId": "t-neuseeland",
+      "labelPos": [
+        1956,
+        762
+      ]
+    },
+    {
+      "id": "polynesien",
+      "name": "Polynesien",
+      "continent": "ozeanien",
+      "svgId": "t-polynesien",
+      "labelPos": [
+        167,
+        594
+      ]
+    },
+    {
+      "id": "westantarktis",
+      "name": "Westantarktis",
+      "continent": "antarktis",
+      "svgId": "t-westantarktis",
+      "labelPos": [
+        556,
+        919
+      ]
+    },
+    {
+      "id": "ostantarktis",
+      "name": "Ostantarktis",
+      "continent": "antarktis",
+      "svgId": "t-ostantarktis",
+      "labelPos": [
+        1444,
+        919
+      ]
+    }
+  ],
+  "links": [
+    {
+      "a": "alaska",
+      "b": "kanadischer-norden",
+      "type": "land"
+    },
+    {
+      "a": "alaska",
+      "b": "rocky-mountains",
+      "type": "land"
+    },
+    {
+      "a": "kanadischer-norden",
+      "b": "arktische-inseln",
+      "type": "land"
+    },
+    {
+      "a": "kanadischer-norden",
+      "b": "rocky-mountains",
+      "type": "land"
+    },
+    {
+      "a": "kanadischer-norden",
+      "b": "kanadische-praerien",
+      "type": "land"
+    },
+    {
+      "a": "kanadischer-norden",
+      "b": "hudson-bay-labrador",
+      "type": "land"
+    },
+    {
+      "a": "rocky-mountains",
+      "b": "kanadische-praerien",
+      "type": "land"
+    },
+    {
+      "a": "rocky-mountains",
+      "b": "pazifikkueste",
+      "type": "land"
+    },
+    {
+      "a": "rocky-mountains",
+      "b": "mittlerer-westen",
+      "type": "land"
+    },
+    {
+      "a": "kanadische-praerien",
+      "b": "hudson-bay-labrador",
+      "type": "land"
+    },
+    {
+      "a": "kanadische-praerien",
+      "b": "grosse-seen",
+      "type": "land"
+    },
+    {
+      "a": "kanadische-praerien",
+      "b": "mittlerer-westen",
+      "type": "land"
+    },
+    {
+      "a": "hudson-bay-labrador",
+      "b": "grosse-seen",
+      "type": "land"
+    },
+    {
+      "a": "hudson-bay-labrador",
+      "b": "atlantikkueste",
+      "type": "land"
+    },
+    {
+      "a": "grosse-seen",
+      "b": "mittlerer-westen",
+      "type": "land"
+    },
+    {
+      "a": "grosse-seen",
+      "b": "atlantikkueste",
+      "type": "land"
+    },
+    {
+      "a": "pazifikkueste",
+      "b": "mittlerer-westen",
+      "type": "land"
+    },
+    {
+      "a": "pazifikkueste",
+      "b": "mexiko",
+      "type": "land"
+    },
+    {
+      "a": "mittlerer-westen",
+      "b": "atlantikkueste",
+      "type": "land"
+    },
+    {
+      "a": "mittlerer-westen",
+      "b": "mexiko",
+      "type": "land"
+    },
+    {
+      "a": "mexiko",
+      "b": "mittelamerika-karibik",
+      "type": "land"
+    },
+    {
+      "a": "mittelamerika-karibik",
+      "b": "karibikkueste",
+      "type": "land"
+    },
+    {
+      "a": "karibikkueste",
+      "b": "amazonas",
+      "type": "land"
+    },
+    {
+      "a": "karibikkueste",
+      "b": "nordanden",
+      "type": "land"
+    },
+    {
+      "a": "amazonas",
+      "b": "nordanden",
+      "type": "land"
+    },
+    {
+      "a": "amazonas",
+      "b": "brasilianisches-hochland",
+      "type": "land"
+    },
+    {
+      "a": "amazonas",
+      "b": "gran-chaco-pampa",
+      "type": "land"
+    },
+    {
+      "a": "nordanden",
+      "b": "gran-chaco-pampa",
+      "type": "land"
+    },
+    {
+      "a": "brasilianisches-hochland",
+      "b": "gran-chaco-pampa",
+      "type": "land"
+    },
+    {
+      "a": "gran-chaco-pampa",
+      "b": "patagonien",
+      "type": "land"
+    },
+    {
+      "a": "iberien",
+      "b": "frankreich-benelux",
+      "type": "land"
+    },
+    {
+      "a": "frankreich-benelux",
+      "b": "mitteleuropa",
+      "type": "land"
+    },
+    {
+      "a": "frankreich-benelux",
+      "b": "italien-alpen",
+      "type": "land"
+    },
+    {
+      "a": "mitteleuropa",
+      "b": "italien-alpen",
+      "type": "land"
+    },
+    {
+      "a": "mitteleuropa",
+      "b": "balkan",
+      "type": "land"
+    },
+    {
+      "a": "mitteleuropa",
+      "b": "osteuropaeische-ebene",
+      "type": "land"
+    },
+    {
+      "a": "mitteleuropa",
+      "b": "skandinavien",
+      "type": "land"
+    },
+    {
+      "a": "mitteleuropa",
+      "b": "finnland-baltikum",
+      "type": "land"
+    },
+    {
+      "a": "skandinavien",
+      "b": "finnland-baltikum",
+      "type": "land"
+    },
+    {
+      "a": "finnland-baltikum",
+      "b": "osteuropaeische-ebene",
+      "type": "land"
+    },
+    {
+      "a": "italien-alpen",
+      "b": "balkan",
+      "type": "land"
+    },
+    {
+      "a": "balkan",
+      "b": "osteuropaeische-ebene",
+      "type": "land"
+    },
+    {
+      "a": "balkan",
+      "b": "anatolien-kaukasus",
+      "type": "land"
+    },
+    {
+      "a": "osteuropaeische-ebene",
+      "b": "anatolien-kaukasus",
+      "type": "land"
+    },
+    {
+      "a": "osteuropaeische-ebene",
+      "b": "westsibirien",
+      "type": "land"
+    },
+    {
+      "a": "osteuropaeische-ebene",
+      "b": "zentralasiatische-steppe",
+      "type": "land"
+    },
+    {
+      "a": "maghreb",
+      "b": "sahara",
+      "type": "land"
+    },
+    {
+      "a": "maghreb",
+      "b": "nil",
+      "type": "land"
+    },
+    {
+      "a": "sahara",
+      "b": "nil",
+      "type": "land"
+    },
+    {
+      "a": "sahara",
+      "b": "westafrika",
+      "type": "land"
+    },
+    {
+      "a": "sahara",
+      "b": "kongobecken",
+      "type": "land"
+    },
+    {
+      "a": "nil",
+      "b": "horn-von-afrika",
+      "type": "land"
+    },
+    {
+      "a": "nil",
+      "b": "kongobecken",
+      "type": "land"
+    },
+    {
+      "a": "nil",
+      "b": "grosse-seen-afrikas",
+      "type": "land"
+    },
+    {
+      "a": "nil",
+      "b": "arabien",
+      "type": "land"
+    },
+    {
+      "a": "westafrika",
+      "b": "kongobecken",
+      "type": "land"
+    },
+    {
+      "a": "horn-von-afrika",
+      "b": "grosse-seen-afrikas",
+      "type": "land"
+    },
+    {
+      "a": "kongobecken",
+      "b": "grosse-seen-afrikas",
+      "type": "land"
+    },
+    {
+      "a": "kongobecken",
+      "b": "suedliches-afrika",
+      "type": "land"
+    },
+    {
+      "a": "grosse-seen-afrikas",
+      "b": "suedliches-afrika",
+      "type": "land"
+    },
+    {
+      "a": "anatolien-kaukasus",
+      "b": "arabien",
+      "type": "land"
+    },
+    {
+      "a": "anatolien-kaukasus",
+      "b": "persien",
+      "type": "land"
+    },
+    {
+      "a": "arabien",
+      "b": "persien",
+      "type": "land"
+    },
+    {
+      "a": "persien",
+      "b": "zentralasiatische-steppe",
+      "type": "land"
+    },
+    {
+      "a": "persien",
+      "b": "indien",
+      "type": "land"
+    },
+    {
+      "a": "persien",
+      "b": "tibet-himalaya",
+      "type": "land"
+    },
+    {
+      "a": "zentralasiatische-steppe",
+      "b": "westsibirien",
+      "type": "land"
+    },
+    {
+      "a": "zentralasiatische-steppe",
+      "b": "gobi",
+      "type": "land"
+    },
+    {
+      "a": "zentralasiatische-steppe",
+      "b": "tibet-himalaya",
+      "type": "land"
+    },
+    {
+      "a": "westsibirien",
+      "b": "ostsibirien",
+      "type": "land"
+    },
+    {
+      "a": "westsibirien",
+      "b": "gobi",
+      "type": "land"
+    },
+    {
+      "a": "ostsibirien",
+      "b": "russischer-ferner-osten",
+      "type": "land"
+    },
+    {
+      "a": "ostsibirien",
+      "b": "gobi",
+      "type": "land"
+    },
+    {
+      "a": "russischer-ferner-osten",
+      "b": "nordchina-korea",
+      "type": "land"
+    },
+    {
+      "a": "gobi",
+      "b": "nordchina-korea",
+      "type": "land"
+    },
+    {
+      "a": "gobi",
+      "b": "tibet-himalaya",
+      "type": "land"
+    },
+    {
+      "a": "tibet-himalaya",
+      "b": "indien",
+      "type": "land"
+    },
+    {
+      "a": "tibet-himalaya",
+      "b": "suedchina",
+      "type": "land"
+    },
+    {
+      "a": "tibet-himalaya",
+      "b": "nordchina-korea",
+      "type": "land"
+    },
+    {
+      "a": "indien",
+      "b": "indochina",
+      "type": "land"
+    },
+    {
+      "a": "nordchina-korea",
+      "b": "suedchina",
+      "type": "land"
+    },
+    {
+      "a": "suedchina",
+      "b": "indochina",
+      "type": "land"
+    },
+    {
+      "a": "australisches-outback",
+      "b": "australische-ostkueste",
+      "type": "land"
+    },
+    {
+      "a": "westantarktis",
+      "b": "ostantarktis",
+      "type": "land"
+    },
+    {
+      "a": "alaska",
+      "b": "russischer-ferner-osten",
+      "type": "sea"
+    },
+    {
+      "a": "japan",
+      "b": "russischer-ferner-osten",
+      "type": "sea"
+    },
+    {
+      "a": "japan",
+      "b": "nordchina-korea",
+      "type": "sea"
+    },
+    {
+      "a": "polynesien",
+      "b": "pazifikkueste",
+      "type": "sea"
+    },
+    {
+      "a": "polynesien",
+      "b": "nordanden",
+      "type": "sea"
+    },
+    {
+      "a": "polynesien",
+      "b": "neuguinea-melanesien",
+      "type": "sea"
+    },
+    {
+      "a": "polynesien",
+      "b": "neuseeland",
+      "type": "sea"
+    },
+    {
+      "a": "arktische-inseln",
+      "b": "groenland",
+      "type": "sea"
+    },
+    {
+      "a": "groenland",
+      "b": "island",
+      "type": "sea"
+    },
+    {
+      "a": "island",
+      "b": "britische-inseln",
+      "type": "sea"
+    },
+    {
+      "a": "island",
+      "b": "skandinavien",
+      "type": "sea"
+    },
+    {
+      "a": "britische-inseln",
+      "b": "skandinavien",
+      "type": "sea"
+    },
+    {
+      "a": "britische-inseln",
+      "b": "frankreich-benelux",
+      "type": "sea"
+    },
+    {
+      "a": "brasilianisches-hochland",
+      "b": "westafrika",
+      "type": "sea"
+    },
+    {
+      "a": "iberien",
+      "b": "maghreb",
+      "type": "sea"
+    },
+    {
+      "a": "italien-alpen",
+      "b": "maghreb",
+      "type": "sea"
+    },
+    {
+      "a": "arabien",
+      "b": "horn-von-afrika",
+      "type": "sea"
+    },
+    {
+      "a": "arabien",
+      "b": "indien",
+      "type": "sea"
+    },
+    {
+      "a": "madagaskar",
+      "b": "suedliches-afrika",
+      "type": "sea"
+    },
+    {
+      "a": "madagaskar",
+      "b": "grosse-seen-afrikas",
+      "type": "sea"
+    },
+    {
+      "a": "indochina",
+      "b": "sundainseln",
+      "type": "sea"
+    },
+    {
+      "a": "sundainseln",
+      "b": "neuguinea-melanesien",
+      "type": "sea"
+    },
+    {
+      "a": "sundainseln",
+      "b": "australisches-outback",
+      "type": "sea"
+    },
+    {
+      "a": "neuguinea-melanesien",
+      "b": "australische-ostkueste",
+      "type": "sea"
+    },
+    {
+      "a": "australische-ostkueste",
+      "b": "neuseeland",
+      "type": "sea"
+    },
+    {
+      "a": "patagonien",
+      "b": "westantarktis",
+      "type": "sea"
+    },
+    {
+      "a": "ostantarktis",
+      "b": "suedliches-afrika",
+      "type": "sea"
+    },
+    {
+      "a": "ostantarktis",
+      "b": "australisches-outback",
+      "type": "sea"
+    }
+  ]
+}
