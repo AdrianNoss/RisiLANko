@@ -98,6 +98,8 @@ export class GameScreen {
   };
 
   private readonly windows: FloatWin[];
+  private showOrders = false;
+  private showMission = false;
   private summaryShown = false;
   private readonly stage = new BattleStage();
 
@@ -106,21 +108,22 @@ export class GameScreen {
     private readonly conn: Connection,
     private readonly playerId: () => string,
   ) {
-    // Die Karte füllt den Bildschirm, alles andere schwebt in einklappbaren Fenstern darüber.
-    const players = floatWin({ id: 'players', title: t('Feldherren'), key: 'f', side: 'left', bodyId: 'g-players', bodyTag: 'ol' });
-    const orders = floatWin({ id: 'orders', title: t('Befehle und Bericht'), key: 'b', side: 'right', bodyId: 'g-side' });
-    players.root.classList.add('g-players');
+    // Die Karte füllt den Bildschirm. Feldherren und Befehle stehen als feste
+    // Leisten im Streifen über der Karte, Karten und Bericht klappen unten auf.
     const cards = floatWin({ id: 'cards', title: t('Karten'), key: 'k', side: 'bottom', bodyId: 'g-cards' });
-    orders.root.classList.add('g-side');
     cards.root.classList.add('g-cards');
-    this.windows = [players, orders, cards];
+    const report = floatWin({ id: 'report', title: t('Bericht'), key: 'r', side: 'bottom-right', bodyId: 'g-report', defaultOpen: false });
+    report.root.classList.add('g-report');
+    this.windows = [cards, report];
     root.replaceChildren(
       h(
         'div',
         { class: 'game' },
         h('section', { class: 'g-map' }, h('div', { id: 'g-map', class: 'map' }), h('div', { id: 'g-battle', class: 'battle', hidden: true }, this.stage.ok ? this.stage.el : '', h('div', { id: 'g-battle-ui' })), h('div', { id: 'g-gate', class: 'gate-card panel', hidden: true })),
         h('header', { class: 'game-bar panel' }, h('span', { id: 'g-round' }), h('span', { id: 'g-phase' }), h('span', { id: 'g-clock', class: 'clock' }), h('span', { id: 'g-narrator', class: 'narrator' })),
-        ...this.windows.map((w) => w.root),
+        h('ol', { id: 'g-players', class: 'top-bar top-left panel', 'aria-label': t('Feldherren') }),
+        h('div', { class: 'top-bar top-right panel g-side', 'aria-label': t('Befehle') }, h('div', { id: 'g-side', class: 'bar-row' }), h('div', { id: 'g-pops', class: 'bar-pops' })),
+        h('div', { class: 'bottom-dock' }, ...this.windows.map((w) => w.root)),
       ),
     );
     this.clock = window.setInterval(() => this.renderClock(), 250);
@@ -1281,21 +1284,23 @@ export class GameScreen {
     // Bereitmeldungen: wer seine Befehle abgegeben hat, steht als bereit in der Liste.
     const active = this.view.players.filter((p) => !p.eliminated && connected.get(p.id) !== false);
     const ready = active.filter((p) => p.submitted).length;
-    this.windows[0]?.setBadge(planning && active.length ? t('{a}/{b} bereit', { a: ready, b: active.length }) : '', ready === active.length);
+    const count = planning && active.length ? h('li', { class: ready === active.length ? 'bar-count done' : 'bar-count', title: t('So viele Feldherren haben ihren Zug beendet') }, t('{a}/{b} bereit', { a: ready, b: active.length })) : '';
     list.replaceChildren(
+      count,
       ...this.view.players.map((raw) => {
         const p = stats(raw);
         const color = colorById(p.color);
+        const detail = p.eliminated ? t('ausgeschieden') : t('{g} G · {a} A · +{i} · {k} K', { g: p.territories, a: p.armies, i: p.income, k: p.cards }) + (rounds ? t(' · {n} P', { n: raw.score }) : '');
+        const team = p.team && this.view.variant?.teams ? ` · ${teamName(p.team)}` : '';
         return h(
           'li',
-          { class: `g-player${p.eliminated ? ' out' : ''}${p.id === this.playerId() ? ' mine' : ''}`, style: `--player: ${color?.hex ?? '#888'}` },
-          h('span', { class: 'crest', title: `${color?.name} (${color?.crest})` }, color?.crest.slice(0, 1) ?? '?'),
-          h('span', { class: 'g-player-name' }, p.name, p.team && this.view.variant?.teams ? h('span', { class: 'g-player-team' }, teamName(p.team)) : ''),
-          h(
-            'span',
-            { class: 'g-player-stats', title: rounds ? t('Gebiete / Armeen / Nachschub / Karten / Punkte') : t('Gebiete / Armeen / Nachschub / Karten') },
-            p.eliminated ? t('ausgeschieden') : t('{g} G · {a} A · +{i} · {k} K', { g: p.territories, a: p.armies, i: p.income, k: p.cards }) + (rounds ? t(' · {n} P', { n: raw.score }) : ''),
-          ),
+          {
+            class: `g-player${p.eliminated ? ' out' : ''}${p.id === this.playerId() ? ' mine' : ''}`,
+            style: `--player: ${color?.hex ?? '#888'}`,
+            title: `${p.name}${team}\n${detail}\n${rounds ? t('Gebiete / Armeen / Nachschub / Karten / Punkte') : t('Gebiete / Armeen / Nachschub / Karten')}`,
+          },
+          h('span', { class: 'crest' }, color?.crest.slice(0, 1) ?? '?'),
+          h('span', { class: 'g-player-name' }, p.name),
           this.playerState(p, connected.get(p.id) === false, planning),
         );
       }),
@@ -1306,45 +1311,56 @@ export class GameScreen {
     if (offline) return h('span', { class: 'g-player-state ready-chip offline' }, t('getrennt'));
     if (!planning || p.eliminated) return '';
     return p.submitted
-      ? h('span', { class: 'g-player-state ready-chip yes', title: t('Hat den Zug beendet') }, t('✓ bereit'))
-      : h('span', { class: 'g-player-state ready-chip', title: t('Plant noch') }, t('plant …'));
+      ? h('span', { class: 'g-player-state ready-chip yes', title: t('Hat den Zug beendet') }, '✓')
+      : h('span', { class: 'g-player-state ready-chip', title: t('Plant noch') }, '…');
   }
 
+  /** Befehlsleiste oben rechts, Aufklapper darunter und der Bericht unten. */
   private renderSide(): void {
     const side = document.getElementById('g-side');
-    if (!side || !this.view) return;
+    const pops = document.getElementById('g-pops');
+    if (!side || !pops || !this.view) return;
+    this.renderReport();
     const parts: (HTMLElement | string)[] = [];
-    if (this.playback && (this.view.phase === 'review' || this.view.phase === 'finished' || !this.playback.done)) {
-      parts.push(h('h2', {}, t('Bericht')), h('ol', { class: 'g-log' }, ...this.playback.log.map((el) => el.cloneNode(true) as HTMLElement)));
-      if (!this.playback.done && !this.playback.live) parts.push(h('button', { onclick: () => this.skipPlayback() }, t('Überspringen')));
-    }
+    const popups: HTMLElement[] = [];
+    if (this.playback && !this.playback.done && !this.playback.live) parts.push(h('button', { class: 'bar-btn', onclick: () => this.skipPlayback() }, t('Überspringen')));
     if (this.view.phase === 'finished') {
-      const missions = this.view.variant?.mode === 'mission' ? this.view.players.filter((p) => p.mission) : [];
-      parts.unshift(
-        h(
-          'div',
-          { class: 'victory' },
-          h('h2', {}, t('Sieg')),
-          h('p', {}, this.victoryText()),
-          missions.length > 0 ? h('ul', { class: 'missions' }, ...missions.map((p) => h('li', {}, h('b', {}, p.name), ': ', tServer(p.mission!.text)))) : '',
-          this.view.history?.length ? h('button', { class: 'primary', onclick: () => openSummary(this.view) }, t('Auswertung anzeigen')) : '',
-        ),
-      );
+      parts.push(h('span', { class: 'bar-victory', title: this.victoryText() }, h('b', {}, t('Sieg')), ' ', this.victoryText()));
+      if (this.view.history?.length) parts.push(h('button', { class: 'primary bar-btn', onclick: () => openSummary(this.view) }, t('Auswertung anzeigen')));
       // Nach dem letzten Kampf öffnet die Auswertung einmal von selbst.
       if (this.view.history?.length && !this.summaryShown && (!this.playback || this.playback.done)) {
         this.summaryShown = true;
         window.setTimeout(() => openSummary(this.view), 1500);
       }
-      if (this.lobby?.hostId === this.playerId()) parts.push(h('button', { class: 'primary', onclick: () => this.conn.send({ t: 'backToLobby' }) }, t('Zurück in die Lobby')));
+      if (this.lobby?.hostId === this.playerId()) parts.push(h('button', { class: 'bar-btn', onclick: () => this.conn.send({ t: 'backToLobby' }) }, t('Zurück in die Lobby')));
+      const missions = this.view.variant?.mode === 'mission' ? this.view.players.filter((p) => p.mission) : [];
+      if (missions.length) {
+        parts.push(h('button', { class: 'bar-btn', 'aria-expanded': String(this.showMission), onclick: () => { this.showMission = !this.showMission; this.renderSide(); } }, t('Missionen')));
+        if (this.showMission) popups.push(h('div', { class: 'bar-pop' }, h('ul', { class: 'missions' }, ...missions.map((p) => h('li', {}, h('b', {}, p.name), ': ', tServer(p.mission!.text))))));
+      }
     }
     const mission = this.view.you?.mission;
-    if (mission && this.view.phase !== 'finished') parts.unshift(h('div', { class: 'mission' }, h('h2', {}, t('Geheime Mission')), h('p', {}, tServer(mission.text))));
-    if (this.isPlanning()) parts.push(...this.planningPanel());
-    else if (!this.view.you && this.view.phase !== 'finished') parts.push(h('p', { class: 'hint' }, t('Du schaust zu.')));
-    else if (this.me()?.eliminated && this.view.phase !== 'finished') parts.push(h('p', { class: 'hint' }, t('Du bist ausgeschieden und schaust zu.')));
+    if (mission && this.view.phase !== 'finished') {
+      parts.unshift(h('button', { class: 'bar-btn bar-mission', title: tServer(mission.text), 'aria-expanded': String(this.showMission), onclick: () => { this.showMission = !this.showMission; this.renderSide(); } }, t('Geheime Mission')));
+      if (this.showMission) popups.push(h('div', { class: 'bar-pop mission' }, h('h2', {}, t('Geheime Mission')), h('p', {}, tServer(mission.text))));
+    }
+    if (this.isPlanning()) this.planningPanel(parts, popups);
+    else if (!this.view.you && this.view.phase !== 'finished') parts.push(h('span', { class: 'hint' }, t('Du schaust zu.')));
+    else if (this.me()?.eliminated && this.view.phase !== 'finished') parts.push(h('span', { class: 'hint' }, t('Du bist ausgeschieden und schaust zu.')));
     side.replaceChildren(...parts);
-    const log = side.querySelector('.g-log');
-    if (log) log.scrollTop = log.scrollHeight;
+    pops.replaceChildren(...popups);
+    side.parentElement!.hidden = parts.length === 0 && popups.length === 0;
+  }
+
+  /** Der Bericht der Runde: eigenes Fenster unten, standardmäßig zugeklappt. */
+  private renderReport(): void {
+    const body = document.getElementById('g-report');
+    if (!body) return;
+    const log = this.playback?.log ?? [];
+    this.windows[1]?.setBadge(log.length ? String(log.length) : '');
+    body.replaceChildren(log.length ? h('ol', { class: 'g-log' }, ...log.map((el) => el.cloneNode(true) as HTMLElement)) : h('p', { class: 'hint' }, t('Noch kein Bericht in dieser Runde.')));
+    const ol = body.querySelector('.g-log');
+    if (ol) ol.scrollTop = ol.scrollHeight;
   }
 
   /** Hinweis zum nächsten Klick, je nach Phase und Auswahl. */
@@ -1360,28 +1376,28 @@ export class GameScreen {
     return t('Jetzt das Gebiet anklicken, das du von {place} aus angreifen willst.', { place: this.tName(from) });
   }
 
-  private planningPanel(): HTMLElement[] {
+  /** Befehle in einer Zeile; Mengenwahl, Fehler und Befehlsliste klappen darunter auf. */
+  private planningPanel(parts: (HTMLElement | string)[], popups: HTMLElement[]): void {
     const placing = this.isPlacing();
     const left = this.budget() - this.placed();
-    const out: HTMLElement[] = [];
-    const phase = this.view.phase;
-    out.push(h('h2', {}, phase === 'placement' ? t('Startarmeen') : placing ? t('Verstärkung') : phase === 'move' ? t('Truppen verschieben') : t('Angriffe planen')));
-    if (placing) out.push(h('p', { class: 'budget' }, h('b', {}, String(left)), t(' von {n} Armeen noch zu setzen', { n: this.budget() })));
-    if (placing && this.reinforceCap() > 0) out.push(h('p', { class: 'hint' }, t('Höchstens {n} neue Armeen pro Gebiet.', { n: this.reinforceCap() })));
-    out.push(h('p', { class: 'hint step-hint' }, placing ? PLACE_HELP : this.stepHelp()));
-    if (this.selected) out.push(h('p', {}, h('button', { onclick: () => { this.selected = null; this.render(); } }, t('Abwählen (Esc)'))));
-    if (this.pending) out.push(this.amountDialog(this.pending));
-    out.push(this.ordersList());
-    if (this.error) out.push(h('p', { class: 'error' }, this.error));
-    out.push(
-      h(
-        'div',
-        { class: 'row submit-row' },
-        h('button', { class: 'primary', onclick: () => this.submit() }, this.sent && !this.dirty ? t('Erneut abgeben') : t('Befehle abgeben')),
-        h('span', { class: 'hint' }, this.sent && !this.dirty ? t('Abgegeben. Änderungen sind bis zum Ablauf der Zeit möglich.') : this.dirty ? t('Noch nicht abgegeben.') : ''),
-      ),
+    // Die Phase steht schon in der Rundenanzeige; hier nur, was zu tun ist.
+    if (placing) {
+      const cap = this.reinforceCap();
+      parts.push(h('span', { class: 'budget', title: t(' von {n} Armeen noch zu setzen', { n: this.budget() }).trim() + (cap > 0 ? `\n${t('Höchstens {n} neue Armeen pro Gebiet.', { n: cap })}` : '') }, h('b', {}, String(left)), `/${this.budget()}`, cap > 0 ? h('span', { class: 'hint' }, ` (${t('max. {n} pro Gebiet', { n: cap })})`) : ''));
+    }
+    const help = placing ? PLACE_HELP : this.stepHelp();
+    parts.push(h('span', { class: 'hint step-hint', title: help }, help));
+    if (this.selected) parts.push(h('button', { class: 'bar-btn', title: t('Abwählen (Esc)'), onclick: () => { this.selected = null; this.render(); } }, '×'));
+    const count = Object.keys(this.draft.reinforce ?? {}).length + (this.draft.trades?.length ?? 0) + (this.draft.attacks?.length ?? 0) + (this.draft.surges?.length ?? 0) + (this.draft.move ? 1 : 0);
+    parts.push(
+      h('button', { class: 'bar-btn bar-orders', 'aria-expanded': String(this.showOrders), disabled: count === 0, title: t('Geplante Befehle anzeigen'), onclick: () => { this.showOrders = !this.showOrders; this.renderSide(); } }, t('{n} Befehle', { n: count }), h('span', { class: 'win-chevron', 'aria-hidden': 'true' })),
     );
-    return out;
+    const done = this.sent && !this.dirty;
+    parts.push(h('button', { class: 'primary bar-btn', title: done ? t('Abgegeben. Änderungen sind bis zum Ablauf der Zeit möglich.') : this.dirty ? t('Noch nicht abgegeben.') : '', onclick: () => this.submit() }, done ? t('Erneut abgeben') : t('Befehle abgeben')));
+    if (done) parts.push(h('span', { class: 'ready-chip yes', title: t('Abgegeben. Änderungen sind bis zum Ablauf der Zeit möglich.') }, '✓'));
+    if (this.pending) popups.push(h('div', { class: 'bar-pop' }, this.amountDialog(this.pending)));
+    if (this.error) popups.push(h('div', { class: 'bar-pop' }, h('p', { class: 'error' }, this.error)));
+    if (this.showOrders && count > 0) popups.push(h('div', { class: 'bar-pop' }, this.ordersList()));
   }
 
   private amountDialog(p: PendingAmount): HTMLElement {
@@ -1408,7 +1424,7 @@ export class GameScreen {
   /** Eigener Reiter für die Nachschubkarten: Hand, Eintauschen und die Regeln dazu. */
   private renderCards(): void {
     const body = document.getElementById('g-cards');
-    const win = this.windows[2];
+    const win = this.windows[0];
     if (!body || !win || !this.view) return;
     const cards = this.view.you?.cards ?? [];
     // Eingetauscht wird in der Verstärkungsphase zu Beginn jeder Runde.

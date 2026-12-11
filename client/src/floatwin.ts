@@ -17,7 +17,7 @@ export interface FloatWin {
   destroy(): void;
 }
 
-export function floatWin(opts: { id: string; title: string; key: string; side: 'left' | 'right' | 'bottom'; bodyId?: string; bodyTag?: 'div' | 'ol' }): FloatWin {
+export function floatWin(opts: { id: string; title: string; key: string; side: 'left' | 'right' | 'bottom' | 'bottom-right'; bodyId?: string; bodyTag?: 'div' | 'ol'; defaultOpen?: boolean }): FloatWin {
   const body = h(opts.bodyTag ?? 'div', { class: 'win-body', id: opts.bodyId });
   const head = h(
     'button',
@@ -29,7 +29,8 @@ export function floatWin(opts: { id: string; title: string; key: string; side: '
   );
   const root = h('section', { class: `panel float-win win-${opts.side}`, 'aria-label': opts.title }, head, body);
 
-  let open = localStorage.getItem(STORAGE_PREFIX + opts.id) !== 'closed';
+  const stored = localStorage.getItem(STORAGE_PREFIX + opts.id);
+  let open = stored ? stored !== 'closed' : opts.defaultOpen !== false;
   let overview = false;
   const apply = () => {
     const shown = open && !overview;

@@ -319,7 +319,7 @@ label:has(> input[type='checkbox']) { display: flex; align-items: center; gap: 0
   font-weight: 500;
 }
 .clock.urgent { background: var(--primary); color: var(--on-primary); }
-.narrator { margin-left: auto; font-style: italic; color: var(--on-surface-variant); }
+.narrator { margin-left: auto; font-style: italic; color: var(--on-surface-variant); max-width: 12rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .narrator.flash { animation: narrate 2.5s var(--ease); }
 @keyframes narrate {
   0% { color: var(--primary); transform: scale(1.06); }
@@ -1089,3 +1089,65 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .gate-tick.yes { color: #2e7d32; font-weight: 700; }
 .gate-card .confirm-button { min-height: 40px; padding: 0 1.2rem; font-size: 0.95rem; }
 .confirm-button { min-height: 48px; padding: 0 1.8rem; font-size: 1rem; box-shadow: var(--elev-1); }
+
+/* Feste Leisten im Streifen über der Karte: Feldherren links, Befehle rechts.
+   Sie klappen nicht auf und zu und verdecken keine Gebiete. */
+.top-bar {
+  position: absolute;
+  top: 0.75rem;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  max-width: calc(50% - 18rem);
+  margin: 0;
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-low);
+  box-shadow: var(--elev-2);
+}
+.top-bar[hidden] { display: none; }
+.top-left { left: 1rem; list-style: none; overflow: hidden; }
+.top-right { right: 4rem; }
+.top-bar .bar-row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding-left: 0.6rem; }
+.top-left .g-player {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 0;
+  min-width: 0;
+  padding: 0.15rem 0.45rem 0.15rem 0.15rem;
+  border-radius: var(--radius-full);
+  cursor: default;
+}
+.top-left .g-player + .g-player { margin-top: 0; }
+.top-left .crest { width: 1.7rem; height: 1.7rem; font-size: 0.8rem; flex: none; }
+.top-left .g-player-name { font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 7rem; }
+.top-left .ready-chip { padding: 0 6px; }
+.bar-count { flex: none; padding: 2px 8px; border-radius: 8px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; background: var(--surface-highest); color: var(--on-surface-variant); }
+.bar-count.done { background: #cfe5c4; color: #1f4a1a; }
+.top-right .budget { white-space: nowrap; align-items: baseline; }
+.top-right .budget b { font-size: 1.3rem; }
+.top-right .step-hint { flex: 1 1 0; min-width: 0; max-width: 22rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.85rem; }
+.bar-btn { min-height: 36px; padding: 0 0.9rem; font-size: 0.9rem; white-space: nowrap; flex: none; }
+.bar-orders .win-chevron { margin-left: 0.3rem; }
+.bar-victory { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 24rem; padding-left: 0.6rem; }
+.bar-pops { position: absolute; top: calc(100% + 0.4rem); right: 0; display: flex; flex-direction: column; gap: 0.4rem; width: min(24rem, 90vw); }
+.bar-pop { padding: 0.7rem 0.9rem; border-radius: 16px; background: var(--surface-low); box-shadow: var(--elev-3); }
+.bar-pop .amount-dialog { margin: 0; }
+.bar-pop .error { margin: 0; }
+.bar-pop h2 { margin: 0 0 0.3rem; font-size: 0.95rem; }
+/* Bericht: eigenes Fenster unten rechts neben den Karten, standardmäßig zu. */
+.bottom-dock { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 20; display: flex; align-items: flex-end; gap: 0.6rem; max-width: calc(100% - 34rem); max-height: 46%; pointer-events: none; }
+.bottom-dock > .float-win { position: static; transform: none; pointer-events: auto; max-height: 100%; }
+.bottom-dock > .win-bottom { width: min(40rem, 100%); min-width: 0; }
+.bottom-dock > .win-bottom-right { width: min(26rem, 100%); }
+.bottom-dock > .float-win.collapsed { width: auto; flex: none; }
+.g-report .g-log { max-height: none; }
+.game:has(.battle:not([hidden])) .g-report { display: none; }
+@media (max-width: 1300px) {
+  .top-bar { max-width: calc(100% - 6rem); }
+  .top-left { top: 4.2rem; }
+  .top-right { top: 7.6rem; }
+}
