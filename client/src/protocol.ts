@@ -59,7 +59,9 @@ export type ClientMessage =
   | { t: 'startGame' }
   | { t: 'orders'; orders: Orders }
   | { t: 'backToLobby' }
-  | { t: 'dice'; action: 'roll' | 'retreat' | 'blitz' };
+  | { t: 'dice'; action: 'roll' | 'retreat' | 'blitz' }
+  /** Bestätigt das offene Tor (Gate) */
+  | { t: 'confirm' };
 
 export type ServerMessage =
   /** Antwort auf hello: Token für den Wiedereinstieg nach Neuladen */
@@ -70,11 +72,25 @@ export type ServerMessage =
   | ({ t: 'chat' } & ChatLine)
   | { t: 'error'; message: string }
   /** view null = keine Partie (zurück in der Lobby). deadline in Unix-ms, 0 = ohne Zeitlimit */
-  | { t: 'game'; view: GameView | null; deadline: number };
+  | { t: 'game'; view: GameView | null; deadline: number; gate?: Gate };
 
 // --- Partie ---
 
-export type Phase = 'placement' | 'planning' | 'resolving' | 'review' | 'finished';
+export type Phase = 'placement' | 'reinforce' | 'planning' | 'resolving' | 'review' | 'finished';
+
+/**
+ * Übergang, an dem die Partie anhält: reinforce (neue Armeen blinken, alle
+ * bestätigen), stage (Ansage einer Kampfstufe), battle (Kampf angesagt, der
+ * Verteidiger bestätigt), result (Kampf entschieden, der Sieger bestätigt).
+ */
+export interface Gate {
+  kind: 'reinforce' | 'stage' | 'battle' | 'result';
+  stage?: number;
+  territories?: string[];
+  players?: { id: string; ready: boolean }[];
+  /** Weiter ohne Bestätigung um (Unix-ms), 0 = ohne Zeitlimit */
+  deadline: number;
+}
 export type CardSymbol = 'soldat' | 'reiter' | 'kanone' | 'joker';
 
 export interface Card {
@@ -171,6 +187,11 @@ export interface LiveBattle {
   deadline: number;
   blitz: boolean;
   waiting: boolean;
+  /** Entschieden: das Fenster bleibt offen, bis der Sieger bestätigt. */
+  over?: boolean;
+  winner?: string;
+  /** Gemeinsamer Angriff hat das Gebiet genommen, gleich folgt der Kampf um die Beute. */
+  spoils?: boolean;
 }
 
 export interface PublicPlayer {

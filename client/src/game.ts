@@ -13,7 +13,7 @@ import { attachZoom } from './mapzoom.ts';
 import { STAGE_NAMES, say, silence, type NarratorMoment } from './narrator.ts';
 import { soundOff, soundOn } from './sound.ts';
 import { unitArt } from './cardart.ts';
-import type { Attack, Card, CardSymbol, GameEvent, GameView, LiveBattle, LobbyState, Orders, PublicPlayer, TerritoryState } from './protocol.ts';
+import type { Attack, Card, CardSymbol, Gate, GameEvent, GameView, LiveBattle, LobbyState, Orders, PublicPlayer, TerritoryState } from './protocol.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 type Mode = 'reinforce' | 'attack' | 'surge' | 'move';
@@ -53,6 +53,11 @@ interface Playback {
 export class GameScreen {
   private view!: GameView;
   private deadline = 0;
+  private gate: Gate | null = null;
+  /** Ansage der neuen Phase, die wartet, bis das offene Tor bestätigt ist. */
+  private announce: NarratorMoment | null = null;
+  /** Schon angesagtes Tor, damit jede Ansage nur einmal kommt. */
+  private gateKey = '';
   private lobby: LobbyState | null = null;
   private map: GameMap | null = null;
   private mapId = '';
@@ -75,7 +80,10 @@ export class GameScreen {
   private liveStage = 0;
   private readonly onKey = (e: KeyboardEvent) => {
     if (e.code !== 'Space' || (e.target as HTMLElement | null)?.closest('input, textarea, select, button')) return;
-    if (this.myDiceTurn()) {
+    if (this.myConfirm()) {
+      e.preventDefault();
+      this.conn.send({ t: 'confirm' });
+    } else if (this.myDiceTurn()) {
       e.preventDefault();
       this.conn.send({ t: 'dice', action: 'roll' });
     }
@@ -102,7 +110,7 @@ export class GameScreen {
       h(
         'div',
         { class: 'game' },
-        h('section', { class: 'g-map' }, h('div', { id: 'g-map', class: 'map' }), h('div', { id: 'g-battle', class: 'battle', hidden: true }, this.stage.ok ? this.stage.el : '', h('div', { id: 'g-battle-ui' }))),
+        h('section', { class: 'g-map' }, h('div', { id: 'g-map', class: 'map' }), h('div', { id: 'g-battle', class: 'battle', hidden: true }, this.stage.ok ? this.stage.el : '', h('div', { id: 'g-battle-ui' })), h('div', { id: 'g-gate', class: 'gate-card panel', hidden: true })),
         h('header', { class: 'game-bar panel' }, h('span', { id: 'g-round' }), h('span', { id: 'g-phase' }), h('span', { id: 'g-clock', class: 'clock' }), h('span', { id: 'g-narrator', class: 'narrator' })),
         ...this.windows.map((w) => w.root),
       ),
@@ -134,9 +142,10 @@ export class GameScreen {
     this.renderSide();
   }
 
-  update(view: GameView, deadline: number): void {
+  update(view: GameView, deadline: number, gate: Gate | null = null): void {
     this.view = view;
     this.deadline = deadline;
+    this.gate = gate;
     this.error = '';
 
     const key = `${view.phase}:${view.round}`;
@@ -148,10 +157,10 @@ export class GameScreen {
       this.selected = null;
       this.pending = null;
       this.cardSelection.clear();
-      this.mode = 'reinforce';
-      if (view.phase === 'planning') this.narrate('planning');
-      else if (view.phase === 'placement') this.narrate('placement');
+      this.mode = view.phase === 'planning' ? 'attack' : 'reinforce';
+      this.announce = view.phase === 'planning' ? 'planning' : view.phase === 'placement' ? 'placement' : view.phase === 'reinforce' ? 'reinforce' : null;
     }
+    this.narrateGate();
 
     void this.ensureMap(view.mapId).then(() => {
       const ended = view.phase === 'resolving' || view.phase === 'review' || view.phase === 'finished';
@@ -260,8 +269,11 @@ export class GameScreen {
       shape.classList.toggle('target', planning && targets.has(t.id));
       const live = this.view.phase === 'resolving' ? this.view.live : undefined;
       shape.classList.toggle('fighting', !!live && (live.target === t.id || live.from.includes(t.id)));
+      const blink = !!this.gate?.territories?.includes(t.id) && this.gate.kind !== 'stage';
+      shape.classList.toggle('blink', blink);
+      token?.classList.toggle('blink', blink);
       // Hervorgehobene Gebiete nach vorn, damit Nachbarn ihren Rand nicht verdecken
-      if (shape.matches('.selected, .target, .fighting') && shape.nextElementSibling) shape.parentNode?.appendChild(shape);
+      if (shape.matches('.selected, .target, .fighting, .blink') && shape.nextElementSibling) shape.parentNode?.appendChild(shape);
       const label = svg.querySelector<SVGTextElement>(`text.army-count[data-territory="${t.id}"]`);
       if (label) label.textContent = String(st.armies);
       const plus = svg.querySelector<SVGTextElement>(`text[data-plus="${t.id}"]`);
@@ -337,7 +349,12 @@ export class GameScreen {
 
   private isPlanning(): boolean {
     const p = this.view.phase;
-    return (p === 'planning' || p === 'placement') && !!this.view.you && !this.me()?.eliminated;
+    return (p === 'planning' || p === 'placement' || p === 'reinforce') && !this.gate && !!this.view.you && !this.me()?.eliminated;
+  }
+
+  /** Setzen die Befehle gerade nur Armeen (Aufstellung oder Verstärkung)? */
+  private isPlacing(): boolean {
+    return this.view.phase === 'placement' || this.view.phase === 'reinforce';
   }
 
   private me(): PublicPlayer | undefined {
@@ -459,8 +476,7 @@ export class GameScreen {
   private onTerritory(id: string, e: MouseEvent): void {
     if (!this.isPlanning()) return;
     const me = this.playerId();
-    const placement = this.view.phase === 'placement';
-    if (this.mode === 'reinforce' || placement) {
+    if (this.isPlacing()) {
       if (this.owner(id) !== me) return;
       const room = this.budget() - this.placed();
       const n = Math.min(e.shiftKey ? 5 : 1, room);
@@ -469,6 +485,7 @@ export class GameScreen {
       this.changed();
       return;
     }
+    if (this.mode === 'reinforce') return;
     if (!this.selected) {
       const ok =
         (this.mode === 'attack' && this.owner(id) === me && this.free(id) > 0) ||
@@ -502,7 +519,7 @@ export class GameScreen {
   }
 
   private onTerritoryRight(id: string): void {
-    if (!this.isPlanning()) return;
+    if (!this.isPlanning() || !this.isPlacing()) return;
     const n = this.draft.reinforce?.[id] ?? 0;
     if (n <= 0) return;
     const before = this.draft.reinforce;
@@ -798,6 +815,91 @@ export class GameScreen {
     this.stage.hide();
   }
 
+  // --- Übergänge: Blinken, Ansagen, Bestätigen ---
+
+  /** Muss ich gerade das offene Tor bestätigen? */
+  private myConfirm(): boolean {
+    const me = this.playerId();
+    return !!this.gate?.players?.some((p) => p.id === me && !p.ready);
+  }
+
+  private confirmButton(label: string): HTMLElement {
+    return h('button', { class: 'primary confirm-button', onclick: () => this.conn.send({ t: 'confirm' }) }, label);
+  }
+
+  /** Wer am Tor noch bestätigen muss, als Namen. */
+  private gateWaitingFor(): string {
+    return (this.gate?.players ?? []).filter((p) => !p.ready).map((p) => this.playerName(p.id)).join(', ');
+  }
+
+  /** Sagt Phasen und Kämpfe an, jede Ansage einmal und erst, wenn sie dran ist. */
+  private narrateGate(): void {
+    const gate = this.gate;
+    if (!gate) {
+      this.gateKey = '';
+      if (this.announce) {
+        this.narrate(this.announce);
+        this.announce = null;
+      }
+      return;
+    }
+    const live = this.view.live;
+    const key = `${this.view.round}:${gate.kind}:${gate.stage ?? 0}:${(gate.territories ?? []).join('+')}:${live?.attacker ?? ''}`;
+    if (key === this.gateKey) return;
+    this.gateKey = key;
+    if (gate.kind === 'stage' && gate.stage) {
+      this.liveStage = gate.stage;
+      if (this.playback) this.playback.stage = gate.stage;
+      this.narrate(`stage${gate.stage}` as NarratorMoment);
+    } else if (gate.kind === 'battle' && live) {
+      this.liveStage = live.stage;
+      if (this.playback) this.playback.stage = live.stage;
+      this.narrate(this.battleMoment(live));
+    }
+  }
+
+  /** Ansage der Angriffsart vor einem Kampf. */
+  private battleMoment(live: LiveBattle): NarratorMoment {
+    if (live.kind === 'clash') return 'battleClash';
+    if (live.kind === 'spoils') return 'battleSpoils';
+    if (live.joint?.length) return 'battleJoint';
+    if (live.stage === 4) return 'battleSurge';
+    return 'battleAttack';
+  }
+
+  /** Karte über der Karte für Verstärkung und Stufenansage; Kämpfe zeigt die Kampfansicht. */
+  private renderGate(): void {
+    const box = document.getElementById('g-gate');
+    if (!box) return;
+    const gate = this.gate;
+    if (!gate || (gate.kind !== 'reinforce' && gate.kind !== 'stage')) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    if (gate.kind === 'stage') {
+      const titles: Record<number, string> = { 1: t('Grenzgefechte'), 2: t('Mehrfrontenangriffe'), 3: t('Angriffe'), 4: t('Vorstöße') };
+      box.replaceChildren(h('h2', {}, titles[gate.stage ?? 3] ?? ''), h('p', { class: 'hint' }, t('Gleich beginnt der erste Kampf.')));
+      return;
+    }
+    const placementDone = this.view.phase !== 'planning';
+    const players = gate.players ?? [];
+    box.replaceChildren(
+      h('h2', {}, placementDone ? t('Die Heere stehen') : t('Die Verstärkungen stehen')),
+      h('p', {}, t('Alle neuen Armeen blinken auf der Karte. Es geht weiter, wenn alle bestätigt haben.')),
+      h(
+        'ul',
+        { class: 'gate-players' },
+        ...players.map((p) => {
+          const pp = this.player(p.id);
+          return h('li', { style: `--player: ${colorById(pp?.color ?? '')?.hex ?? '#888'}` }, h('span', { class: 'gate-name' }, pp?.name ?? ''), h('span', { class: p.ready ? 'ready-chip yes' : 'ready-chip' }, p.ready ? t('✓ bereit') : t('schaut …')));
+        }),
+      ),
+      h('div', { class: 'row gate-controls' }, this.myConfirm() ? this.confirmButton(t('Weiter (Leertaste)')) : h('span', { class: 'hint' }, this.view.you ? t('Warte auf die anderen …') : t('Die Feldherren sehen sich die Lage an …')), h('span', { class: 'hint gate-countdown' })),
+    );
+    this.renderClock();
+  }
+
   // --- Live-Kampf mit Würfeln-Knopf ---
 
   /** Muss ich gerade würfeln? */
@@ -834,7 +936,8 @@ export class GameScreen {
     } else {
       this.stage.start(liveKey, { hex: hexOf(live.attacker), n: live.armies }, { hex: hexOf(live.defender), n: live.defenders });
     }
-    if (live.armies === 0 || live.defenders === 0) this.stage.finish(live.armies > 0 ? 'a' : live.defenders > 0 ? 'd' : null);
+    if (live.over) this.stage.finish(live.spoils || live.winner === live.attacker ? 'a' : live.winner && live.winner === live.defender ? 'd' : null);
+    else if (live.armies === 0 || live.defenders === 0) this.stage.finish(live.armies > 0 ? 'a' : live.defenders > 0 ? 'd' : null);
     this.liveRolls = live.rolls.length;
     const attacker = this.player(live.attacker);
     const defender = this.player(live.defender);
@@ -854,7 +957,25 @@ export class GameScreen {
     const controls: (HTMLElement | string)[] = [];
     const isA = live.attacker === me;
     const isD = live.defender === me;
-    if (live.waiting && (isA || isD)) {
+    const gate = this.gate;
+    let result: HTMLElement | string = '';
+    if (live.over) {
+      const winner = this.player(live.winner);
+      const retreat = !!winner && winner.id === live.defender && live.armies > 0 && live.defenders > 0;
+      result = h(
+        'div',
+        { class: 'battle-result' },
+        live.spoils ? t('{place} ist gefallen. Die Sieger kämpfen um die Beute.', { place: this.tName(live.target) }) : retreat ? t('Rückzug. {name} hält stand.', { name: winner.name }) : winner ? t('{name} siegt.', { name: winner.name }) : t('Beide Heere sind aufgerieben.'),
+      );
+    }
+    if (gate?.kind === 'battle') {
+      if (this.myConfirm()) controls.push(this.confirmButton(t('Zum Kampf! (Leertaste)')));
+      else if (gate.players?.length && this.gateWaitingFor()) controls.push(h('span', { class: 'hint' }, t('Warte, bis {name} den Kampf annimmt …', { name: this.gateWaitingFor() })));
+      else controls.push(h('span', { class: 'hint' }, t('Der Kampf beginnt …')));
+    } else if (gate?.kind === 'result') {
+      if (this.myConfirm()) controls.push(this.confirmButton(t('OK (Leertaste)')));
+      else if (gate.players?.length && this.gateWaitingFor()) controls.push(h('span', { class: 'hint' }, t('Warte auf {name} …', { name: this.gateWaitingFor() })));
+    } else if (live.waiting && (isA || isD)) {
       controls.push(h('button', { class: 'primary dice-button', disabled: !this.myDiceTurn(), onclick: () => this.conn.send({ t: 'dice', action: 'roll' }) }, this.myDiceTurn() ? t('Würfeln (Leertaste)') : t('Warte auf den Gegner …')));
       if (isA && !live.blitz) controls.push(h('button', { onclick: () => this.conn.send({ t: 'dice', action: 'blitz' }) }, t('Durchkämpfen')));
       if (isA && live.canRetreat) controls.push(h('button', { onclick: () => this.conn.send({ t: 'dice', action: 'retreat' }) }, t('Rückzug')));
@@ -872,6 +993,7 @@ export class GameScreen {
         h('div', { class: 'battle-vs' }, t('gegen')),
         side(defender, live.defenders, last?.d ?? [], last?.dLoss ?? 0, live.defenderReady, last?.dc),
       ),
+      result,
       h('div', { class: 'battle-controls row' }, ...controls, h('span', { id: 'live-countdown', class: 'hint' })),
     );
     this.renderClock();
@@ -933,22 +1055,27 @@ export class GameScreen {
 
   private render(): void {
     if (!this.view || !this.map) return;
-    const phaseNames = { placement: t('Startarmeen verteilen'), planning: t('Planung'), resolving: t('Kämpfe'), review: t('Rückblick'), finished: t('Partie entschieden') };
+    const phaseNames = { placement: t('Startarmeen verteilen'), reinforce: t('Verstärken'), planning: t('Planung'), resolving: t('Kämpfe'), review: t('Rückblick'), finished: t('Partie entschieden') };
     const limit = this.view.variant?.mode === 'rounds' ? this.view.variant.roundLimit : 0;
     $('#g-round').textContent = this.view.round > 0 ? (limit ? t('Runde {n} von {max}', { n: this.view.round, max: limit }) : t('Runde {n}', { n: this.view.round })) : t('Aufstellung');
-    $('#g-phase').textContent = phaseNames[this.view.phase];
+    $('#g-phase').textContent = this.gate?.kind === 'reinforce' ? t('Lage ansehen') : phaseNames[this.view.phase];
     this.renderClock();
     this.renderPlayers();
     this.paintMap();
     this.renderSide();
     this.renderCards();
     this.renderLive();
+    this.renderGate();
   }
 
   private renderClock(): void {
     const liveClock = document.getElementById('live-countdown');
     const live = this.view?.live;
-    if (liveClock && live) liveClock.textContent = live.waiting && live.deadline ? t('Automatisch in {n} s', { n: Math.max(0, Math.ceil((live.deadline - Date.now()) / 1000)) }) : '';
+    const gateLeft = this.gate?.deadline ? Math.max(0, Math.ceil((this.gate.deadline - Date.now()) / 1000)) : 0;
+    const gateText = this.gate?.deadline && this.gateWaitingFor() ? t('Weiter von selbst in {n} s', { n: gateLeft }) : '';
+    if (liveClock && live) liveClock.textContent = live.waiting && live.deadline ? t('Automatisch in {n} s', { n: Math.max(0, Math.ceil((live.deadline - Date.now()) / 1000)) }) : gateText;
+    const gateClock = document.querySelector('#g-gate .gate-countdown');
+    if (gateClock) gateClock.textContent = gateText;
     const el = document.getElementById('g-clock');
     if (!el) return;
     if (!this.deadline) {
@@ -967,7 +1094,7 @@ export class GameScreen {
     if (!list || !this.view) return;
     const connected = new Map<string, boolean>();
     for (const s of this.lobby?.seats ?? []) if (s) connected.set(s.playerId, s.connected);
-    const planning = this.view.phase === 'planning' || this.view.phase === 'placement';
+    const planning = (this.view.phase === 'planning' || this.view.phase === 'placement' || this.view.phase === 'reinforce') && !this.gate;
     const rounds = this.view.variant?.mode === 'rounds';
     // Während des Rückblicks zeigen die Zahlen den abgespielten Stand, damit nichts vorweggenommen wird.
     const pb = this.playback && !this.playback.done ? this.playback : null;
@@ -1055,14 +1182,13 @@ export class GameScreen {
   }
 
   private planningPanel(): HTMLElement[] {
-    const placement = this.view.phase === 'placement';
+    const placing = this.isPlacing();
     const left = this.budget() - this.placed();
     const out: HTMLElement[] = [];
-    out.push(h('h2', {}, placement ? t('Startarmeen') : t('Deine Befehle')));
-    out.push(h('p', { class: 'budget' }, h('b', {}, String(left)), t(' von {n} Armeen noch zu setzen', { n: this.budget() })));
-    if (!placement) {
+    out.push(h('h2', {}, this.view.phase === 'placement' ? t('Startarmeen') : placing ? t('Verstärkung') : t('Deine Befehle')));
+    if (placing) out.push(h('p', { class: 'budget' }, h('b', {}, String(left)), t(' von {n} Armeen noch zu setzen', { n: this.budget() })));
+    if (!placing) {
       const modes: [Mode, string][] = [
-        ['reinforce', t('Verstärken')],
         ['attack', t('Angreifen')],
         ['surge', t('Vorstoß')],
         ['move', t('Verschieben')],
@@ -1091,10 +1217,10 @@ export class GameScreen {
         ),
       );
     }
-    out.push(h('p', { class: 'hint' }, MODE_HELP[placement ? 'reinforce' : this.mode]));
+    out.push(h('p', { class: 'hint' }, MODE_HELP[placing ? 'reinforce' : this.mode]));
     if (this.selected) out.push(h('p', {}, t('Gewählt: {place}', { place: this.tName(this.selected) }), ' ', h('button', { onclick: () => { this.selected = null; this.render(); } }, t('Abwählen'))));
     if (this.pending) out.push(this.amountDialog(this.pending));
-    out.push(this.ordersList(placement));
+    out.push(this.ordersList());
     if (this.error) out.push(h('p', { class: 'error' }, this.error));
     out.push(
       h(
@@ -1134,7 +1260,8 @@ export class GameScreen {
     const win = this.windows[2];
     if (!body || !win || !this.view) return;
     const cards = this.view.you?.cards ?? [];
-    const planning = this.view.phase === 'planning' && !!this.view.you;
+    // Eingetauscht wird in der Verstärkungsphase zu Beginn jeder Runde.
+    const planning = this.view.phase === 'reinforce' && this.isPlanning();
     const traded = new Set((this.draft.trades ?? []).flat());
     const open = cards.filter((c) => !traded.has(c.id));
     const selected = [...this.cardSelection].filter((id) => !traded.has(id));
@@ -1191,8 +1318,8 @@ export class GameScreen {
             traded.size ? h('span', { class: 'hint' }, t('Eingetauscht: +{n} Armeen', { n: this.tradeValue() })) : '',
           ),
         );
-      } else if (this.view.phase === 'placement') {
-        parts.push(h('p', { class: 'hint' }, t('Eintauschen geht ab der ersten Planungsrunde.')));
+      } else if (this.view.you) {
+        parts.push(h('p', { class: 'hint' }, t('Eingetauscht wird in der Verstärkung zu Beginn jeder Runde.')));
       }
     }
     const rule = (symbols: CardSymbol[], v: number) =>
@@ -1220,7 +1347,7 @@ export class GameScreen {
     body.replaceChildren(...parts);
   }
 
-  private ordersList(placement: boolean): HTMLElement {
+  private ordersList(): HTMLElement {
     const items: HTMLElement[] = [];
     const remove = (label: string, fn: () => void) => h('button', { class: 'x', title: t('Entfernen'), 'aria-label': t('{what} entfernen', { what: label }), onclick: fn }, '×');
     for (const [id, n] of Object.entries(this.draft.reinforce ?? {})) {
@@ -1231,28 +1358,27 @@ export class GameScreen {
         this.changed();
       })));
     }
-    if (!placement) {
-      for (const [i, set] of (this.draft.trades ?? []).entries()) {
-        items.push(h('li', {}, t('Kartentausch ({n} Karten)', { n: set.length }), remove(t('Kartentausch'), () => {
-          this.draft.trades = (this.draft.trades ?? []).filter((_, j) => j !== i);
-          const room = this.budget() - this.placed();
-          if (room < 0) this.draft.reinforce = {};
-          this.changed();
-        })));
-      }
-      for (const a of this.draft.attacks ?? []) items.push(h('li', { class: 'o-attack' }, t('Angriff {a} → {b}: {n}', { a: this.tName(a.from), b: this.tName(a.to), n: a.armies }), remove(t('Angriff'), () => this.removeAttack(a))));
-      for (const s of this.draft.surges ?? []) {
-        items.push(h('li', { class: 'o-surge' }, t('Vorstoß {a} → {b}: bis {n}', { a: this.tName(s.from), b: this.tName(s.to), n: s.armies }), remove(t('Vorstoß'), () => {
-          this.draft.surges = (this.draft.surges ?? []).filter((x) => x !== s);
-          this.changed();
-        })));
-      }
-      const m = this.draft.move;
-      if (m) items.push(h('li', { class: 'o-move' }, t('Verschieben {a} → {b}: {n}', { a: this.tName(m.from), b: this.tName(m.to), n: m.armies }), remove(t('Verschieben'), () => {
-        this.draft.move = null;
+    for (const [i, set] of (this.draft.trades ?? []).entries()) {
+      items.push(h('li', {}, t('Kartentausch ({n} Karten)', { n: set.length }), remove(t('Kartentausch'), () => {
+        this.draft.trades = (this.draft.trades ?? []).filter((_, j) => j !== i);
+        const room = this.budget() - this.placed();
+        if (room < 0) this.draft.reinforce = {};
         this.changed();
       })));
     }
-    return h('ul', { class: 'orders' }, ...(items.length > 0 ? items : [h('li', { class: 'hint' }, t('Noch keine Befehle. Nicht gesetzte Armeen werden am Ende zufällig verteilt.'))]));
+    for (const a of this.draft.attacks ?? []) items.push(h('li', { class: 'o-attack' }, t('Angriff {a} → {b}: {n}', { a: this.tName(a.from), b: this.tName(a.to), n: a.armies }), remove(t('Angriff'), () => this.removeAttack(a))));
+    for (const s of this.draft.surges ?? []) {
+      items.push(h('li', { class: 'o-surge' }, t('Vorstoß {a} → {b}: bis {n}', { a: this.tName(s.from), b: this.tName(s.to), n: s.armies }), remove(t('Vorstoß'), () => {
+        this.draft.surges = (this.draft.surges ?? []).filter((x) => x !== s);
+        this.changed();
+      })));
+    }
+    const m = this.draft.move;
+    if (m) items.push(h('li', { class: 'o-move' }, t('Verschieben {a} → {b}: {n}', { a: this.tName(m.from), b: this.tName(m.to), n: m.armies }), remove(t('Verschieben'), () => {
+      this.draft.move = null;
+      this.changed();
+    })));
+    const empty = this.isPlacing() ? t('Noch keine Befehle. Nicht gesetzte Armeen werden am Ende zufällig verteilt.') : t('Noch keine Befehle. Ohne Befehle greifst du in dieser Runde nicht an.');
+    return h('ul', { class: 'orders' }, ...(items.length > 0 ? items : [h('li', { class: 'hint' }, empty)]));
   }
 }

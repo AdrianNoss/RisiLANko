@@ -24,7 +24,14 @@ func (g *Game) Submit(playerID string, o Orders) error {
 		if len(o.Trades) > 0 || len(o.Attacks) > 0 || len(o.Surges) > 0 || o.Move != nil {
 			return errors.New("In der Verteilphase werden nur Armeen gesetzt.")
 		}
+	case PhaseReinforce:
+		if len(o.Attacks) > 0 || len(o.Surges) > 0 || o.Move != nil {
+			return errors.New("In der Verstärkungsphase werden nur Armeen gesetzt und Karten eingetauscht.")
+		}
 	case PhasePlanning:
+		if len(o.Trades) > 0 {
+			return errors.New("Karten werden in der Verstärkungsphase eingetauscht.")
+		}
 	default:
 		return errors.New("Gerade werden keine Befehle angenommen.")
 	}

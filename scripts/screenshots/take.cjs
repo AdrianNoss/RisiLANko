@@ -43,6 +43,19 @@ async function clickTerritory(page, selector, shift = false) {
   return false;
 }
 
+// Alle bestätigen das offene Tor (Weiter, Zum Kampf, OK), wo sie gefragt sind.
+async function confirmAll(pages) {
+  for (const p of pages) {
+    const b = p.locator('.confirm-button');
+    if (await b.count()) await b.first().click().catch(() => {});
+  }
+}
+
+// Bestätigt und würfelt künftig von selbst, damit lange Partien durchlaufen.
+async function autopilot(page) {
+  await page.evaluate(() => setInterval(() => document.querySelector('.confirm-button')?.click(), 400));
+}
+
 (async () => {
   const browser = await chromium.launch();
   const newPage = async () => {
@@ -91,19 +104,35 @@ async function clickTerritory(page, selector, shift = false) {
   await anna.click('button:has-text("Partie starten")');
   for (const p of pages) await p.waitForSelector('.game .army-count');
 
-  // Aufstellung überspringen
+  // Aufstellung überspringen: danach blinken die gesetzten Armeen, alle bestätigen.
   for (const p of pages) await p.click('button:has-text("Befehle abgeben")');
-  await anna.waitForSelector('text=Planung');
+  for (const p of pages) await p.waitForSelector('.gate-card:not([hidden]) .confirm-button');
+  await confirmAll([ben, clara]);
+  await anna.waitForSelector('.gate-players .ready-chip.yes');
+  await anna.waitForTimeout(500);
+  await shot(anna, 'bestaetigen');
+  await confirmAll([anna]);
+
+  // Verstärkungsphase: Anna setzt ihren Nachschub, alle geben ab und bestätigen.
+  await anna.waitForSelector('#g-phase:has-text("Verstärken")');
+  await anna.waitForSelector('button:has-text("Befehle abgeben")');
+  await clickTerritory(anna, '.map-territory.mine', true);
+  await anna.waitForTimeout(300);
+  await shot(anna, 'verstaerkung');
+  for (const p of pages) await p.click('button:has-text("Befehle abgeben")');
+  for (const p of pages) await p.waitForSelector('.gate-card:not([hidden]) .confirm-button');
+  await confirmAll(pages);
+  await anna.waitForSelector('#g-phase:has-text("Planung")');
+  await anna.waitForSelector('button:has-text("Befehle abgeben")');
   await anna.waitForTimeout(600);
 
-  // Planung: verstärken und angreifen
-  await clickTerritory(anna, '.map-territory.mine', true);
+  // Planung: angreifen
   await anna.click('button.mode:has-text("Angreifen")');
   await clickTerritory(anna, '.map-territory.mine');
   if (await clickTerritory(anna, '.map-territory.target')) await anna.click('.amount-dialog button[type=submit]');
   // Clara meldet sich bereit, damit die Feldherrenliste beide Zustände zeigt.
   await pages[2].click('button:has-text("Befehle abgeben")');
-  await anna.waitForSelector('.ready-chip.yes');
+  await anna.waitForSelector('.g-player .ready-chip.yes');
   await anna.waitForTimeout(300);
   await shot(anna, 'planung');
 
@@ -142,15 +171,23 @@ async function clickTerritory(page, selector, shift = false) {
   await clara.click('button:has-text("Fertig")');
 
   // Kampf: Ben greift auch an, alle geben ab
-  await clickTerritory(ben, '.map-territory.mine', true);
   await ben.click('button.mode:has-text("Angreifen")');
   await clickTerritory(ben, '.map-territory.mine');
   if (await clickTerritory(ben, '.map-territory.target')) await ben.click('.amount-dialog button[type=submit]');
   // Clara ist schon bereit; Anna und Ben geben ab.
   for (const p of [anna, ben]) await p.click('button:has-text("Befehle abgeben")');
-  await clara.waitForSelector('.battle:not([hidden])', { timeout: 20000 });
+  // Erst die Ansage: Gebiete blinken, der Verteidiger nimmt den Kampf an.
+  await clara.waitForSelector('.battle:not([hidden]) .battle-controls', { timeout: 20000 });
+  const defender = (await clara.locator('.battle-controls').innerText()).match(/bis (\w+) den Kampf/)?.[1];
+  await clara.waitForTimeout(1200);
+  const byName = { Anna: anna, Ben: ben, Clara: clara };
+  await shot(byName[defender] ?? clara, 'kampfansage');
+  await confirmAll(pages);
+  await clara.waitForSelector('.battle .die', { timeout: 20000 });
   await clara.waitForTimeout(1500);
   await shot(clara, 'kampf');
+  // Am Ende bleibt das Fenster offen, bis der Sieger OK klickt.
+  for (const p of pages) await autopilot(p);
 
   // Admin-Panel
   const admin = await newPage();
@@ -177,7 +214,7 @@ async function clickTerritory(page, selector, shift = false) {
     server.onMessage((m) => {
       const msg = JSON.parse(m);
       const view = msg.t === 'game' ? msg.view : null;
-      if (view?.you && view.phase === 'planning') {
+      if (view?.you && view.phase === 'reinforce') {
         const own = Object.entries(view.territories).filter(([, t]) => t.owner === view.you.playerId).map(([id]) => id);
         const foreign = Object.entries(view.territories).filter(([, t]) => t.owner !== view.you.playerId).map(([id]) => id);
         view.you.cards = [
@@ -194,6 +231,10 @@ async function clickTerritory(page, selector, shift = false) {
     });
   });
   await cardsPage.goto(`${BASE}/s/${freitag.id}`);
+  await cardsPage.waitForSelector('.game .army-count');
+  await autopilot(cardsPage);
+  // Eingetauscht wird in der Verstärkung zu Beginn der nächsten Runde.
+  await cardsPage.waitForSelector('#g-phase:has-text("Verstärken")', { timeout: 120000 });
   await cardsPage.waitForSelector('button:has-text("Befehle abgeben")', { timeout: 60000 });
   await cardsPage.waitForSelector('.card-joker');
   for (const sel of ['.card-kanone >> nth=0', '.card-kanone >> nth=1', '.card-joker']) await cardsPage.click(sel);
@@ -225,19 +266,26 @@ async function clickTerritory(page, selector, shift = false) {
   await dora.waitForTimeout(300);
   await dora.click('button:has-text("Partie starten")');
   for (const p of players) await p.waitForSelector('.game .army-count');
+  for (const p of players) await autopilot(p);
   for (const p of players) await p.click('button:has-text("Befehle abgeben")');
   for (let round = 1; round <= 3; round++) {
-    await dora.waitForSelector(`#g-round:has-text("Runde ${round} ")`, { timeout: 60000 });
+    await dora.waitForSelector(`#g-round:has-text("Runde ${round} ")`, { timeout: 120000 });
+    await dora.waitForSelector('#g-phase:has-text("Verstärken")', { timeout: 60000 });
     for (const p of players) await p.waitForSelector('button:has-text("Befehle abgeben")', { timeout: 60000 });
     for (const p of players) {
       await clickTerritory(p, '.map-territory.mine', true);
+      await p.click('button:has-text("Befehle abgeben")');
+    }
+    await dora.waitForSelector('#g-phase:has-text("Planung")', { timeout: 60000 });
+    for (const p of players) await p.waitForSelector('button:has-text("Befehle abgeben")', { timeout: 60000 });
+    for (const p of players) {
       await p.click('button.mode:has-text("Angreifen")');
       await clickTerritory(p, '.map-territory.mine');
       if (await clickTerritory(p, '.map-territory.target')) await p.click('.amount-dialog button[type=submit]');
       await p.click('button:has-text("Befehle abgeben")');
     }
   }
-  await dora.waitForSelector('.summary-dialog[open]', { timeout: 120000 });
+  await dora.waitForSelector('.summary-dialog[open]', { timeout: 300000 });
   await dora.waitForTimeout(500);
   const hit = await dora.locator('.sum-chart .sum-hit').first().boundingBox();
   await dora.mouse.move(hit.x + hit.width * 0.55, hit.y + hit.height / 2);

@@ -92,7 +92,7 @@ func TestRoundLimitScore(t *testing.T) {
 			t.Fatalf("Runde %d erwartet, %d", round, g.Round)
 		}
 		// keine Angriffe, Verstärkung landet zufällig
-		g.EndPhase()
+		endRound(g)
 	}
 	if g.Phase != PhaseFinished || g.Winner != "ben" {
 		t.Fatalf("nach 3 Runden gewinnt Ben nach Punkten, Phase %s Sieger %q", g.Phase, g.Winner)
@@ -123,7 +123,7 @@ func TestMissionDestroyAndFallback(t *testing.T) {
 	g.EndPhase()
 	*g.Territories["a"] = TerritoryState{"clara", 1}
 	*g.Territories["b"] = TerritoryState{"clara", 1}
-	g.EndPhase()
+	endRound(g)
 	if g.Phase != PhaseFinished || g.Winner != "clara" {
 		t.Fatalf("Clara erfüllt ihre Mission, Phase %s Sieger %q", g.Phase, g.Winner)
 	}
@@ -203,4 +203,12 @@ func TestRandomVariantGames(t *testing.T) {
 			}
 		}
 	}
+}
+
+// endRound spielt eine Runde ohne Befehle zu Ende: Verstärkung und Auflösung.
+func endRound(g *Game) {
+	if g.Phase == PhaseReinforce {
+		g.EndPhase()
+	}
+	g.EndPhase()
 }

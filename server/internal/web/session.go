@@ -50,6 +50,10 @@ type Room struct {
 	// Würfeln-Knopf: Signal an den wartenden Kampf, Rückzugswunsch.
 	diceSignal       chan struct{}
 	retreatRequested bool
+
+	// Übergang, der auf Bestätigungen wartet, und sein Signal
+	gate       *Gate
+	gateSignal chan struct{}
 }
 
 type client struct {
@@ -64,7 +68,7 @@ func newRoom(id, name string, pw *passwordHash, maps map[string]*gamemap.Loaded,
 		id: id, name: name, pw: pw, access: randomHex(16), created: now,
 		maps: maps, lobby: lobby.New(summaries, defaultMap), log: log.With("session", id),
 		clients: map[*client]struct{}{}, idleSince: now,
-		timing: timing, diceRules: dice, diceSignal: make(chan struct{}, 1),
+		timing: timing, diceRules: dice, diceSignal: make(chan struct{}, 1), gateSignal: make(chan struct{}, 1),
 	}
 	r.lobby.SetAllowed(allowed)
 	return r

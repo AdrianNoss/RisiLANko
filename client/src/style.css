@@ -1038,3 +1038,38 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .sum-bar-value { text-align: right; font-variant-numeric: tabular-nums; }
 .victory button { margin-top: 0.5rem; }
 .sum-head h2:focus { outline: none; }
+
+/* Übergänge: neue Armeen und angesagte Kämpfe blinken, alle bestätigen */
+@keyframes blink-land {
+  0%, 100% { stroke: #f4d35e; stroke-width: 4; fill-opacity: 1; }
+  50% { stroke: #f4d35e; stroke-width: 10; fill-opacity: 0.5; }
+}
+@keyframes blink-token {
+  0%, 100% { stroke: #f4d35e; stroke-width: 4; }
+  50% { stroke: #fff6c8; stroke-width: 8; }
+}
+.map-territory.blink { animation: blink-land 0.8s ease-in-out infinite; }
+.army-token.blink { animation: blink-token 0.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .map-territory.blink, .army-token.blink { animation: none; stroke: #f4d35e; stroke-width: 7; }
+}
+.gate-card {
+  position: absolute;
+  z-index: 16;
+  left: 50%;
+  top: 4.5rem;
+  transform: translateX(-50%);
+  width: min(30rem, 92%);
+  background: var(--surface-low);
+  border-radius: 28px;
+  box-shadow: var(--elev-3);
+  padding: 1.1rem 1.4rem 1.2rem;
+  text-align: center;
+}
+.gate-card h2 { margin: 0 0 0.4rem; font-family: var(--font-display); color: var(--primary); font-size: 1.5rem; }
+.gate-card p { margin: 0.3rem 0; }
+.gate-players { list-style: none; padding: 0; margin: 0.7rem 0; display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; justify-content: center; }
+.gate-players li { display: flex; align-items: center; gap: 0.35rem; border-left: 4px solid var(--player); padding-left: 0.4rem; }
+.gate-name { font-weight: 500; }
+.gate-controls { justify-content: center; align-items: center; margin-top: 0.4rem; }
+.confirm-button { min-height: 48px; padding: 0 1.8rem; font-size: 1rem; box-shadow: var(--elev-1); }

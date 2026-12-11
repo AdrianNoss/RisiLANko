@@ -268,10 +268,11 @@ func (g *Game) drawCard(p *Player) {
 	g.deck = g.deck[1:]
 }
 
-// startPlanning beginnt eine neue Runde. Wer zu viele Karten hat, tauscht
-// automatisch den besten Satz ein; die Armeen kommen zum Nachschub dazu.
-func (g *Game) startPlanning() {
-	g.Phase = PhasePlanning
+// startRound beginnt eine neue Runde mit der Verstärkungsphase. Wer zu viele
+// Karten hat, tauscht automatisch den besten Satz ein; die Armeen kommen zum
+// Nachschub dazu.
+func (g *Game) startRound() {
+	g.Phase = PhaseReinforce
 	g.Round++
 	for _, p := range g.Active() {
 		p.Orders, p.Submitted = nil, false
