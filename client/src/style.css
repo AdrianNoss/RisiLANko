@@ -902,7 +902,7 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .slider-row { display: grid; grid-template-columns: 1fr 9rem 3rem; cursor: default; }
 .setting-slider { width: 100%; }
 .setting-value { text-align: right; font-size: 0.85rem; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
-.dialog-actions { display: flex; justify-content: flex-end; margin-top: 0.5rem; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
 /* Ton aus: übrige Einstellungen gedämpft, bleiben aber änderbar */
 .settings-dialog:has(.settings-section:first-of-type .switch-input:not(:checked)) .settings-section:not(:first-of-type):not(.settings-lang) { opacity: 0.45; }
 
@@ -1193,3 +1193,34 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .music-table input[type='radio'] { width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }
 .music-admin .scroll + .flag { display: block; margin-top: 0.5rem; }
 .music-admin .flag + .hint { display: block; margin-bottom: 0.4rem; }
+
+/* Rangliste des Abends und Rambos */
+.ranking-panel { grid-column: 1 / -1; }
+.lb-body { display: grid; gap: 0.9rem; }
+.lb-body > .hint { margin: 0; }
+.lb-titles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); gap: 0.6rem; }
+.lb-title {
+  display: grid;
+  grid-template-columns: 2.2rem 1fr;
+  grid-template-areas: 'icon title' 'icon holder' 'icon detail';
+  column-gap: 0.6rem;
+  align-items: center;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
+}
+.lb-title.lb-rambo { background: var(--primary-container); border-color: var(--primary); }
+.lb-icon { grid-area: icon; font-size: 1.6rem; text-align: center; }
+.lb-title-name { grid-area: title; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--on-surface-variant); }
+.lb-holder { grid-area: holder; font-size: 1.05rem; }
+.lb-detail { grid-area: detail; font-size: 0.82rem; color: var(--on-surface-variant); }
+.lb-scroll { overflow-x: auto; }
+.lb-table tr.lb-me td { background: var(--secondary-container); }
+.lb-explain { font-style: italic; }
+.sum-rambos h3 { margin: 0 0 0.25rem; font-size: 1rem; }
+.sum-rambos > .hint { margin: 0 0 0.5rem; }
+.sum-rambo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.sum-rambo-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.35rem 0.6rem; border-radius: var(--radius-m); background: var(--surface); font-size: 0.88rem; }
+.sum-rambo-list li.top { background: var(--primary-container); }
+.sum-rambo-text { color: var(--on-surface-variant); }

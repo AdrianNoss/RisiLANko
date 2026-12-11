@@ -27,8 +27,11 @@ services:
       # Eigene Musik aus dem Admin-Panel. Statt des Volumes geht auch ein
       # Ordner, etwa ./music:/app/music (muss für UID 10001 beschreibbar sein).
       - music:/app/music
+      # Rangliste des Abends (Siege, Eroberungen, Rambos), bleibt über Neustarts erhalten.
+      - data:/app/data
       # Eigene Karten statt der eingebauten: Ordner einhängen.
       # - ./maps:/app/maps:ro
 
 volumes:
   music:
+  data:

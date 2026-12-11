@@ -47,6 +47,8 @@ type View struct {
 	Rules ClientRules `json:"rules"`
 	// Verlauf aller Runden, nur nach Partieende (Auswertung).
 	History []RoundStats `json:"history,omitempty"`
+	// Rambos der Partie, nur nach Partieende
+	Rambos []Rambo `json:"rambos,omitempty"`
 }
 
 type ClientRules struct {
@@ -79,6 +81,7 @@ func (g *Game) ViewFor(playerID string) View {
 	}
 	if g.Phase == PhaseFinished {
 		v.History = g.History
+		v.Rambos = g.Rambos
 	}
 	if g.Phase == PhaseResolving || g.Phase == PhaseReview || g.Phase == PhaseMove || g.Phase == PhaseFinished {
 		v.Before, v.Events, v.Live = g.Before, g.Events, g.Live

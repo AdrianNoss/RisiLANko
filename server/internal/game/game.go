@@ -31,6 +31,10 @@ type Game struct {
 	Live *LiveBattle
 	// Stand nach jeder Runde, für die Auswertung (Runde 0 = nach der Verteilphase).
 	History []RoundStats
+	// Einzelne Armeen, die mindestens drei Gegner besiegt haben (rambo.go).
+	Rambos []Rambo
+
+	lone map[string]*loneArmy
 
 	adj       map[string]map[string]bool
 	continent map[string][]string

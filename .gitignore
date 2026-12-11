@@ -6,3 +6,5 @@ dist/
 .venv-narrator/
 music/
 __pycache__/
+/data/
+server/data/

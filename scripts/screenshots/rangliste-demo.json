@@ -1,0 +1,12 @@
+{
+  "since": "2026-12-11T18:30:00Z",
+  "games": 4,
+  "players": [
+    { "name": "Anna", "games": 4, "wins": 2, "conquered": 41, "kills": 118, "losses": 96, "eliminated": 3, "rambos": 2, "bestRambo": 4, "bestRamboWhere": "Alaska", "bestRamboWhereEn": "Alaska", "bestRamboFell": true },
+    { "name": "Ben", "games": 4, "wins": 1, "conquered": 33, "kills": 97, "losses": 131, "eliminated": 1, "rambos": 1, "bestRambo": 3, "bestRamboWhere": "Gobi", "bestRamboWhereEn": "Gobi", "bestRamboFell": true },
+    { "name": "Clara", "games": 3, "wins": 1, "conquered": 29, "kills": 88, "losses": 74, "eliminated": 2, "rambos": 3, "bestRambo": 7, "bestRamboWhere": "Island", "bestRamboWhereEn": "Iceland", "bestRamboFell": false },
+    { "name": "Dora", "games": 2, "wins": 0, "conquered": 12, "kills": 40, "losses": 52, "eliminated": 0, "rambos": 0, "bestRambo": 0 },
+    { "name": "Emil", "games": 2, "wins": 0, "conquered": 9, "kills": 31, "losses": 63, "eliminated": 0, "rambos": 1, "bestRambo": 3, "bestRamboWhere": "Madagaskar", "bestRamboWhereEn": "Madagascar", "bestRamboFell": true },
+    { "name": "Frida", "games": 1, "wins": 0, "conquered": 4, "kills": 15, "losses": 22, "eliminated": 0, "rambos": 0, "bestRambo": 0 }
+  ]
+}
