@@ -113,14 +113,24 @@ Planungszeit, Aufstellungszeit, Würfel-Wartezeit und die Grenze für kleine Kä
 
 ## Sprecher
 
-Die Ansagetexte stehen in `client/src/narrator-lines.json`: pro Sprache und Moment mehrere Varianten. `text` ist der angezeigte Text, `speak` (optional) der gesprochene, falls der Anzeigetext Spielernamen enthält. Die Audiodateien liegen fertig in `client/public/audio/narrator/` und werden mit eingecheckt, damit der Docker-Build keine Sprachsynthese braucht. Nach einer Textänderung neu erzeugen:
+Die Ansagetexte stehen in `client/src/narrator-lines.json`: pro Sprache und Moment mehrere Varianten. `text` ist der angezeigte Text, `speak` (optional) der gesprochene, falls der Anzeigetext Spielernamen enthält. Die Audiodateien liegen fertig in `client/public/audio/narrator/` und werden mit eingecheckt, damit der Docker-Build keine Sprachsynthese braucht. Nach einer Textänderung neu erzeugen.
+
+Einmalig einrichten (Python 3.11 und ffmpeg nötig; beim ersten Lauf werden die Modelle von Hugging Face geladen, danach läuft alles offline):
 
 ```sh
-sudo apt install espeak-ng mbrola mbrola-de6 mbrola-us2 sox libsox-fmt-all ffmpeg
-python3 scripts/narrator/generate.py
+sudo apt install ffmpeg
+python3.11 -m venv .venv-narrator
+.venv-narrator/bin/pip install -r scripts/narrator/requirements.txt
+.venv-narrator/bin/python scripts/narrator/generate.py            # alle Ansagen
+.venv-narrator/bin/python scripts/narrator/generate.py --lang en  # nur Englisch
 ```
 
-Die Stimme ist eine generische Synthesestimme (espeak-ng mit den MBROLA-Stimmen `de6` und `us2`), die mit sox tiefer und rauer gemacht wird. Sie ahmt keinen realen Sprecher nach. Die MBROLA-Stimmen dürfen frei genutzt und weitergegeben werden, solange nichts dafür verlangt wird; ein Verkauf des Spiels mit diesen Aufnahmen bräuchte die Erlaubnis der Rechteinhaber.
+Stimmen:
+
+- **Deutsch:** [Piper](https://github.com/OHF-Voice/piper1-gpl) mit der Stimme `de_DE-karlsson-low` (trainiert auf dem gemeinfreien M-AILABS-Hörbuchdatensatz). Schnell, läuft auf jedem Rechner.
+- **Englisch:** [Chatterbox Multilingual](https://github.com/resemble-ai/chatterbox) (MIT-Lizenz). Als Klangvorlage dient `scripts/narrator/ref-onyx.flac`, selbst eine Synthesestimme (Kokoro, Stimme `am_onyx`, Apache 2.0). Chatterbox würfelt etwas, deshalb erzeugt der Generator jede englische Ansage bis zu dreimal und behält per Spracherkennung (faster-whisper) den saubersten Take. Ohne Grafikkarte dauert das etwa 10 bis 30 Sekunden pro Ansage. Chatterbox legt ein unhörbares Wasserzeichen in die Aufnahmen.
+
+Beide sind generische, frei lizenzierte Synthesestimmen und ahmen weder bekannte Sprecher noch das Originalspiel nach.
 
 ## Eigenständigkeit
 
