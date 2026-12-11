@@ -15,7 +15,7 @@ export interface FloatWin {
   destroy(): void;
 }
 
-export function floatWin(opts: { id: string; title: string; key: string; side: 'left' | 'right'; bodyId?: string; bodyTag?: 'div' | 'ol' }): FloatWin {
+export function floatWin(opts: { id: string; title: string; key: string; side: 'left' | 'right' | 'bottom'; bodyId?: string; bodyTag?: 'div' | 'ol' }): FloatWin {
   const body = h(opts.bodyTag ?? 'div', { class: 'win-body', id: opts.bodyId });
   const head = h(
     'button',

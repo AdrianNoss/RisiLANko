@@ -564,28 +564,54 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .submit-row { align-items: center; }
 .submit-row .hint { font-size: 0.85rem; }
 
-/* Gebietskarten */
-.cards { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+/* Nachschubkarten im eigenen Reiter (Taste K) */
+/* Während eines Kampfes gehört die Mitte der Kampfansicht. */
+.game:has(.battle:not([hidden])) .g-cards { display: none; }
+.win-bottom { left: 50%; top: auto; bottom: 1rem; transform: translateX(-50%); width: min(40rem, calc(100% - 42rem)); min-width: 22rem; max-height: 46%; }
+.float-win.win-bottom.collapsed { width: auto; min-width: 0; }
+.cards { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0 0 0.8rem; padding: 1rem 0.6rem 0 0; }
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  width: 5.4rem;
-  min-height: 4.2rem;
-  padding: 0.4rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 6.2rem;
+  height: 8.6rem;
+  overflow: visible;
+  padding: 0.45rem 0.35rem;
   font-size: 0.72rem;
   text-align: center;
-  background: var(--surface-low);
+  color: #3a2616;
+  background: #efe2c4 radial-gradient(ellipse at 50% 40%, #f6ecd4 0%, #efe2c4 60%, #e2cfa4 100%);
+  border: 1px solid #b89c6a;
   border-radius: var(--radius-m);
-  box-shadow: var(--elev-1);
+  box-shadow: var(--elev-1), inset 0 0 0 3px #efe2c4, inset 0 0 0 4px #c9ae7c;
   cursor: pointer;
   transition: box-shadow 0.15s var(--ease), transform 0.15s var(--ease);
 }
-.card:hover { box-shadow: var(--elev-2); }
-.card.chosen { outline: 2px solid var(--primary); outline-offset: 1px; background: var(--primary-container); }
-.card-symbol { font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
-.card-schild .card-symbol { color: var(--tertiary); }
-.card-schwert .card-symbol { color: var(--primary); }
-.card-krone .card-symbol { color: #8a6d12; }
+.card:hover:not(:disabled) { box-shadow: var(--elev-2), inset 0 0 0 3px #efe2c4, inset 0 0 0 4px #c9ae7c; transform: translateY(-2px); }
+.card:disabled { cursor: default; opacity: 1; }
+.card.chosen { transform: translateY(-6px); box-shadow: var(--elev-3), 0 0 0 3px var(--primary); }
+.card.traded { opacity: 0.35; filter: grayscale(0.6); }
+.card-symbol { font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; font-family: Georgia, 'Times New Roman', serif; }
+.card-art { width: 100%; height: 4.4rem; }
+.card-territory { font-family: Georgia, 'Times New Roman', serif; font-style: italic; line-height: 1.15; min-height: 1.7em; display: flex; align-items: center; }
+.card-joker { background: #f3e7c9 radial-gradient(ellipse at 50% 40%, #fbf3dc 0%, #efe2c4 70%, #dcc79a 100%); }
+.card-joker .card-symbol { color: #8a6d12; }
+.card-owned { position: absolute; top: -0.5rem; right: -0.5rem; padding: 0.1rem 0.35rem; border-radius: 10px; box-shadow: var(--elev-1); font-size: 0.65rem; font-weight: 700; background: #cfe5c4; color: #1f4a1a; }
+.trade-row { align-items: center; gap: 0.8rem; }
+.card-rules { margin-top: 0.4rem; font-size: 0.85rem; }
+.card-rules summary { cursor: pointer; font-weight: 500; padding: 0.2rem 0; }
+.card-rules ul { list-style: none; margin: 0.3rem 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.3rem 1rem; }
+.card-rules li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.2rem 0.5rem; border-radius: var(--radius-s, 6px); background: var(--surface-high, #f0e8dc); }
+.rule-icons { display: flex; gap: 2px; }
+.rule-art { height: 1.6rem; width: auto; }
+.rule-art-reiter, .rule-art-kanone { width: 1.9rem; }
+.rule-art-soldat { width: 1rem; }
+@media (max-width: 1100px) {
+  .win-bottom { left: 1rem; transform: none; width: min(30rem, calc(100% - 2rem)); min-width: 0; }
+}
 
 .g-log { max-height: 22rem; overflow-y: auto; margin: 0; padding-left: 1.3rem; font-size: 0.85rem; }
 .g-log li { padding: 0.2rem 0; }

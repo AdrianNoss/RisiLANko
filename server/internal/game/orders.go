@@ -78,7 +78,7 @@ func (g *Game) check(p *Player, o *Orders) (*plan, error) {
 		}
 		v := g.Rules.SetValue(set)
 		if v == 0 {
-			return nil, errors.New("Ein Satz braucht drei gleiche oder drei verschiedene Symbole.")
+			return nil, errors.New("Ein Satz braucht drei gleiche Einheiten oder je einen Soldaten, Reiter und eine Kanone (Joker zählen für jede).")
 		}
 		pl.tradeValue += v
 		for _, c := range set {

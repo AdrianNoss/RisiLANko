@@ -198,6 +198,50 @@ async function autopilot(page) {
   await admin.waitForTimeout(300);
   await shot(admin, 'admin');
 
+  // Kartenreiter: Ben öffnet die Partie neu. Nur für dieses Bild bekommt seine
+  // Ansicht im Browser eine volle Hand (der Server weiß davon nichts), denn in
+  // den ersten Runden hat noch niemand fünf Karten.
+  const benStore = await ben.evaluate(() => JSON.stringify(localStorage));
+  await ben.close();
+  const cardsPage = await newPage();
+  await cardsPage.goto(BASE);
+  await cardsPage.evaluate((store) => {
+    for (const [k, v] of Object.entries(JSON.parse(store))) localStorage.setItem(k, v);
+  }, benStore);
+  await cardsPage.routeWebSocket(/\/ws/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((m) => server.send(m));
+    server.onMessage((m) => {
+      const msg = JSON.parse(m);
+      const view = msg.t === 'game' ? msg.view : null;
+      if (view?.you && view.phase === 'reinforce') {
+        const own = Object.entries(view.territories).filter(([, t]) => t.owner === view.you.playerId).map(([id]) => id);
+        const foreign = Object.entries(view.territories).filter(([, t]) => t.owner !== view.you.playerId).map(([id]) => id);
+        view.you.cards = [
+          { id: 901, territory: own[0], symbol: 'kanone' },
+          { id: 902, territory: foreign[0], symbol: 'kanone' },
+          { id: 903, territory: foreign[1], symbol: 'reiter' },
+          { id: 904, territory: foreign[2], symbol: 'soldat' },
+          { id: 905, territory: '', symbol: 'joker' },
+        ];
+        const me = view.players.find((x) => x.id === view.you.playerId);
+        if (me) me.cards = 5;
+      }
+      ws.send(JSON.stringify(msg));
+    });
+  });
+  await cardsPage.goto(`${BASE}/s/${freitag.id}`);
+  await cardsPage.waitForSelector('.game .army-count');
+  await autopilot(cardsPage);
+  // Eingetauscht wird in der Verstärkung zu Beginn der nächsten Runde.
+  await cardsPage.waitForSelector('#g-phase:has-text("Verstärken")', { timeout: 120000 });
+  await cardsPage.waitForSelector('button:has-text("Befehle abgeben")', { timeout: 60000 });
+  await cardsPage.waitForSelector('.card-joker');
+  for (const sel of ['.card-kanone >> nth=0', '.card-kanone >> nth=1', '.card-joker']) await cardsPage.click(sel);
+  await cardsPage.click('.card-rules summary');
+  await cardsPage.waitForTimeout(400);
+  await shot(cardsPage, 'karten');
+
   // Auswertung: kurze Partie mit Rundenlimit 3 am zweiten Tisch
   const players = [];
   for (const name of ['Dora', 'Emil', 'Frida']) {
