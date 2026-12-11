@@ -11,6 +11,23 @@ export interface SeatInfo {
   color: ColorId;
   ready: boolean;
   connected: boolean;
+  /** Team 1 bis 5 (nur in Teampartien wichtig) */
+  team: number;
+}
+
+export type VictoryMode = 'world' | 'rounds' | 'mission';
+
+export interface Variant {
+  mode: VictoryMode;
+  roundLimit: number;
+  teams: boolean;
+}
+
+/** Vom Admin-Panel freigegebene Varianten */
+export interface AllowedVariants {
+  rounds: boolean;
+  mission: boolean;
+  teams: boolean;
 }
 
 export interface LobbyState {
@@ -22,6 +39,8 @@ export interface LobbyState {
   mapId: string;
   maps: MapSummary[];
   inGame: boolean;
+  variant: Variant;
+  allowed: AllowedVariants;
 }
 
 export type ClientMessage =
@@ -32,6 +51,8 @@ export type ClientMessage =
   | { t: 'setColor'; color: ColorId }
   | { t: 'setReady'; ready: boolean }
   | { t: 'selectMap'; mapId: string }
+  | { t: 'setTeam'; team: number }
+  | { t: 'setVariant'; variant: Variant }
   | { t: 'chat'; text: string }
   | { t: 'startGame' }
   | { t: 'orders'; orders: Orders }
@@ -99,6 +120,8 @@ export interface GameEvent {
   defenders?: number;
   rolls?: Roll[];
   winner?: string;
+  /** Alle Sieger der Partie (nur bei victory) */
+  winners?: string[];
   /** Der Angreifer hat sich zurückgezogen. */
   retreat?: boolean;
   attacks?: Attack[];
@@ -137,6 +160,16 @@ export interface PublicPlayer {
   income: number;
   eliminated: boolean;
   submitted: boolean;
+  /** Punkte fürs Rundenlimit: Gebiete plus doppelter Kontinentbonus */
+  score: number;
+  team?: number;
+  /** Erst nach Spielende sichtbar */
+  mission?: Mission;
+}
+
+export interface Mission {
+  kind: 'territories' | 'strong' | 'continents' | 'destroy';
+  text: string;
 }
 
 export interface GameView {
@@ -146,9 +179,11 @@ export interface GameView {
   players: PublicPlayer[];
   territories: Record<string, TerritoryState>;
   winner?: string;
+  winners?: string[];
+  variant: { mode: VictoryMode; roundLimit?: number; teams?: boolean };
   before?: Record<string, TerritoryState>;
   events?: GameEvent[];
   live?: LiveBattle;
-  you?: { playerId: string; cards: Card[]; budget: number; orders: Orders | null };
+  you?: { playerId: string; cards: Card[]; budget: number; orders: Orders | null; mission?: Mission };
   rules: { setShields: number; setSwords: number; setCrowns: number; setMixed: number; territoryBonus: number; maxSurges: number };
 }

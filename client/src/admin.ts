@@ -16,9 +16,21 @@ interface Settings {
   placeSeconds: number;
   autoDiceSeconds: number;
   smallBattle: number;
+  allowRounds: boolean;
+  allowMission: boolean;
+  allowTeams: boolean;
 }
 
-const SETTING_FIELDS: { key: keyof Settings; label: string; hint: string; min: number; max: number }[] = [
+type NumberKey = 'planSeconds' | 'placeSeconds' | 'autoDiceSeconds' | 'smallBattle';
+type FlagKey = 'allowRounds' | 'allowMission' | 'allowTeams';
+
+const VARIANT_FIELDS: { key: FlagKey; label: string }[] = [
+  { key: 'allowRounds', label: 'Rundenlimit mit Punktwertung' },
+  { key: 'allowMission', label: 'Geheime Missionen' },
+  { key: 'allowTeams', label: 'Teampartien' },
+];
+
+const SETTING_FIELDS: { key: NumberKey; label: string; hint: string; min: number; max: number }[] = [
   { key: 'planSeconds', label: 'Planungszeit (Sekunden)', hint: 'Zeit pro Runde zum Planen.', min: 10, max: 600 },
   { key: 'placeSeconds', label: 'Aufstellungszeit (Sekunden)', hint: 'Zeit zum Verteilen der Startarmeen.', min: 10, max: 600 },
   { key: 'autoDiceSeconds', label: 'Automatisch würfeln nach (Sekunden)', hint: '0 schaltet das automatische Würfeln ab. Getrennte Spieler würfeln immer automatisch.', min: 0, max: 120 },
@@ -26,7 +38,8 @@ const SETTING_FIELDS: { key: keyof Settings; label: string; hint: string; min: n
 ];
 
 function settingsPanel(current: Settings): HTMLElement {
-  const inputs = new Map<keyof Settings, HTMLInputElement>();
+  const inputs = new Map<NumberKey, HTMLInputElement>();
+  const flags = new Map<FlagKey, HTMLInputElement>();
   const status = h('p', { class: 'hint' });
   const form = h(
     'form',
@@ -34,8 +47,9 @@ function settingsPanel(current: Settings): HTMLElement {
       class: 'settings',
       onsubmit: async (e: Event) => {
         e.preventDefault();
-        const body: Record<string, number> = {};
+        const body: Record<string, number | boolean> = {};
         for (const [key, input] of inputs) body[key] = Number(input.value);
+        for (const [key, input] of flags) body[key] = input.checked;
         const res = await fetch('/api/admin/settings', {
           method: 'POST',
           headers: { 'X-Admin-Password': sessionStorage.getItem(PASSWORD_KEY) ?? '', 'Content-Type': 'application/json' },
@@ -51,6 +65,18 @@ function settingsPanel(current: Settings): HTMLElement {
       inputs.set(f.key, input);
       return h('label', { class: 'setting' }, h('span', {}, f.label), input, h('small', { class: 'hint' }, f.hint));
     }),
+    h(
+      'fieldset',
+      { class: 'setting' },
+      h('legend', {}, 'Spielvarianten, die der Gastgeber wählen darf'),
+      ...VARIANT_FIELDS.map((f) => {
+        const box = h('input', { type: 'checkbox' });
+        box.checked = current[f.key];
+        flags.set(f.key, box);
+        return h('label', { class: 'flag' }, box, ' ', f.label);
+      }),
+      h('small', { class: 'hint' }, 'Weltherrschaft ist immer möglich. Das Rundenlimit stellt der Gastgeber in der Lobby ein.'),
+    ),
     h('button', { type: 'submit', class: 'primary' }, 'Speichern'),
     status,
   );
@@ -59,7 +85,7 @@ function settingsPanel(current: Settings): HTMLElement {
     { class: 'panel' },
     h('h2', {}, 'Regelwerte'),
     form,
-    h('p', { class: 'soon' }, 'Startarmeen, Kartenwerte, Rundenlimit und Sprecher kommen in einer späteren Version.'),
+    h('p', { class: 'soon' }, 'Startarmeen und Kartenwerte kommen in einer späteren Version. Den Sprecher stellt jeder selbst in der Spielleiste ein.'),
   );
 }
 

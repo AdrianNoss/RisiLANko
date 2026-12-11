@@ -50,7 +50,7 @@ func (s *Server) startGame(playerID string) error {
 	if s.game != nil {
 		return errors.New("Die Partie läuft schon.")
 	}
-	seats, mapID, err := s.lobby.StartCheck(playerID)
+	seats, mapID, variant, err := s.lobby.StartCheck(playerID)
 	if err != nil {
 		return err
 	}
@@ -60,16 +60,17 @@ func (s *Server) startGame(playerID string) error {
 	}
 	gs := make([]game.Seat, len(seats))
 	for i, seat := range seats {
-		gs[i] = game.Seat{ID: seat.PlayerID, Name: seat.Name, Color: seat.Color}
+		gs[i] = game.Seat{ID: seat.PlayerID, Name: seat.Name, Color: seat.Color, Team: seat.Team}
 	}
-	g, err := game.New(l.Map, gs, game.DefaultRules(), rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())))
+	gv := game.Variant{Mode: game.Mode(variant.Mode), RoundLimit: variant.RoundLimit, Teams: variant.Teams}
+	g, err := game.New(l.Map, gs, game.DefaultRules(), gv, rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())))
 	if err != nil {
 		return err
 	}
 	s.game = g
 	s.lobby.SetInGame(true)
 	s.schedulePhaseLocked()
-	s.log.Info("Partie gestartet", "karte", mapID, "spieler", len(seats))
+	s.log.Info("Partie gestartet", "karte", mapID, "spieler", len(seats), "variante", variant.Mode, "teams", variant.Teams)
 	s.broadcastGameLocked()
 	return nil
 }

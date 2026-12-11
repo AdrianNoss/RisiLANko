@@ -35,12 +35,15 @@ func randomOrders(g *Game, p *Player, rng *rand.Rand) Orders {
 	}
 	for _, from := range own {
 		for to := range g.adj[from] {
-			if g.Territories[to].Owner != p.ID && free[from] > 1 && rng.IntN(3) == 0 {
+			if !g.allied(p.ID, g.Territories[to].Owner) && free[from] > 1 && rng.IntN(3) == 0 {
 				n := 1 + rng.IntN(free[from])
 				o.Attacks = append(o.Attacks, Attack{From: from, To: to, Armies: n})
 				free[from] -= n
 				if len(o.Surges) < g.Rules.MaxSurges {
 					for next := range g.adj[to] {
+						if owner := g.Territories[next].Owner; owner != p.ID && g.allied(p.ID, owner) {
+							continue
+						}
 						o.Surges = append(o.Surges, Surge{From: to, To: next, Armies: n})
 						break
 					}
@@ -68,7 +71,7 @@ func TestRandomGamesKeepInvariants(t *testing.T) {
 		for i := range s {
 			s[i] = Seat{ID: string(rune('a' + i))}
 		}
-		g, err := New(l.Map, s, DefaultRules(), rand.New(rand.NewPCG(seed, seed)))
+		g, err := New(l.Map, s, DefaultRules(), Variant{}, rand.New(rand.NewPCG(seed, seed)))
 		if err != nil {
 			t.Fatal(err)
 		}

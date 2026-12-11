@@ -23,3 +23,12 @@ export const MAX_CHAT_LENGTH = 300;
 export function colorById(id: string) {
   return PLAYER_COLORS.find((c) => c.id === id);
 }
+
+/** Teamnamen, Index = Teamnummer (1 bis 5) */
+export const TEAM_NAMES = ['', 'Adler', 'Wolf', 'Hirsch', 'Falke', 'Keiler'] as const;
+
+export function teamName(team: number | undefined): string {
+  return team ? `Team ${TEAM_NAMES[team] ?? team}` : '';
+}
+
+export const MODE_NAMES = { world: 'Weltherrschaft', rounds: 'Rundenlimit', mission: 'Geheime Mission' } as const;

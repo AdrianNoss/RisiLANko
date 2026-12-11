@@ -30,6 +30,8 @@ type Event struct {
 	Defenders int    `json:"defenders,omitempty"`
 	Rolls     []Roll `json:"rolls,omitempty"`
 	Winner    string `json:"winner,omitempty"`
+	// Alle Sieger der Partie (nur bei victory)
+	Winners []string `json:"winners,omitempty"`
 	// Der Angreifer hat sich zurückgezogen.
 	Retreat bool `json:"retreat,omitempty"`
 	// Öffentlich sichtbare Angriffe beim Ausmarsch (ohne Vorstöße)
@@ -443,7 +445,7 @@ func (r *resolution) moves(orders map[string]*Orders) {
 		}
 		m := o.Move
 		from, to := r.g.Territories[m.From], r.g.Territories[m.To]
-		if from.Owner != p.ID || to.Owner != p.ID || !r.g.connectedOwn(p.ID, m.From, m.To) {
+		if from.Owner != p.ID || !r.g.allied(p.ID, to.Owner) || !r.g.connectedTeam(p.ID, m.From, m.To) {
 			continue
 		}
 		n := min(m.Armies, from.Armies-1)
@@ -471,6 +473,22 @@ func (r *resolution) battle(stage int, player string, sources []string, target s
 		ev.Kind = "move"
 		ev.Opponent, ev.Defenders = "", 0
 		ev.Changes = r.g.change(target)
+		r.add(ev)
+		return
+	}
+	if r.g.allied(player, t.Owner) {
+		// Ein Verbündeter hat das Ziel zuerst genommen: die Armeen kehren heim,
+		// oder verstärken den Verbündeten, wenn die Heimat verloren ist.
+		ev.Kind = "move"
+		ev.Opponent, ev.Defenders = "", 0
+		if home := r.g.Territories[sources[0]]; home.Owner == player {
+			home.Armies += armies
+			ev.Target = sources[0]
+			ev.Changes = r.g.change(sources[0])
+		} else {
+			t.Armies += armies
+			ev.Changes = r.g.change(target)
+		}
 		r.add(ev)
 		return
 	}
@@ -546,6 +564,7 @@ func (r *resolution) finishRound() {
 			continue
 		}
 		p.Eliminated = true
+		p.EliminatedBy = r.lastLoser[p.ID]
 		if heir := g.Player(r.lastLoser[p.ID]); heir != nil {
 			heir.Cards = append(heir.Cards, p.Cards...)
 		} else {
@@ -557,10 +576,11 @@ func (r *resolution) finishRound() {
 	for _, p := range g.Players {
 		p.Orders, p.Submitted = nil, false
 	}
-	if active := g.Active(); len(active) == 1 {
-		g.Winner = active[0].ID
+	if winners := g.checkVictory(); len(winners) > 0 {
+		g.Winners = winners
+		g.Winner = winners[0]
 		g.Phase = PhaseFinished
-		r.add(Event{Kind: "victory", Player: g.Winner})
+		r.add(Event{Kind: "victory", Player: g.Winner, Winners: winners})
 		return
 	}
 	g.Phase = PhaseReview

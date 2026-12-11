@@ -24,6 +24,7 @@ type player struct {
 	ready     bool
 	connected bool
 	joinedAt  int
+	team      int
 }
 
 // Seat ist ein besetzter Platz, wie ihn die Clients sehen.
@@ -33,7 +34,30 @@ type Seat struct {
 	Color     string `json:"color"`
 	Ready     bool   `json:"ready"`
 	Connected bool   `json:"connected"`
+	Team      int    `json:"team"`
 }
+
+// Variant ist die Spielvariante, die der Gastgeber wählt.
+type Variant struct {
+	Mode       string `json:"mode"` // world, rounds, mission
+	RoundLimit int    `json:"roundLimit"`
+	Teams      bool   `json:"teams"`
+}
+
+// Allowed sagt, welche Varianten das Admin-Panel freigegeben hat.
+type Allowed struct {
+	Rounds  bool `json:"rounds"`
+	Mission bool `json:"mission"`
+	Teams   bool `json:"teams"`
+}
+
+// Grenzen für Varianten (gleich wie im Spielpaket).
+const (
+	MinRoundLimit     = 3
+	MaxRoundLimit     = 50
+	DefaultRoundLimit = 12
+	MaxTeams          = 5
+)
 
 type Spectator struct {
 	PlayerID  string `json:"playerId"`
@@ -49,6 +73,8 @@ type State struct {
 	MapID      string            `json:"mapId"`
 	Maps       []gamemap.Summary `json:"maps"`
 	InGame     bool              `json:"inGame"`
+	Variant    Variant           `json:"variant"`
+	Allowed    Allowed           `json:"allowed"`
 }
 
 // MapSource liefert die aktuell verfügbaren Karten.
@@ -63,10 +89,16 @@ type Lobby struct {
 	mapID       string
 	maps        MapSource
 	inGame      bool
+	variant     Variant
+	allowed     Allowed
 }
 
 func New(maps MapSource, defaultMapID string) *Lobby {
-	return &Lobby{players: map[string]*player{}, byToken: map[string]*player{}, maps: maps, mapID: defaultMapID}
+	return &Lobby{
+		players: map[string]*player{}, byToken: map[string]*player{}, maps: maps, mapID: defaultMapID,
+		variant: Variant{Mode: "world", RoundLimit: DefaultRoundLimit},
+		allowed: Allowed{Rounds: true, Mission: true, Teams: true},
+	}
 }
 
 func randomID() string {
@@ -163,7 +195,101 @@ func (l *Lobby) TakeSeat(playerID string, seat int) error {
 	if p.color == "" || l.colorTaken(p.color, p) {
 		p.color = l.firstFreeColor(p)
 	}
+	if p.team == 0 {
+		p.team = seat%2 + 1
+	}
 	return nil
+}
+
+// SetTeam wählt das Team (1 bis 5) für eine Teampartie.
+func (l *Lobby) SetTeam(playerID string, team int) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.inGame {
+		return errGameRunning
+	}
+	p, ok := l.players[playerID]
+	if !ok || p.seat < 0 {
+		return errors.New("Nur Spieler mit Platz wählen ein Team.")
+	}
+	if team < 1 || team > MaxTeams {
+		return errors.New("Dieses Team gibt es nicht.")
+	}
+	p.team = team
+	p.ready = false
+	return nil
+}
+
+// SetVariant: der Gastgeber wählt Siegbedingung, Rundenlimit und Teams.
+func (l *Lobby) SetVariant(playerID string, v Variant) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.inGame {
+		return errGameRunning
+	}
+	if l.hostID() != playerID {
+		return errors.New("Nur der Gastgeber wählt die Spielvariante.")
+	}
+	if err := l.allowed.check(v); err != nil {
+		return err
+	}
+	if v.RoundLimit == 0 {
+		v.RoundLimit = l.variant.RoundLimit
+	}
+	if v.RoundLimit < MinRoundLimit || v.RoundLimit > MaxRoundLimit {
+		return fmt.Errorf("Das Rundenlimit muss zwischen %d und %d liegen.", MinRoundLimit, MaxRoundLimit)
+	}
+	if v != l.variant {
+		for _, p := range l.players {
+			p.ready = false
+		}
+	}
+	l.variant = v
+	return nil
+}
+
+func (a Allowed) check(v Variant) error {
+	switch v.Mode {
+	case "world":
+	case "rounds":
+		if !a.Rounds {
+			return errors.New("Das Rundenlimit ist im Admin-Panel abgeschaltet.")
+		}
+	case "mission":
+		if !a.Mission {
+			return errors.New("Geheime Missionen sind im Admin-Panel abgeschaltet.")
+		}
+	default:
+		return errors.New("Unbekannte Spielvariante.")
+	}
+	if v.Teams && !a.Teams {
+		return errors.New("Teampartien sind im Admin-Panel abgeschaltet.")
+	}
+	if v.Teams && v.Mode == "mission" {
+		return errors.New("Geheime Missionen gibt es nur ohne Teams.")
+	}
+	return nil
+}
+
+// SetAllowed übernimmt die Freigaben aus dem Admin-Panel. Eine nicht mehr
+// erlaubte Variante fällt auf Weltherrschaft ohne Teams zurück.
+func (l *Lobby) SetAllowed(a Allowed) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.allowed = a
+	if l.allowed.check(l.variant) != nil {
+		l.variant.Mode, l.variant.Teams = "world", false
+		for _, p := range l.players {
+			p.ready = false
+		}
+	}
+}
+
+// AllowedVariants liefert die Freigaben.
+func (l *Lobby) AllowedVariants() Allowed {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.allowed
 }
 
 func (l *Lobby) LeaveSeat(playerID string) error {
@@ -176,7 +302,7 @@ func (l *Lobby) LeaveSeat(playerID string) error {
 	if !ok || p.seat < 0 {
 		return errors.New("Du sitzt auf keinem Platz.")
 	}
-	p.seat, p.color, p.ready = -1, "", false
+	p.seat, p.color, p.ready, p.team = -1, "", false, 0
 	return nil
 }
 
@@ -276,15 +402,15 @@ func (l *Lobby) HostID() string {
 }
 
 // StartCheck prüft, ob eine Partie beginnen kann, und liefert die Plätze in
-// Sitzreihenfolge und die gewählte Karte.
-func (l *Lobby) StartCheck(playerID string) ([]Seat, string, error) {
+// Sitzreihenfolge, die gewählte Karte und die Variante.
+func (l *Lobby) StartCheck(playerID string) ([]Seat, string, Variant, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.inGame {
-		return nil, "", errGameRunning
+		return nil, "", Variant{}, errGameRunning
 	}
 	if l.hostID() != playerID {
-		return nil, "", errors.New("Nur der Gastgeber startet die Partie.")
+		return nil, "", Variant{}, errors.New("Nur der Gastgeber startet die Partie.")
 	}
 	var seats []Seat
 	for i := 0; i < MaxSeats; i++ {
@@ -293,14 +419,23 @@ func (l *Lobby) StartCheck(playerID string) ([]Seat, string, error) {
 			continue
 		}
 		if !p.ready || !p.connected {
-			return nil, "", fmt.Errorf("%s ist noch nicht bereit.", p.name)
+			return nil, "", Variant{}, fmt.Errorf("%s ist noch nicht bereit.", p.name)
 		}
-		seats = append(seats, Seat{p.id, p.name, p.color, p.ready, p.connected})
+		seats = append(seats, Seat{p.id, p.name, p.color, p.ready, p.connected, p.team})
 	}
 	if len(seats) < 2 {
-		return nil, "", errors.New("Für eine Partie braucht es mindestens 2 Spieler mit Platz.")
+		return nil, "", Variant{}, errors.New("Für eine Partie braucht es mindestens 2 Spieler mit Platz.")
 	}
-	return seats, l.mapID, nil
+	if l.variant.Teams {
+		teams := map[int]bool{}
+		for _, s := range seats {
+			teams[s.Team] = true
+		}
+		if len(teams) < 2 {
+			return nil, "", Variant{}, errors.New("Für eine Teampartie braucht es mindestens 2 Teams.")
+		}
+	}
+	return seats, l.mapID, l.variant, nil
 }
 
 // Name liefert den Namen eines Spielers, leer wenn unbekannt oder ohne Namen.
@@ -323,10 +458,12 @@ func (l *Lobby) State() State {
 		MapID:      l.mapID,
 		Maps:       l.maps(),
 		InGame:     l.inGame,
+		Variant:    l.variant,
+		Allowed:    l.allowed,
 	}
 	for _, p := range l.ordered() {
 		if p.seat >= 0 && p.seat < len(s.Seats) {
-			s.Seats[p.seat] = &Seat{p.id, p.name, p.color, p.ready, p.connected}
+			s.Seats[p.seat] = &Seat{p.id, p.name, p.color, p.ready, p.connected, p.team}
 		} else {
 			s.Spectators = append(s.Spectators, Spectator{p.id, p.name, p.connected})
 		}

@@ -299,6 +299,14 @@ func (s *Server) handleMessage(c *client, msg clientMessage) {
 		err = s.lobby.SetReady(c.playerID, msg.Ready)
 	case "selectMap":
 		err = s.lobby.SelectMap(c.playerID, msg.MapID)
+	case "setTeam":
+		err = s.lobby.SetTeam(c.playerID, msg.Team)
+	case "setVariant":
+		if msg.Variant == nil {
+			err = errors.New("Variante fehlt.")
+		} else {
+			err = s.lobby.SetVariant(c.playerID, *msg.Variant)
+		}
 	case "chat":
 		s.handleChat(c, msg.Text)
 		return
