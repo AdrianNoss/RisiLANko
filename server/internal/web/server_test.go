@@ -20,13 +20,18 @@ import (
 
 func testServer(t *testing.T) *httptest.Server {
 	t.Helper()
+	return testServerWith(t, Timing{})
+}
+
+func testServerWith(t *testing.T, timing Timing) *httptest.Server {
+	t.Helper()
 	maps, rejected, err := gamemap.LoadAll(filepath.Join("..", "..", "..", "maps"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	clientDir := t.TempDir()
 	_ = os.WriteFile(filepath.Join(clientDir, "index.html"), []byte("<h1>RisiLANko</h1>"), 0o644)
-	s := New(Config{ClientDir: clientDir, AdminPassword: "geheim"}, maps, rejected, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	s := New(Config{ClientDir: clientDir, AdminPassword: "geheim", Timing: timing}, maps, rejected, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	ts := httptest.NewServer(s.Handler())
 	t.Cleanup(ts.Close)
 	return ts
@@ -228,5 +233,32 @@ func TestAdminEndGame(t *testing.T) {
 	res, _ := http.DefaultClient.Do(req)
 	if res.StatusCode != http.StatusConflict {
 		t.Fatalf("ohne Partie 409 erwartet, %s", res.Status)
+	}
+}
+
+func TestAdminSettings(t *testing.T) {
+	ts := testServer(t)
+	post := func(body string) int {
+		req, _ := http.NewRequest("POST", ts.URL+"/api/admin/settings", strings.NewReader(body))
+		req.Header.Set("X-Admin-Password", "geheim")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.StatusCode
+	}
+	if code := post(`{"planSeconds":5,"placeSeconds":60,"autoDiceSeconds":8,"smallBattle":0}`); code != http.StatusBadRequest {
+		t.Fatalf("Planungszeit unter 10 s muss abgelehnt werden: %d", code)
+	}
+	if code := post(`{"planSeconds":90,"placeSeconds":60,"autoDiceSeconds":0,"smallBattle":5}`); code != http.StatusOK {
+		t.Fatalf("gültige Werte müssen gespeichert werden: %d", code)
+	}
+	req, _ := http.NewRequest("GET", ts.URL+"/api/admin/overview", nil)
+	req.Header.Set("X-Admin-Password", "geheim")
+	res, _ := http.DefaultClient.Do(req)
+	var o struct{ Settings Settings }
+	_ = json.NewDecoder(res.Body).Decode(&o)
+	if o.Settings.PlanSeconds != 90 || o.Settings.AutoDiceSeconds != 0 || o.Settings.SmallBattle != 5 {
+		t.Fatalf("Werte nicht übernommen: %+v", o.Settings)
 	}
 }

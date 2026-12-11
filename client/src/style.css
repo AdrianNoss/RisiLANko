@@ -312,3 +312,15 @@ input, select { background: #fbf5e6; border: 1px solid var(--ink-soft); padding:
 .g-log .big { font-size: 1rem; }
 .victory { text-align: center; border: 2px solid var(--seal); padding: 0.6rem; margin-bottom: 0.6rem; }
 .victory h2 { color: var(--seal); font-size: 1.6rem; }
+
+.settings { display: grid; gap: 0.7rem; }
+.setting { display: grid; gap: 0.15rem; }
+.setting input { width: 7rem; }
+.setting small { font-size: 0.8rem; }
+
+.map-territory.fighting { stroke: var(--seal); stroke-width: 7; }
+.die.still { animation: none; }
+.battle-controls { margin-top: 0.6rem; align-items: center; justify-content: center; }
+.dice-button { font-size: 1.1rem; padding: 0.4rem 1.2rem; }
+.ready { font-size: 0.8rem; color: var(--ink-soft); font-style: italic; }
+.ready.yes { color: #3f6e3a; font-style: normal; font-weight: bold; }

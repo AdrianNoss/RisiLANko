@@ -47,6 +47,10 @@ type Server struct {
 	timer    *time.Timer
 	deadline time.Time
 	phaseSeq int
+
+	// Würfeln-Knopf: Signal an den wartenden Kampf, Rückzugswunsch.
+	diceSignal       chan struct{}
+	retreatRequested bool
 }
 
 type client struct {
@@ -55,7 +59,7 @@ type client struct {
 }
 
 func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejected, log *slog.Logger) *Server {
-	s := &Server{cfg: cfg, maps: maps, rejected: rejected, log: log, clients: map[*client]struct{}{}, timing: cfg.Timing}
+	s := &Server{cfg: cfg, maps: maps, rejected: rejected, log: log, clients: map[*client]struct{}{}, timing: cfg.Timing, diceSignal: make(chan struct{}, 1)}
 	if s.timing == (Timing{}) {
 		s.timing = DefaultTiming()
 	}
@@ -87,6 +91,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /maps/{id}/map.svg", s.handleMapSVG)
 	mux.HandleFunc("GET /api/admin/overview", s.requireAdmin(s.handleAdminOverview))
 	mux.HandleFunc("POST /api/admin/end-game", s.requireAdmin(s.handleAdminEndGame))
+	mux.HandleFunc("POST /api/admin/settings", s.requireAdmin(s.handleAdminSettings))
 	mux.HandleFunc("GET /", s.handleStatic)
 	return mux
 }
@@ -159,12 +164,14 @@ func (s *Server) handleAdminOverview(w http.ResponseWriter, _ *http.Request) {
 	if s.game != nil {
 		running = map[string]any{"phase": s.game.Phase, "round": s.game.Round, "mapId": s.game.Map.ID}
 	}
+	settings := s.settingsLocked()
 	s.gameMu.Unlock()
 	writeJSON(w, map[string]any{
 		"maps":         s.mapSummaries(),
 		"rejectedMaps": nonNil(s.rejected),
 		"lobby":        s.lobby.State(),
 		"game":         running,
+		"settings":     settings,
 	})
 }
 
@@ -303,6 +310,10 @@ func (s *Server) handleMessage(c *client, msg clientMessage) {
 		}
 	case "backToLobby":
 		err = s.backToLobby(c.playerID, false)
+	case "dice":
+		if err = s.dice(c.playerID, msg.Action); err == nil {
+			return
+		}
 	default:
 		err = errors.New("Unbekannte Nachricht.")
 	}

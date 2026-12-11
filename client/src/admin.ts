@@ -8,6 +8,59 @@ interface Overview {
   rejectedMaps: { folder: string; problems: string[] }[];
   lobby: LobbyState;
   game: { phase: string; round: number; mapId: string } | null;
+  settings: Settings;
+}
+
+interface Settings {
+  planSeconds: number;
+  placeSeconds: number;
+  autoDiceSeconds: number;
+  smallBattle: number;
+}
+
+const SETTING_FIELDS: { key: keyof Settings; label: string; hint: string; min: number; max: number }[] = [
+  { key: 'planSeconds', label: 'Planungszeit (Sekunden)', hint: 'Zeit pro Runde zum Planen.', min: 10, max: 600 },
+  { key: 'placeSeconds', label: 'Aufstellungszeit (Sekunden)', hint: 'Zeit zum Verteilen der Startarmeen.', min: 10, max: 600 },
+  { key: 'autoDiceSeconds', label: 'Automatisch würfeln nach (Sekunden)', hint: '0 schaltet das automatische Würfeln ab. Getrennte Spieler würfeln immer automatisch.', min: 0, max: 120 },
+  { key: 'smallBattle', label: 'Kleine Kämpfe automatisch unter (Armeen je Seite)', hint: '0 = aus. Sonst laufen Kämpfe, in denen beide Seiten weniger Armeen haben, ohne Würfeln-Knopf.', min: 0, max: 100 },
+];
+
+function settingsPanel(current: Settings): HTMLElement {
+  const inputs = new Map<keyof Settings, HTMLInputElement>();
+  const status = h('p', { class: 'hint' });
+  const form = h(
+    'form',
+    {
+      class: 'settings',
+      onsubmit: async (e: Event) => {
+        e.preventDefault();
+        const body: Record<string, number> = {};
+        for (const [key, input] of inputs) body[key] = Number(input.value);
+        const res = await fetch('/api/admin/settings', {
+          method: 'POST',
+          headers: { 'X-Admin-Password': sessionStorage.getItem(PASSWORD_KEY) ?? '', 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = (await res.json()) as { error?: string };
+        status.className = res.ok ? 'hint' : 'error';
+        status.textContent = res.ok ? 'Gespeichert. Gilt ab der nächsten Phase bzw. dem nächsten Wurf, bis zum Neustart des Servers.' : (data.error ?? 'Speichern fehlgeschlagen.');
+      },
+    },
+    ...SETTING_FIELDS.map((f) => {
+      const input = h('input', { type: 'number', min: String(f.min), max: String(f.max), value: String(current[f.key]), required: true });
+      inputs.set(f.key, input);
+      return h('label', { class: 'setting' }, h('span', {}, f.label), input, h('small', { class: 'hint' }, f.hint));
+    }),
+    h('button', { type: 'submit', class: 'primary' }, 'Speichern'),
+    status,
+  );
+  return h(
+    'section',
+    { class: 'panel' },
+    h('h2', {}, 'Regelwerte'),
+    form,
+    h('p', { class: 'soon' }, 'Startarmeen, Kartenwerte, Rundenlimit und Sprecher kommen in einer späteren Version.'),
+  );
 }
 
 const PASSWORD_KEY = 'risilanko.admin';
@@ -111,7 +164,7 @@ function renderOverview(o: Overview): void {
         h('p', { class: 'soon' }, 'Pausieren und Plätze freigeben kommen in einer späteren Version.'),
       ),
       placeholder('Spielvarianten', 'Weltherrschaft, Rundenlimit, Mission und Team ein- und ausschalten, Missionsliste bearbeiten.'),
-      placeholder('Regelwerte', 'Planungszeit, Startarmeen, Kartenwerte und Gebietsbonus, Rundenlimit, Wartezeit fürs automatische Würfeln, Grenze für schnelle kleine Kämpfe, Sprecher.'),
+      settingsPanel(o.settings),
       placeholder('Voreinstellungen', 'Kombinationen als Preset speichern, zum Beispiel „Schnelle Runde“ oder „Langer Abend“.'),
     ),
   );

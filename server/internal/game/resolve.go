@@ -30,6 +30,8 @@ type Event struct {
 	Defenders int    `json:"defenders,omitempty"`
 	Rolls     []Roll `json:"rolls,omitempty"`
 	Winner    string `json:"winner,omitempty"`
+	// Der Angreifer hat sich zurückgezogen.
+	Retreat bool `json:"retreat,omitempty"`
 	// Öffentlich sichtbare Angriffe beim Ausmarsch (ohne Vorstöße)
 	Attacks []Attack `json:"attacks,omitempty"`
 	// Neuer Stand der betroffenen Gebiete nach diesem Schritt
@@ -60,11 +62,68 @@ type force struct {
 	done    bool
 }
 
+// Decision ist die Entscheidung vor einem Wurf.
+type Decision int
+
+const (
+	// DecideRoll: es wird gewürfelt.
+	DecideRoll Decision = iota
+	// DecideRetreat: der Angreifer zieht sich zurück.
+	DecideRetreat
+)
+
+// LiveBattle ist der Kampf, der gerade läuft. Der Server zeigt ihn allen und
+// trägt ein, wer schon gewürfelt hat.
+type LiveBattle struct {
+	Kind     string   `json:"kind"` // clash oder battle
+	Stage    int      `json:"stage"`
+	Attacker string   `json:"attacker"`
+	Defender string   `json:"defender"`
+	From     []string `json:"from"`
+	Target   string   `json:"target"`
+	// Armeen zu Beginn und jetzt
+	StartArmies    int    `json:"startArmies"`
+	StartDefenders int    `json:"startDefenders"`
+	Armies         int    `json:"armies"`
+	Defenders      int    `json:"defenders"`
+	Rolls          []Roll `json:"rolls"`
+	// Rückzug ist nur bei Angriffen möglich, nicht im Grenzgefecht.
+	CanRetreat bool `json:"canRetreat"`
+	// Vom Server gesetzt: wer für den nächsten Wurf schon bereit ist, bis wann
+	// automatisch gewürfelt wird (Unix-ms, 0 = ohne Zeitlimit), ob
+	// durchgekämpft wird und ob gerade auf die Knöpfe gewartet wird.
+	AttackerReady bool  `json:"attackerReady"`
+	DefenderReady bool  `json:"defenderReady"`
+	Deadline      int64 `json:"deadline"`
+	Blitz         bool  `json:"blitz"`
+	Waiting       bool  `json:"waiting"`
+}
+
+// Roller entscheidet vor jedem Wurf, ob gewürfelt oder zurückgezogen wird.
+// Der Server wartet hier auf den Würfeln-Knopf; Tests würfeln sofort.
+type Roller interface {
+	Next(b *LiveBattle) Decision
+}
+
+// AutoRoller würfelt sofort und zieht sich nie zurück.
+type AutoRoller struct{}
+
+func (AutoRoller) Next(*LiveBattle) Decision { return DecideRoll }
+
 type resolution struct {
 	g         *Game
-	events    []Event
+	roller    Roller
+	emit      func(Event)
 	conquered map[string]bool
 	lastLoser map[string]string // ausgeschiedener Spieler -> wer sein letztes Gebiet nahm
+}
+
+// add hängt einen Schritt an und meldet ihn sofort (Live-Anzeige).
+func (r *resolution) add(ev Event) {
+	r.g.Events = append(r.g.Events, ev)
+	if r.emit != nil {
+		r.emit(ev)
+	}
 }
 
 func (g *Game) snapshot() map[string]TerritoryState {
@@ -85,8 +144,9 @@ func (g *Game) change(ids ...string) []Change {
 }
 
 // EndPhase beendet die laufende Phase. Verteilphase: Armeen werden gesetzt und
-// die erste Runde beginnt. Planung: die Runde wird aufgelöst und der
-// Rückblick beginnt. Rückblick: die nächste Runde beginnt.
+// die erste Runde beginnt. Planung: die Runde wird sofort aufgelöst (ohne
+// Warten auf Würfeln-Knöpfe) und der Rückblick beginnt. Rückblick: die
+// nächste Runde beginnt.
 func (g *Game) EndPhase() {
 	switch g.Phase {
 	case PhasePlacement:
@@ -95,10 +155,19 @@ func (g *Game) EndPhase() {
 		g.applyReinforcements()
 		g.startPlanning()
 	case PhasePlanning:
-		g.resolveRound()
+		g.StartResolution()
+		g.Resolve(AutoRoller{}, nil)
 	case PhaseReview:
 		g.startPlanning()
 	}
+}
+
+// StartResolution beendet die Planung. Danach muss Resolve aufgerufen werden.
+func (g *Game) StartResolution() {
+	g.Phase = PhaseResolving
+	g.Before = g.snapshot()
+	g.Events = nil
+	g.Live = nil
 }
 
 // applyReinforcements setzt Verstärkungen und Kartentausch aller Spieler.
@@ -140,10 +209,10 @@ func (g *Game) applyReinforcements() {
 	}
 }
 
-func (g *Game) resolveRound() {
-	g.Before = g.snapshot()
-	g.Events = nil
-	r := &resolution{g: g, conquered: map[string]bool{}, lastLoser: map[string]string{}}
+// Resolve löst die Runde Schritt für Schritt auf. roller entscheidet vor
+// jedem Wurf, emit (optional) erfährt jeden fertigen Schritt sofort.
+func (g *Game) Resolve(roller Roller, emit func(Event)) {
+	r := &resolution{g: g, roller: roller, emit: emit, conquered: map[string]bool{}, lastLoser: map[string]string{}}
 
 	// Befehle sichern, bevor die Verstärkung den Besitz verändert (tut sie nicht,
 	// aber Kartentausch entfernt Karten aus der Hand).
@@ -157,7 +226,11 @@ func (g *Game) resolveRound() {
 	}
 
 	g.applyReinforcements()
-	r.events = g.Events
+	if emit != nil {
+		for _, ev := range g.Events {
+			emit(ev)
+		}
+	}
 
 	// Ausmarsch: gebundene Armeen verlassen ihre Startgebiete.
 	var forces []*force
@@ -191,7 +264,7 @@ func (g *Game) resolveRound() {
 		}
 	}
 	if len(public) > 0 {
-		r.events = append(r.events, Event{Kind: "march", Attacks: public, Changes: g.change(slices.Sorted(maps.Keys(marched))...)})
+		r.add(Event{Kind: "march", Attacks: public, Changes: g.change(slices.Sorted(maps.Keys(marched))...)})
 	}
 
 	r.borderClashes(forces)
@@ -200,7 +273,7 @@ func (g *Game) resolveRound() {
 	r.surges(orders)
 	r.moves(orders)
 	r.finishRound()
-	g.Events = r.events
+	g.Live = nil
 }
 
 func (r *resolution) borderClashes(forces []*force) {
@@ -233,7 +306,9 @@ func (r *resolution) borderClashes(forces []*force) {
 // zurückgebliebenen Verteidiger.
 func (r *resolution) clash(a, b *force) {
 	ev := Event{Kind: "clash", Stage: StageBorderClash, Player: a.player, Opponent: b.player, From: []string{b.target}, Target: a.target, Armies: a.armies, Defenders: b.armies}
+	live := r.startLive(ev, false)
 	for a.armies > 0 && b.armies > 0 {
+		r.roller.Next(live) // im Grenzgefecht gibt es keinen Rückzug
 		ad := r.dice(min(3, a.armies))
 		bd := r.dice(min(3, b.armies))
 		roll := Roll{A: ad, D: bd}
@@ -251,6 +326,7 @@ func (r *resolution) clash(a, b *force) {
 		a.armies = max(0, a.armies-roll.ALoss)
 		b.armies = max(0, b.armies-roll.DLoss)
 		ev.Rolls = append(ev.Rolls, roll)
+		live.Rolls, live.Armies, live.Defenders = ev.Rolls, a.armies, b.armies
 	}
 	switch {
 	case a.armies > 0:
@@ -262,7 +338,20 @@ func (r *resolution) clash(a, b *force) {
 	default:
 		a.done, b.done = true, true
 	}
-	r.events = append(r.events, ev)
+	r.g.Live = nil
+	r.add(ev)
+}
+
+// startLive macht einen Kampf zum laufenden Kampf, den alle sehen.
+func (r *resolution) startLive(ev Event, canRetreat bool) *LiveBattle {
+	live := &LiveBattle{
+		Kind: ev.Kind, Stage: ev.Stage, Attacker: ev.Player, Defender: ev.Opponent,
+		From: ev.From, Target: ev.Target,
+		StartArmies: ev.Armies, StartDefenders: ev.Defenders, Armies: ev.Armies, Defenders: ev.Defenders,
+		Rolls: []Roll{}, CanRetreat: canRetreat,
+	}
+	r.g.Live = live
+	return live
 }
 
 func (r *resolution) multiFront(forces []*force) {
@@ -363,7 +452,7 @@ func (r *resolution) moves(orders map[string]*Orders) {
 		}
 		from.Armies -= n
 		to.Armies += n
-		r.events = append(r.events, Event{Kind: "move", Player: p.ID, From: []string{m.From}, Target: m.To, Armies: n, Changes: r.g.change(m.From, m.To)})
+		r.add(Event{Kind: "move", Player: p.ID, From: []string{m.From}, Target: m.To, Armies: n, Changes: r.g.change(m.From, m.To)})
 	}
 }
 
@@ -382,11 +471,16 @@ func (r *resolution) battle(stage int, player string, sources []string, target s
 		ev.Kind = "move"
 		ev.Opponent, ev.Defenders = "", 0
 		ev.Changes = r.g.change(target)
-		r.events = append(r.events, ev)
+		r.add(ev)
 		return
 	}
 	defender := t.Owner
+	live := r.startLive(ev, true)
 	for armies > 0 && t.Armies > 0 {
+		if r.roller.Next(live) == DecideRetreat {
+			ev.Retreat = true
+			break
+		}
 		ad := r.dice(min(3, armies))
 		dd := r.dice(min(2, t.Armies))
 		roll := Roll{A: ad, D: dd}
@@ -400,8 +494,20 @@ func (r *resolution) battle(stage int, player string, sources []string, target s
 		armies -= roll.ALoss
 		t.Armies -= roll.DLoss
 		ev.Rolls = append(ev.Rolls, roll)
+		live.Rolls, live.Armies, live.Defenders = ev.Rolls, armies, t.Armies
 	}
-	if armies > 0 {
+	r.g.Live = nil
+	changed := []string{target}
+	switch {
+	case ev.Retreat:
+		// Die übrigen Angreifer kehren ins erste Startgebiet zurück, wenn es
+		// noch dem Angreifer gehört; sonst sind sie verloren.
+		ev.Winner = defender
+		if home := r.g.Territories[sources[0]]; home.Owner == player {
+			home.Armies += armies
+			changed = append(changed, sources[0])
+		}
+	case armies > 0:
 		t.Owner = player
 		t.Armies = armies
 		ev.Winner = player
@@ -409,11 +515,11 @@ func (r *resolution) battle(stage int, player string, sources []string, target s
 		if r.g.territoryCount(defender) == 0 {
 			r.lastLoser[defender] = player
 		}
-	} else {
+	default:
 		ev.Winner = defender
 	}
-	ev.Changes = r.g.change(target)
-	r.events = append(r.events, ev)
+	ev.Changes = r.g.change(changed...)
+	r.add(ev)
 }
 
 // dice würfelt n Würfel, absteigend sortiert.
@@ -432,7 +538,7 @@ func (r *resolution) finishRound() {
 	for _, p := range g.Active() {
 		if r.conquered[p.ID] {
 			g.drawCard(p)
-			r.events = append(r.events, Event{Kind: "card", Player: p.ID})
+			r.add(Event{Kind: "card", Player: p.ID})
 		}
 	}
 	for _, p := range g.Active() {
@@ -446,7 +552,7 @@ func (r *resolution) finishRound() {
 			g.discard = append(g.discard, p.Cards...)
 		}
 		p.Cards = nil
-		r.events = append(r.events, Event{Kind: "eliminated", Player: p.ID, Opponent: r.lastLoser[p.ID]})
+		r.add(Event{Kind: "eliminated", Player: p.ID, Opponent: r.lastLoser[p.ID]})
 	}
 	for _, p := range g.Players {
 		p.Orders, p.Submitted = nil, false
@@ -454,7 +560,7 @@ func (r *resolution) finishRound() {
 	if active := g.Active(); len(active) == 1 {
 		g.Winner = active[0].ID
 		g.Phase = PhaseFinished
-		r.events = append(r.events, Event{Kind: "victory", Player: g.Winner})
+		r.add(Event{Kind: "victory", Player: g.Winner})
 		return
 	}
 	g.Phase = PhaseReview

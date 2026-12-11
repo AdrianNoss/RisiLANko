@@ -11,6 +11,8 @@ const (
 	PhasePlacement Phase = "placement"
 	// PhasePlanning: alle planen gleichzeitig und verdeckt.
 	PhasePlanning Phase = "planning"
+	// PhaseResolving: die Runde wird Kampf für Kampf aufgelöst, alle schauen zu.
+	PhaseResolving Phase = "resolving"
 	// PhaseReview: die aufgelöste Runde wird allen gezeigt.
 	PhaseReview Phase = "review"
 	// PhaseFinished: die Partie ist entschieden.

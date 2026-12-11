@@ -9,6 +9,8 @@
 //	RISILANKO_DEV_ORIGINS     zusätzlich erlaubte WebSocket-Origins, kommagetrennt (nur Entwicklung)
 //	RISILANKO_PLAN_SECONDS    Planungszeit pro Runde, Standard 60
 //	RISILANKO_PLACE_SECONDS   Zeit zum Verteilen der Startarmeen, Standard 60
+//	RISILANKO_DICE_SECONDS    Wartezeit auf den Würfeln-Knopf, danach automatisch; 0 = aus; Standard 8
+//	RISILANKO_SMALL_BATTLE    Kämpfe mit weniger Armeen je Seite laufen ohne Knopf; 0 = aus (Standard)
 package main
 
 import (
@@ -49,6 +51,19 @@ func secondsEnv(log *slog.Logger, key string, fallback time.Duration) time.Durat
 	return time.Duration(n) * time.Second
 }
 
+func intEnv(log *slog.Logger, key string, fallback, lo, hi int) int {
+	v := os.Getenv(key)
+	if v == "" {
+		return fallback
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < lo || n > hi {
+		log.Warn("Ungültiger Wert, nehme Standard", "variable", key, "wert", v)
+		return fallback
+	}
+	return n
+}
+
 func main() {
 	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
 
@@ -87,6 +102,8 @@ func main() {
 	timing := web.DefaultTiming()
 	timing.Planning = secondsEnv(log, "RISILANKO_PLAN_SECONDS", timing.Planning)
 	timing.Placement = secondsEnv(log, "RISILANKO_PLACE_SECONDS", timing.Placement)
+	timing.AutoDice = time.Duration(intEnv(log, "RISILANKO_DICE_SECONDS", int(timing.AutoDice/time.Second), 0, 120)) * time.Second
+	timing.SmallBattle = intEnv(log, "RISILANKO_SMALL_BATTLE", 0, 0, 100)
 
 	srv := web.New(web.Config{
 		Timing:        timing,

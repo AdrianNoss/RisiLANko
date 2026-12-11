@@ -8,23 +8,31 @@ import (
 	"github.com/AdrianNoss/RisiLANko/server/internal/game"
 )
 
-// Timing legt die Dauer der Phasen fest.
+// Timing legt Phasendauer und Würfelregeln fest. Das Admin-Panel kann die
+// Werte zur Laufzeit ändern; sie gelten ab der nächsten Phase bzw. dem
+// nächsten Wurf.
 type Timing struct {
 	Placement time.Duration
 	Planning  time.Duration
-	// Rückblick: Grundzeit plus Zeit je Kampf, höchstens ReviewMax.
-	ReviewBase      time.Duration
-	ReviewPerBattle time.Duration
-	ReviewMax       time.Duration
+	// Rückblick nach der Live-Auflösung
+	Review time.Duration
+	// Wartezeit auf den Würfeln-Knopf, danach wird automatisch gewürfelt.
+	// 0 = kein automatisches Würfeln (wer getrennt ist, würfelt trotzdem automatisch).
+	AutoDice time.Duration
+	// Pause zwischen automatischen Würfen, damit alle mitsehen.
+	RollPace time.Duration
+	// Kämpfe, in denen beide Seiten weniger Armeen haben, laufen ohne Knopf.
+	// 0 = aus.
+	SmallBattle int
 }
 
 func DefaultTiming() Timing {
 	return Timing{
-		Placement:       60 * time.Second,
-		Planning:        60 * time.Second,
-		ReviewBase:      5 * time.Second,
-		ReviewPerBattle: 3 * time.Second,
-		ReviewMax:       90 * time.Second,
+		Placement: 60 * time.Second,
+		Planning:  60 * time.Second,
+		Review:    6 * time.Second,
+		AutoDice:  8 * time.Second,
+		RollPace:  600 * time.Millisecond,
 	}
 }
 
@@ -104,6 +112,7 @@ func (s *Server) backToLobby(playerID string, force bool) error {
 	}
 	s.game = nil
 	s.phaseSeq++
+	s.signalDice() // ein wartender Kampf der alten Partie beendet sich
 	s.lobby.SetInGame(false)
 	s.broadcastGameLocked()
 	return nil
@@ -128,8 +137,39 @@ func (s *Server) checkAllSubmittedLocked() {
 }
 
 func (s *Server) endPhaseLocked() {
-	s.game.EndPhase()
+	g := s.game
+	if g.Phase == game.PhasePlanning {
+		// Die Auflösung läuft in einer eigenen Goroutine, weil sie auf die
+		// Würfeln-Knöpfe wartet.
+		if s.timer != nil {
+			s.timer.Stop()
+		}
+		s.phaseSeq++
+		s.deadline = time.Time{}
+		g.StartResolution()
+		go s.runResolution(g)
+		return
+	}
+	g.EndPhase()
 	s.schedulePhaseLocked()
+}
+
+func (s *Server) runResolution(g *game.Game) {
+	s.gameMu.Lock()
+	defer s.gameMu.Unlock()
+	if s.game != g {
+		return
+	}
+	g.Resolve(&liveRoller{s: s, g: g}, func(game.Event) {
+		if s.game == g {
+			s.broadcastGameLocked()
+		}
+	})
+	if s.game != g {
+		return
+	}
+	s.schedulePhaseLocked()
+	s.broadcastGameLocked()
 }
 
 // schedulePhaseLocked stellt den Timer für die aktuelle Phase.
@@ -146,13 +186,7 @@ func (s *Server) schedulePhaseLocked() {
 	case game.PhasePlanning:
 		d = s.timing.Planning
 	case game.PhaseReview:
-		battles := 0
-		for _, e := range g.Events {
-			if e.Kind == "battle" || e.Kind == "clash" {
-				battles++
-			}
-		}
-		d = min(s.timing.ReviewMax, s.timing.ReviewBase+time.Duration(battles)*s.timing.ReviewPerBattle)
+		d = s.timing.Review
 	default:
 		s.deadline = time.Time{}
 		return
@@ -209,5 +243,6 @@ func (s *Server) playerConnectionChanged() {
 		return
 	}
 	s.checkAllSubmittedLocked()
+	s.signalDice()
 	s.broadcastGameLocked()
 }
