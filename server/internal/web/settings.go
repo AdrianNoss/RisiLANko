@@ -20,6 +20,8 @@ type Settings struct {
 	AutoDiceSeconds  int `json:"autoDiceSeconds"`
 	SmallBattle      int `json:"smallBattle"`
 	ConfirmSeconds   int `json:"confirmSeconds"`
+	// Durchkämpfen erlaubt (Knopf in der Kampfansicht)
+	AllowBlitz bool `json:"allowBlitz"`
 	// Freigegebene Spielvarianten
 	AllowRounds  bool `json:"allowRounds"`
 	AllowMission bool `json:"allowMission"`
@@ -39,6 +41,7 @@ func (s *Server) settingsLocked() Settings {
 		AutoDiceSeconds:  int(s.timing.AutoDice / time.Second),
 		SmallBattle:      s.timing.SmallBattle,
 		ConfirmSeconds:   int(s.timing.Confirm / time.Second),
+		AllowBlitz:       !s.timing.NoBlitz,
 		AllowRounds:      allowed.Rounds,
 		AllowMission:     allowed.Mission,
 		AllowTeams:       allowed.Teams,
@@ -94,6 +97,7 @@ func (s *Server) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 	s.timing.AutoDice = time.Duration(v.AutoDiceSeconds) * time.Second
 	s.timing.SmallBattle = v.SmallBattle
 	s.timing.Confirm = time.Duration(v.ConfirmSeconds) * time.Second
+	s.timing.NoBlitz = !v.AllowBlitz
 	if v.Dice != nil {
 		s.diceRules = *v.Dice
 	}
@@ -109,7 +113,7 @@ func (s *Server) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 	for _, r := range rooms {
 		r.applySettings(timing, dice, allowed)
 	}
-	s.log.Info("Regelwerte geändert", "planung", v.PlanSeconds, "aufstellung", v.PlaceSeconds, "verstaerkung", v.ReinforceSeconds, "bewegung", v.MoveSeconds, "autoWuerfeln", v.AutoDiceSeconds, "kleineKaempfe", v.SmallBattle, "bestaetigen", v.ConfirmSeconds)
+	s.log.Info("Regelwerte geändert", "planung", v.PlanSeconds, "aufstellung", v.PlaceSeconds, "verstaerkung", v.ReinforceSeconds, "bewegung", v.MoveSeconds, "autoWuerfeln", v.AutoDiceSeconds, "kleineKaempfe", v.SmallBattle, "bestaetigen", v.ConfirmSeconds, "durchkaempfen", v.AllowBlitz)
 	writeJSON(w, saved)
 }
 

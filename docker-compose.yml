@@ -17,6 +17,7 @@ services:
       # Wartezeit auf den Würfeln-Knopf (0 = kein Auto-Würfeln) und Grenze für Kämpfe ohne Knopf (0 = aus)
       RISILANKO_DICE_SECONDS: ${RISILANKO_DICE_SECONDS:-8}
       RISILANKO_SMALL_BATTLE: ${RISILANKO_SMALL_BATTLE:-0}
+      RISILANKO_ALLOW_BLITZ: ${RISILANKO_ALLOW_BLITZ:-1}
       # Höchste Wartezeit auf Bestätigungen zwischen Phasen und Kämpfen in Sekunden (0 = ohne Grenze)
       RISILANKO_CONFIRM_SECONDS: ${RISILANKO_CONFIRM_SECONDS:-60}
       RISILANKO_MAX_SESSIONS: ${RISILANKO_MAX_SESSIONS:-20}

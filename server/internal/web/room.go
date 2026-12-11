@@ -27,6 +27,8 @@ type Timing struct {
 	// Kämpfe, in denen beide Seiten weniger Armeen haben, laufen ohne Knopf.
 	// 0 = aus.
 	SmallBattle int
+	// Durchkämpfen (Blitz) abgeschaltet: jeder Wurf braucht den Würfeln-Knopf.
+	NoBlitz bool
 	// Höchstens so lange wird auf Bestätigungen gewartet (Verstärkung,
 	// Kampfbeginn, Kampfende), danach geht es von selbst weiter. 0 = ohne Grenze.
 	Confirm time.Duration
@@ -58,6 +60,8 @@ type gameMsg struct {
 	Deadline int64 `json:"deadline"`
 	// Übergang, an dem die Partie gerade auf Bestätigungen wartet
 	Gate *Gate `json:"gate,omitempty"`
+	// Durchkämpfen ist im Admin-Panel abgeschaltet
+	NoBlitz bool `json:"noBlitz,omitempty"`
 }
 
 // startGame beginnt eine Partie mit allen Spielern, die einen Platz haben.
@@ -264,7 +268,7 @@ func (s *Room) gameMessageLocked(playerID string) []byte {
 	if !s.deadline.IsZero() {
 		deadline = s.deadline.UnixMilli()
 	}
-	return mustJSON(gameMsg{T: "game", V: &v, Deadline: deadline, Gate: s.gate})
+	return mustJSON(gameMsg{T: "game", V: &v, Deadline: deadline, Gate: s.gate, NoBlitz: s.timing.NoBlitz})
 }
 
 // sendGameTo schickt einem neu verbundenen Client den Spielstand.

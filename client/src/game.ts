@@ -99,6 +99,7 @@ export class GameScreen {
 
   private readonly windows: FloatWin[];
   private showOrders = false;
+  private noBlitz = false;
   private showMission = false;
   private summaryShown = false;
   private victoryPlayed = false;
@@ -121,9 +122,15 @@ export class GameScreen {
         'div',
         { class: 'game' },
         h('section', { class: 'g-map' }, h('div', { id: 'g-map', class: 'map' }), h('div', { id: 'g-battle', class: 'battle', hidden: true }, this.stage.ok ? this.stage.el : '', h('div', { id: 'g-battle-ui' })), h('div', { id: 'g-gate', class: 'gate-card panel', hidden: true })),
-        h('header', { class: 'game-bar panel' }, h('span', { id: 'g-round' }), h('span', { id: 'g-phase' }), h('span', { id: 'g-clock', class: 'clock' }), h('span', { id: 'g-narrator', class: 'narrator' })),
-        h('ol', { id: 'g-players', class: 'top-bar top-left panel', 'aria-label': t('Feldherren') }),
-        h('div', { class: 'top-bar top-right panel g-side', 'aria-label': t('Befehle') }, h('div', { id: 'g-side', class: 'bar-row' }), h('div', { id: 'g-pops', class: 'bar-pops' })),
+        // Streifen über der Karte: links Feldherren, Mitte Runde, rechts Befehle.
+        // Ein Flex-Layout teilt den Platz, damit sich nichts überlappt.
+        h(
+          'div',
+          { class: 'top-strip' },
+          h('div', { class: 'strip-side strip-left' }, h('ol', { id: 'g-players', class: 'top-bar top-left panel', 'aria-label': t('Feldherren') })),
+          h('header', { class: 'game-bar panel' }, h('span', { id: 'g-round' }), h('span', { id: 'g-phase' }), h('span', { id: 'g-clock', class: 'clock' }), h('span', { id: 'g-narrator', class: 'narrator' })),
+          h('div', { class: 'strip-side strip-right' }, h('div', { class: 'top-bar top-right panel g-side', 'aria-label': t('Befehle') }, h('div', { id: 'g-side', class: 'bar-row' }), h('div', { id: 'g-pops', class: 'bar-pops' }))),
+        ),
         h('div', { class: 'bottom-dock' }, ...this.windows.map((w) => w.root)),
       ),
     );
@@ -154,7 +161,8 @@ export class GameScreen {
     this.renderSide();
   }
 
-  update(view: GameView, deadline: number, gate: Gate | null = null): void {
+  update(view: GameView, deadline: number, gate: Gate | null = null, noBlitz = false): void {
+    this.noBlitz = noBlitz;
     this.view = view;
     this.deadline = deadline;
     this.gate = gate;
@@ -1146,7 +1154,7 @@ export class GameScreen {
       else if (gate.players?.length && this.gateWaitingFor()) controls.push(h('span', { class: 'hint' }, t('Warte auf {name} …', { name: this.gateWaitingFor() })));
     } else if (live.waiting && (isA || isD)) {
       controls.push(h('button', { class: 'primary dice-button', disabled: !this.myDiceTurn(), onclick: () => this.conn.send({ t: 'dice', action: 'roll' }) }, this.myDiceTurn() ? t('Würfeln (Leertaste)') : t('Warte auf den Gegner …')));
-      if (isA && !live.blitz) controls.push(h('button', { onclick: () => this.conn.send({ t: 'dice', action: 'blitz' }) }, t('Durchkämpfen')));
+      if (isA && !live.blitz && !this.noBlitz) controls.push(h('button', { onclick: () => this.conn.send({ t: 'dice', action: 'blitz' }) }, t('Durchkämpfen')));
       if (isA && live.canRetreat) controls.push(h('button', { onclick: () => this.conn.send({ t: 'dice', action: 'retreat' }) }, t('Rückzug')));
     } else if (live.blitz) {
       controls.push(h('span', { class: 'hint' }, t('Es wird durchgekämpft.')));
