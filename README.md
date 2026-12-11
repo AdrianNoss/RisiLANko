@@ -21,6 +21,8 @@ Die Regeln stehen in `server/internal/game`. Kurzfassung der Auflösung:
 | Angriff | ein Angreifer gegen ein Gebiet | bis zu 3 gegen bis zu 2 Würfel, Gleichstand gewinnt der Verteidiger, gekämpft wird bis zum Ende |
 | Vorstoß | Folgeangriff aus einem Gebiet, das man in dieser Runde erobern will | läuft nur nach erfolgreicher Eroberung, höchstens mit den dort angekommenen Armeen; vorher für andere unsichtbar |
 
+Ein Sprecher sagt Phasen, Kampfstufen, eroberte Kontinente, ausgeschiedene Spieler und den Sieg an. In der Spielleiste lässt er sich pro Browser ein- und ausschalten, auf Deutsch oder Englisch stellen und leiser drehen.
+
 Armeen in einem Angriffsbefehl verteidigen ihr Startgebiet nicht mehr. Angriffe eines Spielers aus mehreren Gebieten auf dasselbe Ziel kämpfen gemeinsam.
 
 ## Spielen auf der LAN-Party
@@ -105,6 +107,17 @@ cd client && npm run build
 | `RISILANKO_SMALL_BATTLE` | `0` | Kämpfe, in denen beide Seiten weniger Armeen haben, laufen ohne Knopf; `0` = aus |
 
 Planungszeit, Aufstellungszeit, Würfel-Wartezeit und die Grenze für kleine Kämpfe lassen sich zusätzlich im Admin-Panel unter „Regelwerte“ ändern. Diese Änderungen gelten bis zum Neustart des Servers.
+
+## Sprecher
+
+Die Ansagetexte stehen in `client/src/narrator-lines.json`: pro Sprache und Moment mehrere Varianten. `text` ist der angezeigte Text, `speak` (optional) der gesprochene, falls der Anzeigetext Spielernamen enthält. Die Audiodateien liegen fertig in `client/public/audio/narrator/` und werden mit eingecheckt, damit der Docker-Build keine Sprachsynthese braucht. Nach einer Textänderung neu erzeugen:
+
+```sh
+sudo apt install espeak-ng mbrola mbrola-de6 mbrola-us2 sox libsox-fmt-all ffmpeg
+python3 scripts/narrator/generate.py
+```
+
+Die Stimme ist eine generische Synthesestimme (espeak-ng mit den MBROLA-Stimmen `de6` und `us2`), die mit sox tiefer und rauer gemacht wird. Sie ahmt keinen realen Sprecher nach. Die MBROLA-Stimmen dürfen frei genutzt und weitergegeben werden, solange nichts dafür verlangt wird; ein Verkauf des Spiels mit diesen Aufnahmen bräuchte die Erlaubnis der Rechteinhaber.
 
 ## Eigenständigkeit
 

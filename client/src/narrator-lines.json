@@ -1,0 +1,116 @@
+{
+  "de": {
+    "placement": [
+      { "text": "Stellt eure Heere auf." },
+      { "text": "Die Feldherren beziehen Stellung." }
+    ],
+    "planning": [
+      { "text": "Die Feldherren planen." },
+      { "text": "Die Karten liegen aus. Plant euren Zug." },
+      { "text": "Eine neue Runde. Wählt eure Ziele." }
+    ],
+    "reinforce": [
+      { "text": "Verstärkungsphase." },
+      { "text": "Frische Truppen rücken an." }
+    ],
+    "stage1": [
+      { "text": "Grenzgefechte!" },
+      { "text": "Die Heere prallen an den Grenzen aufeinander!" }
+    ],
+    "stage2": [
+      { "text": "Angriffe an mehreren Fronten!" },
+      { "text": "Von allen Seiten wird angegriffen!" }
+    ],
+    "stage3": [
+      { "text": "Die Angriffe beginnen." },
+      { "text": "Zum Angriff!" }
+    ],
+    "stage4": [
+      { "text": "Vorstöße!" },
+      { "text": "Die Sieger stoßen weiter vor!" }
+    ],
+    "move": [
+      { "text": "Truppen marschieren." },
+      { "text": "Die Truppen ziehen um." }
+    ],
+    "continent": [
+      { "text": "{name} beherrscht nun {continent}!", "speak": "{continent} ist gefallen!" },
+      { "text": "{continent} gehört jetzt {name}!", "speak": "{continent} hat einen neuen Herrscher!" }
+    ],
+    "eliminated": [
+      { "text": "{name} ist vom Feld gefegt.", "speak": "Ein Feldherr ist vom Feld gefegt." },
+      { "text": "{name} hat das letzte Gebiet verloren.", "speak": "Ein Heer ist vernichtet." }
+    ],
+    "victory": [
+      { "text": "{name} hat die Welt erobert!", "speak": "Die Welt ist erobert!" },
+      { "text": "Der Sieg gehört {name}!", "speak": "Der Krieg ist entschieden!" }
+    ]
+  },
+  "en": {
+    "placement": [
+      { "text": "Deploy your armies." },
+      { "text": "Commanders, take your positions." }
+    ],
+    "planning": [
+      { "text": "Commanders, make your plans." },
+      { "text": "The maps are laid out. Plan your move." },
+      { "text": "A new round. Choose your targets." }
+    ],
+    "reinforce": [
+      { "text": "Reinforcement phase." },
+      { "text": "Fresh troops are arriving." }
+    ],
+    "stage1": [
+      { "text": "Border clashes!" },
+      { "text": "The armies collide at the frontier!" }
+    ],
+    "stage2": [
+      { "text": "Multi-front assaults!" },
+      { "text": "Attacks from every side!" }
+    ],
+    "stage3": [
+      { "text": "The attacks begin." },
+      { "text": "Charge!" }
+    ],
+    "stage4": [
+      { "text": "Surge attacks!" },
+      { "text": "The victors push onward!" }
+    ],
+    "move": [
+      { "text": "Troops on the move." },
+      { "text": "The troops redeploy." }
+    ],
+    "continent": [
+      { "text": "{name} now rules {continent}!", "speak": "{continent} has fallen!" },
+      { "text": "{continent} belongs to {name}!", "speak": "{continent} has a new ruler!" }
+    ],
+    "eliminated": [
+      { "text": "{name} has been swept from the field.", "speak": "A commander has been swept from the field." },
+      { "text": "{name} has lost the last territory.", "speak": "An army has been destroyed." }
+    ],
+    "victory": [
+      { "text": "{name} has conquered the world!", "speak": "The world has been conquered!" },
+      { "text": "Victory belongs to {name}!", "speak": "The war is decided!" }
+    ]
+  },
+  "continents": {
+    "de": {
+      "nordamerika": "Nordamerika",
+      "suedamerika": "Südamerika",
+      "europa": "Europa",
+      "afrika": "Afrika",
+      "asien": "Asien",
+      "ozeanien": "Ozeanien",
+      "antarktis": "die Antarktis"
+    },
+    "en": {
+      "nordamerika": "North America",
+      "suedamerika": "South America",
+      "europa": "Europe",
+      "afrika": "Africa",
+      "asien": "Asia",
+      "ozeanien": "Oceania",
+      "antarktis": "Antarctica"
+    }
+  }
+}
