@@ -134,3 +134,34 @@ func TestHostAndMapSelection(t *testing.T) {
 		t.Fatal("Gastgeberrolle geht an den nächsten verbundenen Spieler")
 	}
 }
+
+func TestStartCheckAndLock(t *testing.T) {
+	l := newLobby()
+	a := joined(t, l, "Anna")
+	b := joined(t, l, "Ben")
+	_ = l.TakeSeat(a.PlayerID, 4)
+	if _, _, err := l.StartCheck(a.PlayerID); err == nil {
+		t.Fatal("Anna ist nicht bereit")
+	}
+	_ = l.SetReady(a.PlayerID, true)
+	if _, _, err := l.StartCheck(a.PlayerID); err == nil {
+		t.Fatal("allein geht es nicht")
+	}
+	_ = l.TakeSeat(b.PlayerID, 1)
+	_ = l.SetReady(b.PlayerID, true)
+	if _, _, err := l.StartCheck(b.PlayerID); err == nil {
+		t.Fatal("nur der Gastgeber startet")
+	}
+	seats, mapID, err := l.StartCheck(a.PlayerID)
+	if err != nil || len(seats) != 2 || seats[0].Name != "Ben" || mapID != "erde" {
+		t.Fatalf("Start mit Ben (Platz 2) vor Anna (Platz 5) erwartet: %v %v %v", seats, mapID, err)
+	}
+	l.SetInGame(true)
+	if err := l.LeaveSeat(b.PlayerID); err == nil {
+		t.Fatal("während der Partie sind die Plätze gesperrt")
+	}
+	l.SetInGame(false)
+	if l.State().Seats[1].Ready {
+		t.Fatal("nach der Partie ist niemand mehr bereit")
+	}
+}

@@ -7,6 +7,7 @@ interface Overview {
   maps: MapSummary[];
   rejectedMaps: { folder: string; problems: string[] }[];
   lobby: LobbyState;
+  game: { phase: string; round: number; mapId: string } | null;
 }
 
 const PASSWORD_KEY = 'risilanko.admin';
@@ -88,7 +89,26 @@ function renderOverview(o: Overview): void {
         h('h2', {}, 'Laufende Lobby'),
         h('p', {}, `${seated.length} von ${o.lobby.seats.length} Plätzen besetzt, ${o.lobby.spectators.length} Zuschauer.`),
         h('ul', {}, ...seated.map((s) => h('li', {}, `${s!.name}: ${s!.ready ? 'bereit' : 'nicht bereit'}${s!.connected ? '' : ', getrennt'}`))),
-        h('p', { class: 'soon' }, 'Pausieren, Plätze freigeben und Partie beenden kommen mit dem Spielablauf.'),
+        o.game
+          ? h(
+              'div',
+              {},
+              h('p', {}, `Partie läuft: Runde ${o.game.round}, Karte ${o.game.mapId}.`),
+              h(
+                'button',
+                {
+                  onclick: async () => {
+                    if (!window.confirm('Partie wirklich für alle beenden?')) return;
+                    const password = sessionStorage.getItem(PASSWORD_KEY) ?? '';
+                    await fetch('/api/admin/end-game', { method: 'POST', headers: { 'X-Admin-Password': password } });
+                    await login(password);
+                  },
+                },
+                'Partie beenden',
+              ),
+            )
+          : h('p', {}, 'Keine Partie läuft.'),
+        h('p', { class: 'soon' }, 'Pausieren und Plätze freigeben kommen in einer späteren Version.'),
       ),
       placeholder('Spielvarianten', 'Weltherrschaft, Rundenlimit, Mission und Team ein- und ausschalten, Missionsliste bearbeiten.'),
       placeholder('Regelwerte', 'Planungszeit, Startarmeen, Kartenwerte und Gebietsbonus, Rundenlimit, Wartezeit fürs automatische Würfeln, Grenze für schnelle kleine Kämpfe, Sprecher.'),

@@ -2,7 +2,26 @@
 
 Rundenbasiertes Eroberungsspiel für LAN-Partys. Alle spielen im Browser, ein zentraler Server im Docker-Container führt die Partie. Läuft unter Linux und Windows, komplett offline im LAN.
 
-Stand: Grundgerüst. Lobby mit bis zu 10 Plätzen, Farbwahl, Bereit-Status, Chat, Kartenauswahl, Kartenvorschau und Admin-Panel als Platzhalter. Der Spielablauf folgt in den nächsten Schritten.
+Stand: spielbar im Gleichzug. Lobby mit bis zu 10 Plätzen, Startarmeen verteilen, Planung mit Verstärken, Angriffen, Vorstößen, Verschieben und Kartentausch, Auflösung in vier Kampfstufen mit Rückblick für alle, Nachschubkarten, Ausscheiden und Sieg. Admin-Panel mit Kartenübersicht und „Partie beenden“.
+
+## So läuft eine Partie
+
+1. Alle nehmen in der Lobby einen Platz und klicken „Bereit“. Der Gastgeber (wer zuerst beigetreten ist) startet.
+2. Die Gebiete werden zufällig verteilt. Alle setzen gleichzeitig ihre Startarmeen (Klick auf ein eigenes Gebiet, Umschalt-Klick setzt fünf, Rechtsklick nimmt eine zurück).
+3. Jede Runde planen alle gleichzeitig und verdeckt: Verstärken, Angreifen, Vorstöße, einmal Verschieben, Karten eintauschen. Die Runde endet, wenn alle abgegeben haben oder die Zeit abläuft. Nicht gesetzte Armeen landen zufällig auf eigenen Gebieten.
+4. Der Server löst die Runde auf: Verstärkungen, Ausmarsch, Grenzgefechte, Mehrfrontenangriffe, normale Angriffe, Vorstöße, Verschieben. Alle sehen jeden Kampf mit Würfeln und Figuren (Fußsoldat 1, Reiter 10, Kanone 20).
+5. Wer ein Gebiet erobert hat, zieht eine Nachschubkarte. Wer alle Gebiete hält, gewinnt.
+
+Die Regeln stehen in `server/internal/game`. Kurzfassung der Auflösung:
+
+| Stufe | Wann | Ablauf |
+| --- | --- | --- |
+| Grenzgefecht | zwei Spieler greifen sich an derselben Grenze gegenseitig an | beide Angriffsarmeen würfeln mit bis zu 3 Würfeln gegeneinander, Gleichstand kostet beide eine Armee; der Sieger zieht in einer späteren Stufe gegen die zurückgebliebenen Verteidiger weiter |
+| Mehrfrontenangriff | mehrere Spieler greifen dasselbe Gebiet an | der stärkste Angreifer zuerst, wer erobert, verteidigt gegen die nächsten |
+| Angriff | ein Angreifer gegen ein Gebiet | bis zu 3 gegen bis zu 2 Würfel, Gleichstand gewinnt der Verteidiger, gekämpft wird bis zum Ende |
+| Vorstoß | Folgeangriff aus einem Gebiet, das man in dieser Runde erobern will | läuft nur nach erfolgreicher Eroberung, höchstens mit den dort angekommenen Armeen; vorher für andere unsichtbar |
+
+Armeen in einem Angriffsbefehl verteidigen ihr Startgebiet nicht mehr. Angriffe eines Spielers aus mehreren Gebieten auf dasselbe Ziel kämpfen gemeinsam.
 
 ## Spielen auf der LAN-Party
 
@@ -80,6 +99,8 @@ cd client && npm run build
 | `RISILANKO_CLIENT_DIR` | `client/dist` | Gebauter Browser-Client |
 | `RISILANKO_ADMIN_PASSWORD` | zufällig | Passwort fürs Admin-Panel |
 | `RISILANKO_DEV_ORIGINS` | leer | Zusätzlich erlaubte WebSocket-Origins, kommagetrennt |
+| `RISILANKO_PLAN_SECONDS` | `60` | Planungszeit pro Runde |
+| `RISILANKO_PLACE_SECONDS` | `60` | Zeit zum Verteilen der Startarmeen |
 
 ## Eigenständigkeit
 

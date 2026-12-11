@@ -1,0 +1,461 @@
+package game
+
+import (
+	"maps"
+	"slices"
+	"sort"
+)
+
+// Stufen der Kampfauflösung, in dieser Reihenfolge.
+const (
+	StageBorderClash = 1 // Grenzgefecht: zwei Spieler greifen sich an derselben Grenze an
+	StageMultiFront  = 2 // Mehrfrontenangriff: mehrere Spieler greifen dasselbe Gebiet an
+	StageNormal      = 3 // normaler Angriff
+	StageSurge       = 4 // Vorstoß
+)
+
+// Event ist ein Schritt der Rundenauflösung, so wie ihn alle sehen.
+type Event struct {
+	Kind string `json:"kind"` // reinforce, march, clash, battle, move, card, eliminated, victory
+	// Stufe bei Kämpfen (1 bis 4)
+	Stage int `json:"stage,omitempty"`
+	// Angreifer oder handelnder Spieler
+	Player string `json:"player,omitempty"`
+	// Verteidiger oder Gegner im Grenzgefecht
+	Opponent string   `json:"opponent,omitempty"`
+	From     []string `json:"from,omitempty"`
+	Target   string   `json:"target,omitempty"`
+	// Armeen zu Beginn des Kampfes
+	Armies    int    `json:"armies,omitempty"`
+	Defenders int    `json:"defenders,omitempty"`
+	Rolls     []Roll `json:"rolls,omitempty"`
+	Winner    string `json:"winner,omitempty"`
+	// Öffentlich sichtbare Angriffe beim Ausmarsch (ohne Vorstöße)
+	Attacks []Attack `json:"attacks,omitempty"`
+	// Neuer Stand der betroffenen Gebiete nach diesem Schritt
+	Changes []Change `json:"changes,omitempty"`
+}
+
+// Roll ist ein Würfelwurf: Augen beider Seiten und Verluste.
+type Roll struct {
+	A     []int `json:"a"`
+	D     []int `json:"d"`
+	ALoss int   `json:"aLoss"`
+	DLoss int   `json:"dLoss"`
+}
+
+type Change struct {
+	Territory string `json:"territory"`
+	Owner     string `json:"owner"`
+	Armies    int    `json:"armies"`
+}
+
+// force ist eine Angriffsarmee im Feld: alle Angriffe eines Spielers auf
+// dasselbe Ziel zusammen (Massenangriff).
+type force struct {
+	player  string
+	target  string
+	sources []string
+	armies  int
+	done    bool
+}
+
+type resolution struct {
+	g         *Game
+	events    []Event
+	conquered map[string]bool
+	lastLoser map[string]string // ausgeschiedener Spieler -> wer sein letztes Gebiet nahm
+}
+
+func (g *Game) snapshot() map[string]TerritoryState {
+	s := make(map[string]TerritoryState, len(g.Territories))
+	for id, t := range g.Territories {
+		s[id] = *t
+	}
+	return s
+}
+
+func (g *Game) change(ids ...string) []Change {
+	list := make([]Change, 0, len(ids))
+	for _, id := range ids {
+		t := g.Territories[id]
+		list = append(list, Change{Territory: id, Owner: t.Owner, Armies: t.Armies})
+	}
+	return list
+}
+
+// EndPhase beendet die laufende Phase. Verteilphase: Armeen werden gesetzt und
+// die erste Runde beginnt. Planung: die Runde wird aufgelöst und der
+// Rückblick beginnt. Rückblick: die nächste Runde beginnt.
+func (g *Game) EndPhase() {
+	switch g.Phase {
+	case PhasePlacement:
+		g.Before = g.snapshot()
+		g.Events = nil
+		g.applyReinforcements()
+		g.startPlanning()
+	case PhasePlanning:
+		g.resolveRound()
+	case PhaseReview:
+		g.startPlanning()
+	}
+}
+
+// applyReinforcements setzt Verstärkungen und Kartentausch aller Spieler.
+// Nicht gesetzte Armeen landen zufällig auf eigenen Gebieten.
+func (g *Game) applyReinforcements() {
+	touched := map[string]bool{}
+	for _, p := range g.Active() {
+		o := p.Orders
+		if o == nil {
+			o = &Orders{}
+		}
+		budget := p.Budget
+		for _, ids := range o.Trades {
+			value, bonusAt := g.trade(p, ids)
+			budget += value
+			if bonusAt != "" {
+				g.Territories[bonusAt].Armies += g.Rules.TerritoryBonus
+				touched[bonusAt] = true
+			}
+		}
+		place := map[string]int{}
+		placed := 0
+		for id, n := range o.Reinforce {
+			place[id] += n
+			placed += n
+		}
+		g.randomPlacement(p.ID, budget-placed, place)
+		for id, n := range place {
+			if n > 0 {
+				g.Territories[id].Armies += n
+				touched[id] = true
+			}
+		}
+		p.Budget = 0
+	}
+	ids := slices.Sorted(maps.Keys(touched))
+	if len(ids) > 0 {
+		g.Events = append(g.Events, Event{Kind: "reinforce", Changes: g.change(ids...)})
+	}
+}
+
+func (g *Game) resolveRound() {
+	g.Before = g.snapshot()
+	g.Events = nil
+	r := &resolution{g: g, conquered: map[string]bool{}, lastLoser: map[string]string{}}
+
+	// Befehle sichern, bevor die Verstärkung den Besitz verändert (tut sie nicht,
+	// aber Kartentausch entfernt Karten aus der Hand).
+	orders := map[string]*Orders{}
+	for _, p := range g.Active() {
+		if p.Orders != nil {
+			orders[p.ID] = p.Orders
+		} else {
+			orders[p.ID] = &Orders{}
+		}
+	}
+
+	g.applyReinforcements()
+	r.events = g.Events
+
+	// Ausmarsch: gebundene Armeen verlassen ihre Startgebiete.
+	var forces []*force
+	byKey := map[[2]string]*force{}
+	var public []Attack
+	marched := map[string]bool{}
+	for _, p := range g.Players {
+		o, ok := orders[p.ID]
+		if !ok {
+			continue
+		}
+		for _, a := range o.Attacks {
+			src := g.Territories[a.From]
+			// Sicherheitsnetz: es bleibt immer mindestens eine Armee zurück.
+			n := min(a.Armies, src.Armies-1)
+			if src.Owner != p.ID || n < 1 {
+				continue
+			}
+			src.Armies -= n
+			marched[a.From] = true
+			public = append(public, Attack{From: a.From, To: a.To, Armies: n})
+			key := [2]string{p.ID, a.To}
+			f, ok := byKey[key]
+			if !ok {
+				f = &force{player: p.ID, target: a.To}
+				byKey[key] = f
+				forces = append(forces, f)
+			}
+			f.sources = append(f.sources, a.From)
+			f.armies += n
+		}
+	}
+	if len(public) > 0 {
+		r.events = append(r.events, Event{Kind: "march", Attacks: public, Changes: g.change(slices.Sorted(maps.Keys(marched))...)})
+	}
+
+	r.borderClashes(forces)
+	r.multiFront(forces)
+	r.normal(forces)
+	r.surges(orders)
+	r.moves(orders)
+	r.finishRound()
+	g.Events = r.events
+}
+
+func (r *resolution) borderClashes(forces []*force) {
+	type clash struct{ a, b *force }
+	var clashes []clash
+	for i, f := range forces {
+		for _, h := range forces[i+1:] {
+			if f.player == h.player {
+				continue
+			}
+			if slices.Contains(f.sources, h.target) && slices.Contains(h.sources, f.target) {
+				clashes = append(clashes, clash{f, h})
+			}
+		}
+	}
+	sort.SliceStable(clashes, func(i, j int) bool {
+		return clashes[i].a.armies+clashes[i].b.armies > clashes[j].a.armies+clashes[j].b.armies
+	})
+	for _, c := range clashes {
+		if c.a.armies == 0 || c.b.armies == 0 {
+			continue
+		}
+		r.clash(c.a, c.b)
+	}
+}
+
+// clash: beide Angriffsarmeen treffen sich zwischen den Gebieten. Beide werfen
+// bis zu drei Würfel; bei Gleichstand verlieren beide. Der Sieger zieht danach
+// mit dem Rest weiter und kämpft in einer späteren Stufe gegen die
+// zurückgebliebenen Verteidiger.
+func (r *resolution) clash(a, b *force) {
+	ev := Event{Kind: "clash", Stage: StageBorderClash, Player: a.player, Opponent: b.player, From: []string{b.target}, Target: a.target, Armies: a.armies, Defenders: b.armies}
+	for a.armies > 0 && b.armies > 0 {
+		ad := r.dice(min(3, a.armies))
+		bd := r.dice(min(3, b.armies))
+		roll := Roll{A: ad, D: bd}
+		for i := 0; i < min(len(ad), len(bd)); i++ {
+			switch {
+			case ad[i] > bd[i]:
+				roll.DLoss++
+			case bd[i] > ad[i]:
+				roll.ALoss++
+			default:
+				roll.ALoss++
+				roll.DLoss++
+			}
+		}
+		a.armies = max(0, a.armies-roll.ALoss)
+		b.armies = max(0, b.armies-roll.DLoss)
+		ev.Rolls = append(ev.Rolls, roll)
+	}
+	switch {
+	case a.armies > 0:
+		ev.Winner = a.player
+		b.done = true
+	case b.armies > 0:
+		ev.Winner = b.player
+		a.done = true
+	default:
+		a.done, b.done = true, true
+	}
+	r.events = append(r.events, ev)
+}
+
+func (r *resolution) multiFront(forces []*force) {
+	byTarget := map[string][]*force{}
+	var targets []string
+	for _, f := range forces {
+		if f.done {
+			continue
+		}
+		if _, ok := byTarget[f.target]; !ok {
+			targets = append(targets, f.target)
+		}
+		byTarget[f.target] = append(byTarget[f.target], f)
+	}
+	total := func(id string) int {
+		n := r.g.Territories[id].Armies
+		for _, f := range byTarget[id] {
+			n += f.armies
+		}
+		return n
+	}
+	var multi []string
+	for _, id := range targets {
+		if len(byTarget[id]) > 1 {
+			multi = append(multi, id)
+		}
+	}
+	sort.SliceStable(multi, func(i, j int) bool { return total(multi[i]) > total(multi[j]) })
+	for _, id := range multi {
+		list := byTarget[id]
+		sort.SliceStable(list, func(i, j int) bool { return list[i].armies > list[j].armies })
+		for _, f := range list {
+			r.battle(StageMultiFront, f.player, f.sources, id, f.armies)
+			f.done = true
+		}
+	}
+}
+
+func (r *resolution) normal(forces []*force) {
+	var rest []*force
+	for _, f := range forces {
+		if !f.done {
+			rest = append(rest, f)
+		}
+	}
+	size := func(f *force) int { return f.armies + r.g.Territories[f.target].Armies }
+	sort.SliceStable(rest, func(i, j int) bool { return size(rest[i]) > size(rest[j]) })
+	for _, f := range rest {
+		r.battle(StageNormal, f.player, f.sources, f.target, f.armies)
+		f.done = true
+	}
+}
+
+// surges: Vorstöße laufen nur, wenn das Startgebiet jetzt dem Spieler gehört,
+// mit höchstens den dort angekommenen Armeen (eine bleibt zurück).
+func (r *resolution) surges(orders map[string]*Orders) {
+	type planned struct {
+		player string
+		s      Surge
+	}
+	var list []planned
+	for _, p := range r.g.Players {
+		if o, ok := orders[p.ID]; ok {
+			for _, s := range o.Surges {
+				list = append(list, planned{p.ID, s})
+			}
+		}
+	}
+	sort.SliceStable(list, func(i, j int) bool { return list[i].s.Armies > list[j].s.Armies })
+	for _, pl := range list {
+		src := r.g.Territories[pl.s.From]
+		if src.Owner != pl.player {
+			continue
+		}
+		n := min(pl.s.Armies, src.Armies-1)
+		if n < 1 {
+			continue
+		}
+		src.Armies -= n
+		r.battle(StageSurge, pl.player, []string{pl.s.From}, pl.s.To, n)
+	}
+}
+
+func (r *resolution) moves(orders map[string]*Orders) {
+	for _, p := range r.g.Players {
+		o, ok := orders[p.ID]
+		if !ok || o.Move == nil {
+			continue
+		}
+		m := o.Move
+		from, to := r.g.Territories[m.From], r.g.Territories[m.To]
+		if from.Owner != p.ID || to.Owner != p.ID || !r.g.connectedOwn(p.ID, m.From, m.To) {
+			continue
+		}
+		n := min(m.Armies, from.Armies-1)
+		if n < 1 {
+			continue
+		}
+		from.Armies -= n
+		to.Armies += n
+		r.events = append(r.events, Event{Kind: "move", Player: p.ID, From: []string{m.From}, Target: m.To, Armies: n, Changes: r.g.change(m.From, m.To)})
+	}
+}
+
+// battle: Angreifer mit bis zu 3 Würfeln gegen Verteidiger mit bis zu 2, die
+// höchsten Würfel werden paarweise verglichen, Gleichstand gewinnt der
+// Verteidiger. Gekämpft wird, bis eine Seite keine Armeen mehr hat. Gehört
+// das Ziel inzwischen dem Angreifer, ziehen die Armeen einfach ein.
+func (r *resolution) battle(stage int, player string, sources []string, target string, armies int) {
+	if armies < 1 {
+		return
+	}
+	t := r.g.Territories[target]
+	ev := Event{Kind: "battle", Stage: stage, Player: player, Opponent: t.Owner, From: sources, Target: target, Armies: armies, Defenders: t.Armies}
+	if t.Owner == player {
+		t.Armies += armies
+		ev.Kind = "move"
+		ev.Opponent, ev.Defenders = "", 0
+		ev.Changes = r.g.change(target)
+		r.events = append(r.events, ev)
+		return
+	}
+	defender := t.Owner
+	for armies > 0 && t.Armies > 0 {
+		ad := r.dice(min(3, armies))
+		dd := r.dice(min(2, t.Armies))
+		roll := Roll{A: ad, D: dd}
+		for i := 0; i < min(len(ad), len(dd)); i++ {
+			if ad[i] > dd[i] {
+				roll.DLoss++
+			} else {
+				roll.ALoss++
+			}
+		}
+		armies -= roll.ALoss
+		t.Armies -= roll.DLoss
+		ev.Rolls = append(ev.Rolls, roll)
+	}
+	if armies > 0 {
+		t.Owner = player
+		t.Armies = armies
+		ev.Winner = player
+		r.conquered[player] = true
+		if r.g.territoryCount(defender) == 0 {
+			r.lastLoser[defender] = player
+		}
+	} else {
+		ev.Winner = defender
+	}
+	ev.Changes = r.g.change(target)
+	r.events = append(r.events, ev)
+}
+
+// dice würfelt n Würfel, absteigend sortiert.
+func (r *resolution) dice(n int) []int {
+	d := make([]int, n)
+	for i := range d {
+		d[i] = r.g.rng.IntN(6) + 1
+	}
+	sort.Sort(sort.Reverse(sort.IntSlice(d)))
+	return d
+}
+
+// finishRound: Nachschubkarten ziehen, Ausgeschiedene markieren, Sieg prüfen.
+func (r *resolution) finishRound() {
+	g := r.g
+	for _, p := range g.Active() {
+		if r.conquered[p.ID] {
+			g.drawCard(p)
+			r.events = append(r.events, Event{Kind: "card", Player: p.ID})
+		}
+	}
+	for _, p := range g.Active() {
+		if g.territoryCount(p.ID) > 0 {
+			continue
+		}
+		p.Eliminated = true
+		if heir := g.Player(r.lastLoser[p.ID]); heir != nil {
+			heir.Cards = append(heir.Cards, p.Cards...)
+		} else {
+			g.discard = append(g.discard, p.Cards...)
+		}
+		p.Cards = nil
+		r.events = append(r.events, Event{Kind: "eliminated", Player: p.ID, Opponent: r.lastLoser[p.ID]})
+	}
+	for _, p := range g.Players {
+		p.Orders, p.Submitted = nil, false
+	}
+	if active := g.Active(); len(active) == 1 {
+		g.Winner = active[0].ID
+		g.Phase = PhaseFinished
+		r.events = append(r.events, Event{Kind: "victory", Player: g.Winner})
+		return
+	}
+	g.Phase = PhaseReview
+}

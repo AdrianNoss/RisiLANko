@@ -1,0 +1,121 @@
+// Package game enthält die Spielregeln von RisiLANko: Aufbau, Planung im
+// Gleichzug und die Auflösung einer Runde. Das Paket kennt weder Netzwerk
+// noch Zeit; der Server ruft es auf und verschickt die Ansichten.
+package game
+
+// Phase einer Partie.
+type Phase string
+
+const (
+	// PhasePlacement: Startarmeen werden gleichzeitig verteilt.
+	PhasePlacement Phase = "placement"
+	// PhasePlanning: alle planen gleichzeitig und verdeckt.
+	PhasePlanning Phase = "planning"
+	// PhaseReview: die aufgelöste Runde wird allen gezeigt.
+	PhaseReview Phase = "review"
+	// PhaseFinished: die Partie ist entschieden.
+	PhaseFinished Phase = "finished"
+)
+
+// Symbol einer Nachschubkarte.
+type Symbol string
+
+const (
+	Shield Symbol = "schild"
+	Sword  Symbol = "schwert"
+	Crown  Symbol = "krone"
+)
+
+type Card struct {
+	ID        int    `json:"id"`
+	Territory string `json:"territory"`
+	Symbol    Symbol `json:"symbol"`
+}
+
+// TerritoryState ist Besitzer und Armeezahl eines Gebiets.
+type TerritoryState struct {
+	Owner  string `json:"owner"`
+	Armies int    `json:"armies"`
+}
+
+// Rules sind die einstellbaren Regelwerte. Später setzt sie das Admin-Panel.
+type Rules struct {
+	// Startarmeen je Spielerzahl (Index = Spielerzahl).
+	StartArmies [11]int
+	// Armeen für einen Satz aus drei Karten.
+	SetShields, SetSwords, SetCrowns, SetMixed int
+	// Zusatzarmeen auf einem gehaltenen Gebiet, das eine eingetauschte Karte zeigt.
+	TerritoryBonus int
+	// Ab so vielen Karten wird zu Beginn der Planung ein Satz eingetauscht.
+	ForcedTradeAt int
+	// Höchstzahl geplanter Vorstöße pro Spieler und Runde.
+	MaxSurges int
+	// Mindestnachschub pro Runde.
+	MinReinforcement int
+}
+
+// DefaultRules sind die Startwerte aus dem Spielkonzept v0.1.
+func DefaultRules() Rules {
+	return Rules{
+		StartArmies:      [11]int{0, 0, 40, 40, 30, 30, 25, 20, 20, 18, 18},
+		SetShields:       4,
+		SetSwords:        6,
+		SetCrowns:        8,
+		SetMixed:         10,
+		TerritoryBonus:   2,
+		ForcedTradeAt:    5,
+		MaxSurges:        2,
+		MinReinforcement: 3,
+	}
+}
+
+// Seat ist ein Spieler beim Start der Partie, in Sitzreihenfolge.
+type Seat struct {
+	ID    string
+	Name  string
+	Color string
+}
+
+// Player ist ein Spieler in der laufenden Partie.
+type Player struct {
+	ID         string
+	Name       string
+	Color      string
+	Cards      []Card
+	Eliminated bool
+	// Armeen, die der Spieler in dieser Phase noch setzen darf (ohne Kartentausch).
+	Budget    int
+	Orders    *Orders
+	Submitted bool
+}
+
+// Attack ist ein Angriffsbefehl. Armeen darin verteidigen ihr Startgebiet nicht mehr.
+type Attack struct {
+	From   string `json:"from"`
+	To     string `json:"to"`
+	Armies int    `json:"armies"`
+}
+
+// Surge ist ein Vorstoß: ein Folgeangriff aus einem Gebiet, das man in dieser
+// Runde erst erobern will. Andere Spieler sehen ihn erst, wenn er läuft.
+type Surge struct {
+	From   string `json:"from"`
+	To     string `json:"to"`
+	Armies int    `json:"armies"`
+}
+
+// Move ist der eine Verschiebebefehl pro Runde.
+type Move struct {
+	From   string `json:"from"`
+	To     string `json:"to"`
+	Armies int    `json:"armies"`
+}
+
+// Orders sind alle Befehle eines Spielers für eine Phase.
+type Orders struct {
+	Trades    [][3]int       `json:"trades,omitempty"`
+	Reinforce map[string]int `json:"reinforce,omitempty"`
+	Attacks   []Attack       `json:"attacks,omitempty"`
+	Surges    []Surge        `json:"surges,omitempty"`
+	Move      *Move          `json:"move,omitempty"`
+}
