@@ -170,7 +170,10 @@ func TestGameStartsAndRoundsAdvance(t *testing.T) {
 	a.next("welcome")
 	b := dial(t, ts, "")
 	b.next("welcome")
+	// Anna tritt zuerst bei und ist damit Gastgeberin. Erst danach kommt Ben,
+	// sonst entscheidet die Reihenfolge der Verbindungen.
 	a.send(map[string]any{"t": "join", "name": "Anna"})
+	waitLobby(t, a, func(st map[string]any) bool { return len(st["spectators"].([]any)) == 1 })
 	b.send(map[string]any{"t": "join", "name": "Ben"})
 	a.send(map[string]any{"t": "takeSeat", "seat": 0})
 	b.send(map[string]any{"t": "takeSeat", "seat": 1})
@@ -268,4 +271,14 @@ func TestAdminSettings(t *testing.T) {
 func seatReady(seats []any, i int) bool {
 	seat, ok := seats[i].(map[string]any)
 	return ok && seat["ready"] == true
+}
+
+// waitLobby liest Lobby-Stände, bis ok zutrifft.
+func waitLobby(t *testing.T, c *wsClient, ok func(state map[string]any) bool) {
+	t.Helper()
+	for {
+		if ok(c.next("lobby")["state"].(map[string]any)) {
+			return
+		}
+	}
 }
