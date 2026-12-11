@@ -62,12 +62,12 @@
       { "text": "{name} hat das letzte Gebiet verloren.", "speak": "Ein Heer ist vernichtet." }
     ],
     "victory": [
-      { "text": "{name} hat die Welt erobert!", "speak": "Die Welt ist erobert!" },
-      { "text": "Der Sieg gehört {name}!", "speak": "Der Krieg ist entschieden!" }
+      { "text": "{name} hat die Welt erobert!", "speak": "Die Welt ist erobert! Der Krieg ist vorbei." },
+      { "text": "Der Sieg gehört {name}!", "speak": "Der Krieg ist entschieden. Der Sieg ist vollkommen!" }
     ],
     "decided": [
-      { "text": "Die Partie ist entschieden. Der Sieg gehört {name}!", "speak": "Die Partie ist entschieden!" },
-      { "text": "Das Ende ist da. {name} triumphiert!", "speak": "Das Ende ist da!" }
+      { "text": "Die Partie ist entschieden. Der Sieg gehört {name}!", "speak": "Die Waffen schweigen. Die Partie ist entschieden!" },
+      { "text": "Das Ende ist da. {name} triumphiert!", "speak": "Die Schlacht ist geschlagen. Die Geschichte wird sich an diesen Tag erinnern!" }
     ],
     "pact": [
       { "text": "{a} und {b} schließen einen Waffenstillstand.", "speak": "Ein Waffenstillstand ist geschlossen." },
@@ -141,12 +141,12 @@
       { "text": "{name} has lost the last territory.", "speak": "An army has been destroyed." }
     ],
     "victory": [
-      { "text": "{name} has conquered the world!", "speak": "The world has been conquered!" },
-      { "text": "Victory belongs to {name}!", "speak": "The war is decided!" }
+      { "text": "{name} has conquered the world!", "speak": "The world has been conquered! The war is over." },
+      { "text": "Victory belongs to {name}!", "speak": "The war is decided. Victory is complete!" }
     ],
     "decided": [
-      { "text": "The game is decided. Victory belongs to {name}!", "speak": "The game is decided!" },
-      { "text": "It is over. {name} triumphs!", "speak": "It is over!" }
+      { "text": "The game is decided. Victory belongs to {name}!", "speak": "The guns fall silent. The game is decided!" },
+      { "text": "It is over. {name} triumphs!", "speak": "The battle is over. History will remember this day!" }
     ],
     "pact": [
       { "text": "{a} and {b} seal a truce.", "speak": "A truce is sealed." },
