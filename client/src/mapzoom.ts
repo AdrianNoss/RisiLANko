@@ -1,3 +1,4 @@
+import { t } from './i18n.ts';
 import { h } from './dom.ts';
 
 /**
@@ -102,9 +103,9 @@ export function attachZoom(container: HTMLElement, svg: SVGSVGElement): void {
     h(
       'div',
       { class: 'zoom-controls' },
-      button('+', 'Hineinzoomen', () => zoomAt(1.5, center().x, center().y)),
-      button('−', 'Herauszoomen', () => zoomAt(1 / 1.5, center().x, center().y)),
-      button('⤢', 'Ganze Karte', () => {
+      button('+', t('Hineinzoomen'), () => zoomAt(1.5, center().x, center().y)),
+      button('−', t('Herauszoomen'), () => zoomAt(1 / 1.5, center().x, center().y)),
+      button('⤢', t('Ganze Karte'), () => {
         view = { ...full };
         apply();
       }),

@@ -1,3 +1,4 @@
+import { lang, t } from './i18n.ts';
 import { MAX_CHAT_LENGTH, teamName } from './constants.ts';
 import { h } from './dom.ts';
 
@@ -39,8 +40,8 @@ export class ChatOverlay {
 
   constructor(private readonly send: (text: string, to: string) => void) {
     this.list = h('ul', { class: 'chat', 'aria-live': 'polite' });
-    this.select = h('select', { 'aria-label': 'Empfänger', onchange: () => (this.recipient = this.select.value) });
-    this.input = h('input', { name: 'text', type: 'text', maxlength: String(MAX_CHAT_LENGTH), placeholder: 'Nachricht', 'aria-label': 'Nachricht' });
+    this.select = h('select', { 'aria-label': t('Empfänger'), onchange: () => (this.recipient = this.select.value) });
+    this.input = h('input', { name: 'text', type: 'text', maxlength: String(MAX_CHAT_LENGTH), placeholder: t('Nachricht'), 'aria-label': t('Nachricht') });
     this.badge = h('span', { class: 'chat-badge', hidden: true });
     const form = h(
       'form',
@@ -55,16 +56,16 @@ export class ChatOverlay {
       },
       this.select,
       this.input,
-      h('button', { type: 'submit' }, 'Senden'),
+      h('button', { type: 'submit' }, t('Senden')),
     );
     this.root = h(
       'aside',
-      { class: 'chat-overlay', 'aria-label': 'Feldpost' },
-      h('button', { type: 'button', class: 'chat-toggle', title: 'Feldpost öffnen oder schließen (Taste C)', onclick: () => this.toggle() }, 'Feldpost', this.badge),
+      { class: 'chat-overlay', 'aria-label': t('Feldpost') },
+      h('button', { type: 'button', class: 'chat-toggle', title: t('Feldpost öffnen oder schließen (Taste C)'), onclick: () => this.toggle() }, t('Feldpost'), this.badge),
       h(
         'div',
         { class: 'chat-panel' },
-        h('div', { class: 'chat-head' }, h('h2', {}, 'Feldpost'), h('button', { type: 'button', class: 'chat-close', 'aria-label': 'Feldpost schließen', onclick: () => this.toggle(false) }, '×')),
+        h('div', { class: 'chat-head' }, h('h2', {}, t('Feldpost')), h('button', { type: 'button', class: 'chat-close', 'aria-label': t('Feldpost schließen'), onclick: () => this.toggle(false) }, '×')),
         this.list,
         form,
       ),
@@ -104,9 +105,9 @@ export class ChatOverlay {
   /** Empfängerliste und Verlauf auffrischen. lines ist der ganze Verlauf. */
   update(ctx: ChatContext, lines: ChatLine[], total: number): void {
     this.ctx = ctx;
-    const options: [string, string][] = [['all', 'an alle']];
-    if (ctx.team) options.push(['team', `an ${teamName(ctx.team)}`]);
-    for (const p of ctx.players) options.push([p.id, `an ${p.name}`]);
+    const options: [string, string][] = [['all', t('an alle')]];
+    if (ctx.team) options.push(['team', t('an {name}', { name: teamName(ctx.team) })]);
+    for (const p of ctx.players) options.push([p.id, t('an {name}', { name: p.name })]);
     if (!options.some(([v]) => v === this.recipient)) this.recipient = 'all';
     this.select.replaceChildren(...options.map(([value, label]) => h('option', { value }, label)));
     this.select.value = this.recipient;
@@ -126,8 +127,8 @@ export class ChatOverlay {
   private line(l: ChatLine): HTMLElement {
     const mine = l.fromId === this.ctx.playerId;
     let tag = '';
-    if (l.scope === 'team') tag = 'Team';
-    else if (l.scope === 'private') tag = mine ? `an ${l.toName}` : 'privat';
+    if (l.scope === 'team') tag = t('Team');
+    else if (l.scope === 'private') tag = mine ? t('an {name}', { name: l.toName ?? '' }) : t('privat');
     const reply = () => {
       if (mine) return;
       this.recipient = l.scope === 'team' ? 'team' : l.scope === 'private' ? l.fromId : 'all';
@@ -137,7 +138,7 @@ export class ChatOverlay {
     return h(
       'li',
       { class: `chat-line ${l.scope}${mine ? ' mine' : ''}` },
-      h('time', {}, new Date(l.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })),
+      h('time', {}, new Date(l.at).toLocaleTimeString(lang() === 'de' ? 'de-DE' : 'en-GB', { hour: '2-digit', minute: '2-digit' })),
       tag ? h('span', { class: 'chat-tag' }, tag) : '',
       h('b', { class: mine ? '' : 'chat-from', title: mine ? '' : 'Antworten', onclick: reply }, l.from),
       ' ',

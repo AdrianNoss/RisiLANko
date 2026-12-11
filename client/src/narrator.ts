@@ -1,3 +1,4 @@
+import { lang, t } from './i18n.ts';
 import { segmentRow, sliderRow, switchRow } from './controls.ts';
 import { masterLevel, onMasterChange } from './sound.ts';
 import LINES from './narrator-lines.json';
@@ -24,12 +25,12 @@ interface Settings {
 const STORAGE_KEY = 'risilanko.narrator';
 
 function loadSettings(): Settings {
-  const fallback: Settings = { on: true, lang: 'de', volume: 0.8 };
+  const fallback: Settings = { on: true, lang: lang(), volume: 0.8 };
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<Settings>;
     return {
       on: typeof raw.on === 'boolean' ? raw.on : fallback.on,
-      lang: raw.lang === 'en' ? 'en' : 'de',
+      lang: raw.lang === 'en' || raw.lang === 'de' ? raw.lang : fallback.lang,
       volume: typeof raw.volume === 'number' && raw.volume >= 0 && raw.volume <= 1 ? raw.volume : fallback.volume,
     };
   } catch {
@@ -111,8 +112,8 @@ const STAGES: Record<NarratorLang, Record<number, string>> = {
   en: { 1: 'Border clash', 2: 'Multi-front assault', 3: 'Attack', 4: 'Surge' },
 };
 
-/** Namen der Kampfstufen; die Oberfläche bleibt deutsch. */
-export const STAGE_NAMES = STAGES.de;
+/** Namen der Kampfstufen in der Sprache der Oberfläche. */
+export const STAGE_NAMES = STAGES[lang()];
 
 onMasterChange(() => {
   if (masterLevel() === 0) stop();
@@ -122,16 +123,16 @@ onMasterChange(() => {
 /** Sprecher im Einstellungsdialog: an/aus, Sprache, Lautstärke. */
 export function narratorSettings(): HTMLElement[] {
   return [
-    switchRow('Sprecher', settings.on, (on) => {
+    switchRow(t('Sprecher'), settings.on, (on) => {
       settings.on = on;
       if (!on) stop();
       save();
-    }, 'Sagt Phasen, Kampfstufen und Siege an'),
-    segmentRow<NarratorLang>('Sprache des Sprechers', [['de', 'Deutsch'], ['en', 'English']], settings.lang, (lang) => {
+    }, t('Sagt Phasen, Kampfstufen und Siege an')),
+    segmentRow<NarratorLang>(t('Sprache des Sprechers'), [['de', 'Deutsch'], ['en', 'English']], settings.lang, (lang) => {
       settings.lang = lang;
       save();
     }),
-    sliderRow('Lautstärke Sprecher', settings.volume, (v) => {
+    sliderRow(t('Lautstärke Sprecher'), settings.volume, (v) => {
       settings.volume = v;
       if (current) current.volume = v * masterLevel();
       save();

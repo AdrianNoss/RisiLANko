@@ -1,4 +1,6 @@
+import { segmentRow } from './controls.ts';
 import { h } from './dom.ts';
+import { type Lang, lang, setLang, t } from './i18n.ts';
 import { narratorSettings } from './narrator.ts';
 import { masterSettings, soundSettings } from './sound.ts';
 
@@ -18,13 +20,14 @@ function build(): HTMLDialogElement {
     h(
       'form',
       { method: 'dialog' },
-      h('h2', { id: 'settings-title' }, 'Einstellungen'),
-      section('Ton', masterSettings()),
-      section('Sprecher', narratorSettings()),
-      section('Schlachtlärm', sound.sfx),
-      section('Musik', sound.music),
-      h('p', { class: 'hint' }, 'Gilt nur für diesen Browser und bleibt gespeichert.'),
-      h('div', { class: 'dialog-actions' }, h('button', { type: 'submit', class: 'primary', value: 'ok' }, 'Fertig')),
+      h('h2', { id: 'settings-title' }, t('Einstellungen')),
+      section(t('Ton'), masterSettings()),
+      section(t('Sprecher'), narratorSettings()),
+      section(t('Schlachtlärm'), sound.sfx),
+      section(t('Musik'), sound.music),
+      h('section', { class: 'settings-section settings-lang' }, h('h3', {}, t('Sprache')), segmentRow<Lang>(t('Sprache der Oberfläche'), [['de', 'Deutsch'], ['en', 'English']], lang(), (v) => setLang(v))),
+      h('p', { class: 'hint' }, t('Gilt nur für diesen Browser und bleibt gespeichert.')),
+      h('div', { class: 'dialog-actions' }, h('button', { type: 'submit', class: 'primary', value: 'ok' }, t('Fertig'))),
     ),
   );
   // Klick auf den abgedunkelten Hintergrund schließt.
@@ -44,7 +47,7 @@ export function openSettings(): void {
 export function settingsButton(): HTMLElement {
   return h(
     'button',
-    { type: 'button', class: 'icon-btn settings-btn', title: 'Einstellungen (Ton, Sprecher, Musik)', 'aria-label': 'Einstellungen', onclick: openSettings },
+    { type: 'button', class: 'icon-btn settings-btn', title: t('Einstellungen (Ton, Sprecher, Musik)'), 'aria-label': t('Einstellungen'), onclick: openSettings },
     h('span', { 'aria-hidden': 'true' }, '⚙'),
   );
 }

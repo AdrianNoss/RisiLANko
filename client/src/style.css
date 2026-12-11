@@ -896,7 +896,7 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .setting-value { text-align: right; font-size: 0.85rem; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
 .dialog-actions { display: flex; justify-content: flex-end; margin-top: 0.5rem; }
 /* Ton aus: übrige Einstellungen gedämpft, bleiben aber änderbar */
-.settings-dialog:has(.settings-section:first-of-type .switch-input:not(:checked)) .settings-section:not(:first-of-type) { opacity: 0.45; }
+.settings-dialog:has(.settings-section:first-of-type .switch-input:not(:checked)) .settings-section:not(:first-of-type):not(.settings-lang) { opacity: 0.45; }
 
 /* Material-Switch */
 .switch { position: relative; flex: none; width: 52px; height: 32px; }

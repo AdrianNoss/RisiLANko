@@ -1,3 +1,4 @@
+import { t, tServer } from './i18n.ts';
 import './style.css';
 import { $, h } from './dom.ts';
 import type { MapSummary } from './map.ts';
@@ -33,16 +34,16 @@ type NumberKey = 'planSeconds' | 'placeSeconds' | 'autoDiceSeconds' | 'smallBatt
 type FlagKey = 'allowRounds' | 'allowMission' | 'allowTeams';
 
 const VARIANT_FIELDS: { key: FlagKey; label: string }[] = [
-  { key: 'allowRounds', label: 'Rundenlimit mit Punktwertung' },
-  { key: 'allowMission', label: 'Geheime Missionen' },
-  { key: 'allowTeams', label: 'Teampartien' },
+  { key: 'allowRounds', label: t('Rundenlimit mit Punktwertung') },
+  { key: 'allowMission', label: t('Geheime Missionen') },
+  { key: 'allowTeams', label: t('Teampartien') },
 ];
 
 const SETTING_FIELDS: { key: NumberKey; label: string; hint: string; min: number; max: number }[] = [
-  { key: 'planSeconds', label: 'Planungszeit (Sekunden)', hint: 'Zeit pro Runde zum Planen.', min: 10, max: 600 },
-  { key: 'placeSeconds', label: 'Aufstellungszeit (Sekunden)', hint: 'Zeit zum Verteilen der Startarmeen.', min: 10, max: 600 },
-  { key: 'autoDiceSeconds', label: 'Automatisch würfeln nach (Sekunden)', hint: '0 schaltet das automatische Würfeln ab. Getrennte Spieler würfeln immer automatisch.', min: 0, max: 120 },
-  { key: 'smallBattle', label: 'Kleine Kämpfe automatisch unter (Armeen je Seite)', hint: '0 = aus. Sonst laufen Kämpfe, in denen beide Seiten weniger Armeen haben, ohne Würfeln-Knopf.', min: 0, max: 100 },
+  { key: 'planSeconds', label: t('Planungszeit (Sekunden)'), hint: t('Zeit pro Runde zum Planen.'), min: 10, max: 600 },
+  { key: 'placeSeconds', label: t('Aufstellungszeit (Sekunden)'), hint: t('Zeit zum Verteilen der Startarmeen.'), min: 10, max: 600 },
+  { key: 'autoDiceSeconds', label: t('Automatisch würfeln nach (Sekunden)'), hint: t('0 schaltet das automatische Würfeln ab. Getrennte Spieler würfeln immer automatisch.'), min: 0, max: 120 },
+  { key: 'smallBattle', label: t('Kleine Kämpfe automatisch unter (Armeen je Seite)'), hint: t('0 = aus. Sonst laufen Kämpfe, in denen beide Seiten weniger Armeen haben, ohne Würfeln-Knopf.'), min: 0, max: 100 },
 ];
 
 /** Tabelle der Farbwürfel: Seiten je Auge und Armeegrenzen. */
@@ -58,17 +59,17 @@ function diceEditor(start: DiceRules): { el: HTMLElement; read: () => DiceRules 
     faces.length = attack.length = defense.length = damage.length = 0;
     body.replaceChildren(
       ...DICE_NAMES.map((name, c) => {
-        faces[c] = d.faces[c]!.map((n, i) => num(n, 0, 20, `${name}: Seiten mit ${i + 1} Augen`));
+        faces[c] = d.faces[c]!.map((n, i) => num(n, 0, 20, t('{die}: Seiten mit {n} Augen', { die: name, n: i + 1 })));
         const cells = faces[c]!.map((input) => h('td', {}, input));
-        let a: Node = document.createTextNode('immer');
-        let df: Node = document.createTextNode('immer');
+        let a: Node = document.createTextNode(t('immer'));
+        let df: Node = document.createTextNode(t('immer'));
         if (c > 0) {
-          attack[c - 1] = num(d.attack[c - 1] ?? 0, 0, 999, `${name}: Angreifer ab Armeen`);
-          defense[c - 1] = num(d.defense[c - 1] ?? 0, 0, 999, `${name}: Verteidiger ab Armeen`);
+          attack[c - 1] = num(d.attack[c - 1] ?? 0, 0, 999, t('{die}: Angreifer ab Armeen', { die: name }));
+          defense[c - 1] = num(d.defense[c - 1] ?? 0, 0, 999, t('{die}: Verteidiger ab Armeen', { die: name }));
           a = attack[c - 1]!;
           df = defense[c - 1]!;
         }
-        damage[c] = num(d.damage?.[c] ?? c + 1, 1, 20, `${name}: Verluste pro Vergleich`);
+        damage[c] = num(d.damage?.[c] ?? c + 1, 1, 20, t('{die}: Verluste pro Vergleich', { die: name }));
         return h('tr', {}, h('th', {}, h('span', { class: diceClass(c) }, ''), ' ', name), ...cells, h('td', {}, a), h('td', {}, df), h('td', {}, damage[c]!));
       }),
     );
@@ -77,19 +78,19 @@ function diceEditor(start: DiceRules): { el: HTMLElement; read: () => DiceRules 
   const el = h(
     'fieldset',
     { class: 'setting dice-editor' },
-    h('legend', {}, 'Farbwürfel (gilt ab der nächsten Partie)'),
+    h('legend', {}, t('Farbwürfel (gilt ab der nächsten Partie)')),
     h(
       'div',
       { class: 'scroll' },
       h(
         'table',
         {},
-        h('thead', {}, h('tr', {}, h('th', {}, 'Farbe'), ...[1, 2, 3, 4, 5, 6].map((p) => h('th', {}, `${p}er`)), h('th', {}, 'Angriff ab'), h('th', {}, 'Verteidigung ab'), h('th', {}, 'Verlust'))),
+        h('thead', {}, h('tr', {}, h('th', {}, t('Farbe')), ...[1, 2, 3, 4, 5, 6].map((p) => h('th', {}, t('{n}er', { n: p }))), h('th', {}, t('Angriff ab')), h('th', {}, t('Verteidigung ab')), h('th', {}, t('Verlust')))),
         body,
       ),
     ),
-    h('small', { class: 'hint' }, 'Zahlen unter 1er bis 6er = wie viele Seiten des Würfels dieses Auge zeigen (Standard: 12 Seiten). Jede Front würfelt einen Würfel nach ihrer Armeezahl gegen den Würfel des Verteidigers; Gleichstand gewinnt der Angreifer. Wer verliert, büßt so viele Armeen ein, wie „Verlust“ beim schwächsten Würfel des Wurfs angibt. 0 bei „ab“ = diese Farbe gibt es nicht.'),
-    h('button', { type: 'button', onclick: () => fill(defaultDice()) }, 'Standardtabelle'),
+    h('small', { class: 'hint' }, t('Zahlen unter 1er bis 6er = wie viele Seiten des Würfels dieses Auge zeigen (Standard: 12 Seiten). Jede Front würfelt einen Würfel nach ihrer Armeezahl gegen den Würfel des Verteidigers; Gleichstand gewinnt der Angreifer. Wer verliert, büßt so viele Armeen ein, wie „Verlust“ beim schwächsten Würfel des Wurfs angibt. 0 bei „ab“ = diese Farbe gibt es nicht.')),
+    h('button', { type: 'button', onclick: () => fill(defaultDice()) }, t('Standardtabelle')),
   );
   const read = (): DiceRules => ({
     faces: faces.map((row) => row.map((i) => Number(i.value))),
@@ -121,7 +122,7 @@ function settingsPanel(current: Settings): HTMLElement {
         });
         const data = (await res.json()) as { error?: string };
         status.className = res.ok ? 'hint' : 'error';
-        status.textContent = res.ok ? 'Gespeichert. Gilt ab der nächsten Phase bzw. dem nächsten Wurf, bis zum Neustart des Servers.' : (data.error ?? 'Speichern fehlgeschlagen.');
+        status.textContent = res.ok ? t('Gespeichert. Gilt ab der nächsten Phase bzw. dem nächsten Wurf, bis zum Neustart des Servers.') : (data.error ? tServer(data.error) : t('Speichern fehlgeschlagen.'));
       },
     },
     ...SETTING_FIELDS.map((f) => {
@@ -132,25 +133,25 @@ function settingsPanel(current: Settings): HTMLElement {
     h(
       'fieldset',
       { class: 'setting' },
-      h('legend', {}, 'Spielvarianten, die der Gastgeber wählen darf'),
+      h('legend', {}, t('Spielvarianten, die der Gastgeber wählen darf')),
       ...VARIANT_FIELDS.map((f) => {
         const box = h('input', { type: 'checkbox' });
         box.checked = current[f.key];
         flags.set(f.key, box);
         return h('label', { class: 'flag' }, box, ' ', f.label);
       }),
-      h('small', { class: 'hint' }, 'Weltherrschaft ist immer möglich. Das Rundenlimit stellt der Gastgeber in der Lobby ein.'),
+      h('small', { class: 'hint' }, t('Weltherrschaft ist immer möglich. Das Rundenlimit stellt der Gastgeber in der Lobby ein.')),
     ),
     dice.el,
-    h('button', { type: 'submit', class: 'primary' }, 'Speichern'),
+    h('button', { type: 'submit', class: 'primary' }, t('Speichern')),
     status,
   );
   return h(
     'section',
     { class: 'panel' },
-    h('h2', {}, 'Regelwerte'),
+    h('h2', {}, t('Regelwerte')),
     form,
-    h('p', { class: 'soon' }, 'Startarmeen und Kartenwerte kommen in einer späteren Version. Den Sprecher stellt jeder selbst in der Spielleiste ein.'),
+    h('p', { class: 'soon' }, t('Startarmeen und Kartenwerte kommen in einer späteren Version. Ton und Sprecher stellt jeder selbst im Einstellungsdialog ein.')),
   );
 }
 
@@ -158,19 +159,19 @@ const PASSWORD_KEY = 'risilanko.admin';
 
 async function fetchOverview(password: string): Promise<Overview> {
   const res = await fetch('/api/admin/overview', { headers: { 'X-Admin-Password': password } });
-  if (res.status === 401) throw new Error('Falsches Admin-Passwort.');
-  if (!res.ok) throw new Error(`Server antwortet mit ${res.status}.`);
+  if (res.status === 401) throw new Error(t('Falsches Admin-Passwort.'));
+  if (!res.ok) throw new Error(t('Server antwortet mit {n}.', { n: res.status }));
   return (await res.json()) as Overview;
 }
 
 function renderLogin(error = ''): void {
-  const input = h('input', { type: 'password', placeholder: 'Admin-Passwort', 'aria-label': 'Admin-Passwort', autofocus: true });
+  const input = h('input', { type: 'password', placeholder: t('Admin-Passwort'), 'aria-label': t('Admin-Passwort'), autofocus: true });
   $('#app').replaceChildren(
     h(
       'section',
       { class: 'join panel' },
-      h('h2', {}, 'Admin-Panel'),
-      h('p', { class: 'hint' }, 'Das Passwort wird beim Start des Containers über RISILANKO_ADMIN_PASSWORD gesetzt.'),
+      h('h2', {}, t('Admin-Panel')),
+      h('p', { class: 'hint' }, t('Das Passwort wird beim Start des Containers über RISILANKO_ADMIN_PASSWORD gesetzt.')),
       h(
         'form',
         {
@@ -180,7 +181,7 @@ function renderLogin(error = ''): void {
           },
         },
         input,
-        h('button', { type: 'submit' }, 'Anmelden'),
+        h('button', { type: 'submit' }, t('Anmelden')),
       ),
       error && h('p', { class: 'error' }, error),
     ),
@@ -199,7 +200,7 @@ async function login(password: string): Promise<void> {
 }
 
 function placeholder(title: string, text: string): HTMLElement {
-  return h('section', { class: 'panel placeholder' }, h('h2', {}, title), h('p', { class: 'hint' }, text), h('p', { class: 'soon' }, 'Kommt in einer späteren Version.'));
+  return h('section', { class: 'panel placeholder' }, h('h2', {}, title), h('p', { class: 'hint' }, text), h('p', { class: 'soon' }, t('Kommt in einer späteren Version.')));
 }
 
 async function adminAction(method: string, url: string, question: string): Promise<void> {
@@ -216,27 +217,27 @@ function sessionRow(s: AdminSession): HTMLElement {
     'li',
     { class: 'admin-session' },
     h('div', { class: 'admin-session-head' }, h('b', {}, s.locked ? '🔒 ' : '', s.name), ' ', h('a', { href: `/s/${s.id}` }, `/s/${s.id}`)),
-    h('p', { class: 'hint' }, `${seated.length} von ${s.lobby.seats.length} Plätzen, ${s.lobby.spectators.length} Zuschauer. `, s.game ? `Partie läuft: Runde ${s.game.round}, Karte ${s.game.mapId}.` : 'Keine Partie läuft.'),
-    seated.length > 0 ? h('p', {}, seated.map((x) => `${x!.name}${x!.connected ? '' : ' (getrennt)'}`).join(', ')) : '',
+    h('p', { class: 'hint' }, t('{a} von {b} Plätzen, {c} Zuschauer. ', { a: seated.length, b: s.lobby.seats.length, c: s.lobby.spectators.length }), s.game ? t('Partie läuft: Runde {n}, Karte {map}.', { n: s.game.round, map: s.game.mapId }) : t('Keine Partie läuft.')),
+    seated.length > 0 ? h('p', {}, seated.map((x) => `${x!.name}${x!.connected ? '' : t(' (getrennt)')}`).join(', ')) : '',
     h(
       'div',
       { class: 'row' },
-      s.game ? h('button', { onclick: () => void adminAction('POST', `${base}/end-game`, `Partie in „${s.name}“ für alle beenden?`) }, 'Partie beenden') : '',
-      h('button', { class: 'text', onclick: () => void adminAction('DELETE', base, `Session „${s.name}“ schließen? Alle Verbundenen fliegen raus.`) }, 'Session schließen'),
+      s.game ? h('button', { onclick: () => void adminAction('POST', `${base}/end-game`, t('Partie in „{name}“ für alle beenden?', { name: s.name })) }, t('Partie beenden')) : '',
+      h('button', { class: 'text', onclick: () => void adminAction('DELETE', base, t('Session „{name}“ schließen? Alle Verbundenen fliegen raus.', { name: s.name })) }, t('Session schließen')),
     ),
   );
 }
 
 /** Interner Modus: Server-Passwort setzen, ändern oder entfernen. */
 function internalPanel(active: boolean): HTMLElement {
-  const input = h('input', { type: 'password', maxlength: '64', placeholder: active ? 'Neues Server-Passwort' : 'Server-Passwort', 'aria-label': 'Server-Passwort', autocomplete: 'new-password' });
+  const input = h('input', { type: 'password', maxlength: '64', placeholder: active ? t('Neues Server-Passwort') : t('Server-Passwort'), 'aria-label': t('Server-Passwort'), autocomplete: 'new-password' });
   const status = h('p', { class: 'hint' });
   const save = async (password: string) => {
     const pw = sessionStorage.getItem(PASSWORD_KEY) ?? '';
     const res = await fetch('/api/admin/server-password', { method: 'POST', headers: { 'X-Admin-Password': pw, 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
     if (!res.ok) {
       status.className = 'error';
-      status.textContent = ((await res.json()) as { error?: string }).error ?? 'Speichern fehlgeschlagen.';
+      status.textContent = tServer(((await res.json()) as { error?: string }).error ?? '') || t('Speichern fehlgeschlagen.');
       return;
     }
     await login(pw);
@@ -244,9 +245,9 @@ function internalPanel(active: boolean): HTMLElement {
   return h(
     'section',
     { class: 'panel' },
-    h('h2', {}, 'Interner Modus'),
-    h('p', {}, active ? 'Aktiv: Startseite und Sessions nur mit Server-Passwort.' : 'Aus: Jeder im Netz sieht die Startseite.'),
-    h('p', { class: 'hint' }, 'Wer das Passwort einmal eingibt, bleibt 30 Tage angemeldet. Ein neues Passwort meldet alle Geräte ab; wer gerade in einer Session ist, bleibt verbunden. Gilt bis zum Neustart, dauerhaft über RISILANKO_SERVER_PASSWORD.'),
+    h('h2', {}, t('Interner Modus')),
+    h('p', {}, active ? t('Aktiv: Startseite und Sessions nur mit Server-Passwort.') : t('Aus: Jeder im Netz sieht die Startseite.')),
+    h('p', { class: 'hint' }, t('Wer das Passwort einmal eingibt, bleibt 30 Tage angemeldet. Ein neues Passwort meldet alle Geräte ab; wer gerade in einer Session ist, bleibt verbunden. Gilt bis zum Neustart, dauerhaft über RISILANKO_SERVER_PASSWORD.')),
     h(
       'form',
       {
@@ -257,8 +258,8 @@ function internalPanel(active: boolean): HTMLElement {
         },
       },
       input,
-      h('button', { type: 'submit', class: 'primary' }, active ? 'Ändern' : 'Einschalten'),
-      active ? h('button', { type: 'button', class: 'text', onclick: () => { if (window.confirm('Internen Modus ausschalten? Dann ist der Server für alle im Netz offen.')) void save(''); } }, 'Ausschalten') : '',
+      h('button', { type: 'submit', class: 'primary' }, active ? t('Ändern') : t('Einschalten')),
+      active ? h('button', { type: 'button', class: 'text', onclick: () => { if (window.confirm(t('Internen Modus ausschalten? Dann ist der Server für alle im Netz offen.'))) void save(''); } }, t('Ausschalten')) : '',
     ),
     status,
   );
@@ -272,36 +273,39 @@ function renderOverview(o: Overview): void {
       h(
         'section',
         { class: 'panel' },
-        h('h2', {}, 'Karten'),
+        h('h2', {}, t('Karten')),
         h(
           'table',
           {},
-          h('thead', {}, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'id'), h('th', {}, 'Gebiete'), h('th', {}, 'Spieler'))),
-          h('tbody', {}, ...o.maps.map((m) => h('tr', {}, h('td', {}, m.name), h('td', {}, h('code', {}, m.id)), h('td', {}, String(m.territoryCount)), h('td', {}, `bis ${m.maxPlayers}`)))),
+          h('thead', {}, h('tr', {}, h('th', {}, t('Name')), h('th', {}, 'id'), h('th', {}, t('Gebiete')), h('th', {}, t('Spieler')))),
+          h('tbody', {}, ...o.maps.map((m) => h('tr', {}, h('td', {}, m.name), h('td', {}, h('code', {}, m.id)), h('td', {}, String(m.territoryCount)), h('td', {}, t('bis {n}', { n: m.maxPlayers }))))),
         ),
         o.rejectedMaps.length > 0 &&
           h(
             'div',
             { class: 'rejected' },
-            h('h3', {}, 'Abgelehnte Kartenordner'),
+            h('h3', {}, t('Abgelehnte Kartenordner')),
             ...o.rejectedMaps.map((r) => h('details', {}, h('summary', {}, r.folder), h('ul', {}, ...r.problems.map((p) => h('li', {}, p))))),
           ),
-        h('p', { class: 'soon' }, 'Hochladen, Aktivieren und Karteneditor kommen in einer späteren Version.'),
+        h('p', { class: 'soon' }, t('Hochladen, Aktivieren und Karteneditor kommen in einer späteren Version.')),
       ),
       h(
         'section',
         { class: 'panel' },
-        h('h2', {}, `Sessions (${o.sessions.length} von höchstens ${o.maxSessions})`),
-        o.sessions.length === 0 ? h('p', { class: 'hint' }, 'Keine Session offen.') : h('ul', { class: 'admin-sessions' }, ...o.sessions.map(sessionRow)),
-        h('p', { class: 'hint' }, 'Leere Sessions verschwinden nach einer Weile von selbst.'),
+        h('h2', {}, t('Sessions ({n} von höchstens {max})', { n: o.sessions.length, max: o.maxSessions })),
+        o.sessions.length === 0 ? h('p', { class: 'hint' }, t('Keine Session offen.')) : h('ul', { class: 'admin-sessions' }, ...o.sessions.map(sessionRow)),
+        h('p', { class: 'hint' }, t('Leere Sessions verschwinden nach einer Weile von selbst.')),
       ),
       internalPanel(o.internal),
-      placeholder('Spielvarianten', 'Weltherrschaft, Rundenlimit, Mission und Team ein- und ausschalten, Missionsliste bearbeiten.'),
+      placeholder(t('Spielvarianten'), t('Weltherrschaft, Rundenlimit, Mission und Team ein- und ausschalten, Missionsliste bearbeiten.')),
       settingsPanel(o.settings),
-      placeholder('Voreinstellungen', 'Kombinationen als Preset speichern, zum Beispiel „Schnelle Runde“ oder „Langer Abend“.'),
+      placeholder(t('Voreinstellungen'), t('Kombinationen als Preset speichern, zum Beispiel „Schnelle Runde“ oder „Langer Abend“.')),
     ),
   );
 }
+
+const footerLink = document.querySelector('.footer a');
+if (footerLink) footerLink.textContent = t('Zur Lobby');
 
 const saved = sessionStorage.getItem(PASSWORD_KEY);
 if (saved) void login(saved);

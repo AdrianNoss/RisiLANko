@@ -1,3 +1,4 @@
+import { localName, t, tServer } from './i18n.ts';
 import './style.css';
 import { ChatOverlay, type ChatLine } from './chat.ts';
 import { MAX_NAME_LENGTH, MODE_NAMES, PLAYER_COLORS, TEAM_NAMES, colorById, teamName } from './constants.ts';
@@ -58,9 +59,9 @@ function handleMessage(msg: ServerMessage): void {
       if (state.chat.length > 200) state.chat.shift();
       break;
     case 'error':
-      state.error = msg.message;
+      state.error = tServer(msg.message);
       if (screen) {
-        screen.showError(msg.message);
+        screen.showError(tServer(msg.message));
         return;
       }
       break;
@@ -81,7 +82,7 @@ function findName(lobby: LobbyState): string | undefined {
 
 function renderStatus(): void {
   const el = $('#status');
-  el.textContent = { verbinde: 'Verbinde …', verbunden: 'Verbunden', getrennt: 'Verbindung getrennt' }[state.status];
+  el.textContent = { verbinde: t('Verbinde …'), verbunden: t('Verbunden'), getrennt: t('Verbindung getrennt') }[state.status];
   el.dataset.status = state.status;
 }
 
@@ -97,11 +98,11 @@ function renderSessionChip(): void {
       {
         type: 'button',
         class: 'text session-copy',
-        title: 'Link zur Session kopieren',
+        title: t('Link zur Session kopieren'),
         onclick: (e: Event) => {
           const btn = e.currentTarget as HTMLButtonElement;
           void navigator.clipboard?.writeText(sessionUrl(s.id)).then(() => {
-            btn.textContent = 'Kopiert';
+            btn.textContent = t('Kopiert');
             setTimeout(() => (btn.textContent = `/s/${s.id}`), 1500);
           });
         },
@@ -131,7 +132,7 @@ function render(): void {
     } else if (state.denied.reason === 'password') {
       renderPasswordGate(main, sessionId, retry);
     } else {
-      renderGone(main, state.denied.message ?? 'Diese Session gibt es nicht mehr. Leere Sessions verschwinden nach einer Weile.');
+      renderGone(main, state.denied.message ? tServer(state.denied.message) : t('Diese Session gibt es nicht mehr. Leere Sessions verschwinden nach einer Weile.'));
     }
     return;
   }
@@ -149,7 +150,7 @@ function render(): void {
     main.replaceChildren();
   }
   if (!state.lobby) {
-    main.replaceChildren(h('p', { class: 'hint' }, 'Warte auf den Server …'));
+    main.replaceChildren(h('p', { class: 'hint' }, t('Warte auf den Server …')));
     return;
   }
   if (!state.name) {
@@ -167,9 +168,9 @@ function renderJoin(): HTMLElement {
   const input = h('input', {
     type: 'text',
     maxlength: String(MAX_NAME_LENGTH),
-    placeholder: 'Dein Name',
+    placeholder: t('Dein Name'),
     autofocus: true,
-    'aria-label': 'Name',
+    'aria-label': t('Name'),
   });
   const submit = (e: Event) => {
     e.preventDefault();
@@ -178,8 +179,8 @@ function renderJoin(): HTMLElement {
   return h(
     'section',
     { class: 'join panel' },
-    h('h2', {}, 'Dem Feldherrentisch beitreten'),
-    h('form', { onsubmit: submit }, input, h('button', { type: 'submit' }, 'Beitreten')),
+    h('h2', {}, t('Dem Feldherrentisch beitreten')),
+    h('form', { onsubmit: submit }, input, h('button', { type: 'submit' }, t('Beitreten'))),
     state.error && h('p', { class: 'error' }, state.error),
   );
 }
@@ -188,19 +189,19 @@ function renderLobbyFrame(): HTMLElement {
   return h(
     'div',
     { class: 'lobby' },
-    h('section', { class: 'panel seats-panel' }, h('h2', {}, 'Plätze'), h('ol', { id: 'seats', class: 'seats' }), h('div', { id: 'spectators' })),
+    h('section', { class: 'panel seats-panel' }, h('h2', {}, t('Plätze')), h('ol', { id: 'seats', class: 'seats' }), h('div', { id: 'spectators' })),
     h(
       'section',
       { class: 'panel map-panel' },
-      h('div', { class: 'map-head' }, h('h2', { id: 'map-title' }, 'Karte'), h('div', { id: 'map-select' })),
+      h('div', { class: 'map-head' }, h('h2', { id: 'map-title' }, t('Karte')), h('div', { id: 'map-select' })),
       h('div', { id: 'map', class: 'map' }),
     ),
     h(
       'section',
       { class: 'panel side-panel' },
-      h('h2', {}, 'Deine Armee'),
+      h('h2', {}, t('Deine Armee')),
       h('div', { id: 'controls' }),
-      h('h2', {}, 'Spielvariante'),
+      h('h2', {}, t('Spielvariante')),
       h('div', { id: 'variant' }),
       h('p', { id: 'error', class: 'error' }),
     ),
@@ -216,8 +217,8 @@ function renderSeats(lobby: LobbyState): void {
           'li',
           { class: 'seat free' },
           h('span', { class: 'seat-no' }, String(i + 1)),
-          h('span', { class: 'seat-name' }, 'frei'),
-          h('button', { onclick: () => conn.send({ t: 'takeSeat', seat: i }) }, mySeat >= 0 ? 'Wechseln' : 'Platz nehmen'),
+          h('span', { class: 'seat-name' }, t('frei')),
+          h('button', { onclick: () => conn.send({ t: 'takeSeat', seat: i }) }, mySeat >= 0 ? t('Wechseln') : t('Platz nehmen')),
         );
       }
       const color = colorById(seat.color);
@@ -226,14 +227,14 @@ function renderSeats(lobby: LobbyState): void {
         { class: `seat${seat.playerId === state.playerId ? ' mine' : ''}`, style: `--player: ${color?.hex ?? '#888'}` },
         h('span', { class: 'seat-no' }, String(i + 1)),
         h('span', { class: 'crest', title: `${color?.name} (${color?.crest})` }, color?.crest.slice(0, 1) ?? '?'),
-        h('span', { class: 'seat-name' }, seat.name, seat.playerId === lobby.hostId ? ' (Gastgeber)' : '', lobby.variant.teams ? h('span', { class: 'seat-team' }, teamName(seat.team)) : null),
-        h('span', { class: 'seat-state' }, !seat.connected ? 'getrennt' : seat.ready ? 'bereit' : 'wählt …'),
+        h('span', { class: 'seat-name' }, seat.name, seat.playerId === lobby.hostId ? t(' (Gastgeber)') : '', lobby.variant.teams ? h('span', { class: 'seat-team' }, teamName(seat.team)) : null),
+        h('span', { class: 'seat-state' }, !seat.connected ? t('getrennt') : seat.ready ? t('bereit') : t('wählt …')),
       );
     }),
   );
   const spectators = lobby.spectators;
   $('#spectators').replaceChildren(
-    spectators.length > 0 ? h('p', { class: 'hint' }, 'Zuschauer: ', spectators.map((s) => s.name).join(', ')) : '',
+    spectators.length > 0 ? h('p', { class: 'hint' }, t('Zuschauer: '), spectators.map((s) => s.name).join(', ')) : '',
   );
 }
 
@@ -241,13 +242,13 @@ function renderControls(lobby: LobbyState): void {
   const seat = lobby.seats.find((s) => s?.playerId === state.playerId);
   const controls = $('#controls');
   if (!seat) {
-    controls.replaceChildren(h('p', { class: 'hint' }, `Du bist als ${state.name} dabei. Wähle links einen freien Platz.`));
+    controls.replaceChildren(h('p', { class: 'hint' }, t('Du bist als {name} dabei. Wähle links einen freien Platz.', { name: state.name })));
   } else {
     const taken = new Set(lobby.seats.filter((s) => s && s.playerId !== state.playerId).map((s) => s!.color));
     controls.replaceChildren(
       h(
         'div',
-        { class: 'colors', role: 'radiogroup', 'aria-label': 'Farbe' },
+        { class: 'colors', role: 'radiogroup', 'aria-label': t('Farbe') },
         ...PLAYER_COLORS.map((c) =>
           h(
             'button',
@@ -255,7 +256,7 @@ function renderControls(lobby: LobbyState): void {
               class: `color${c.id === seat.color ? ' chosen' : ''}`,
               style: `--player: ${c.hex}`,
               title: `${c.name} (${c.crest})`,
-              'aria-label': `${c.name}, Wappen ${c.crest}`,
+              'aria-label': t('{color}, Wappen {crest}', { color: c.name, crest: c.crest }),
               disabled: taken.has(c.id),
               onclick: () => conn.send({ t: 'setColor', color: c.id }),
             },
@@ -267,7 +268,7 @@ function renderControls(lobby: LobbyState): void {
         ? h(
             'label',
             { class: 'team-select' },
-            'Team ',
+            t('Team '),
             (() => {
               const select = h(
                 'select',
@@ -282,8 +283,8 @@ function renderControls(lobby: LobbyState): void {
       h(
         'div',
         { class: 'row' },
-        h('button', { class: seat.ready ? 'primary active' : 'primary', onclick: () => conn.send({ t: 'setReady', ready: !seat.ready }) }, seat.ready ? 'Doch nicht bereit' : 'Bereit'),
-        h('button', { onclick: () => conn.send({ t: 'leaveSeat' }) }, 'Platz räumen'),
+        h('button', { class: seat.ready ? 'primary active' : 'primary', onclick: () => conn.send({ t: 'setReady', ready: !seat.ready }) }, seat.ready ? t('Doch nicht bereit') : t('Bereit')),
+        h('button', { onclick: () => conn.send({ t: 'leaveSeat' }) }, t('Platz räumen')),
       ),
     );
   }
@@ -296,12 +297,12 @@ function renderControls(lobby: LobbyState): void {
       h(
         'div',
         { class: 'start' },
-        h('button', { class: 'primary', disabled: !allReady, onclick: () => conn.send({ t: 'startGame' }) }, 'Partie starten'),
-        h('p', { class: 'hint' }, allReady ? `${seated.length} Feldherren sind bereit.` : 'Starten geht, sobald mindestens zwei Spieler mit Platz bereit sind.'),
+        h('button', { class: 'primary', disabled: !allReady, onclick: () => conn.send({ t: 'startGame' }) }, t('Partie starten')),
+        h('p', { class: 'hint' }, allReady ? t('{n} Feldherren sind bereit.', { n: seated.length }) : t('Starten geht, sobald mindestens zwei Spieler mit Platz bereit sind.')),
       ),
     );
   } else {
-    controls.append(h('p', { class: 'hint' }, 'Der Gastgeber startet die Partie, sobald alle bereit sind.'));
+    controls.append(h('p', { class: 'hint' }, t('Der Gastgeber startet die Partie, sobald alle bereit sind.')));
   }
 
   const isHost = lobby.hostId === state.playerId;
@@ -309,19 +310,19 @@ function renderControls(lobby: LobbyState): void {
   const select = h(
     'select',
     {
-      'aria-label': 'Karte wählen',
+      'aria-label': t('Karte wählen'),
       disabled: !isHost,
-      title: isHost ? 'Karte wählen' : 'Nur der Gastgeber wählt die Karte',
+      title: isHost ? t('Karte wählen') : t('Nur der Gastgeber wählt die Karte'),
       onchange: (e: Event) => conn.send({ t: 'selectMap', mapId: (e.target as HTMLSelectElement).value }),
     },
     ...lobby.maps.map((m) => {
-      const opt = h('option', { value: m.id }, `${m.name} (${m.territoryCount} Gebiete, bis ${m.maxPlayers} Spieler)`);
+      const opt = h('option', { value: m.id }, t('{name} ({n} Gebiete, bis {max} Spieler)', { name: localName(m), n: m.territoryCount, max: m.maxPlayers }));
       opt.selected = m.id === lobby.mapId;
       return opt;
     }),
   );
   $('#map-select').replaceChildren(select);
-  $('#map-title').textContent = current ? `Karte: ${current.name}` : 'Karte';
+  $('#map-title').textContent = current ? t('Karte: {name}', { name: localName(current) }) : t('Karte');
 }
 
 /** Feldpost-Overlay: Empfänger aus der laufenden Partie, sonst aus der Lobby. */
@@ -347,17 +348,17 @@ function renderVariant(lobby: LobbyState): void {
   const box = $('#variant');
   const describe = () => {
     const parts: string[] = [MODE_NAMES[v.mode] ?? v.mode];
-    if (v.mode === 'rounds') parts[0] += ` (${v.roundLimit} Runden)`;
-    if (v.teams) parts.push('in Teams');
+    if (v.mode === 'rounds') parts[0] += t(' ({n} Runden)', { n: v.roundLimit });
+    if (v.teams) parts.push(t('in Teams'));
     return parts.join(', ');
   };
   const explain: Record<VictoryMode, string> = {
-    world: 'Sieg, wer alle Gebiete hält.',
-    rounds: 'Nach dem Rundenlimit gewinnt die höchste Punktzahl: ein Punkt je Gebiet, gehaltene Kontinente zählen ihren Bonus doppelt.',
-    mission: 'Jeder bekommt ein geheimes Ziel. Wer es zuerst erfüllt, gewinnt.',
+    world: t('Sieg, wer alle Gebiete hält.'),
+    rounds: t('Nach dem Rundenlimit gewinnt die höchste Punktzahl: ein Punkt je Gebiet, gehaltene Kontinente zählen ihren Bonus doppelt.'),
+    mission: t('Jeder bekommt ein geheimes Ziel. Wer es zuerst erfüllt, gewinnt.'),
   };
   const hints = [explain[v.mode]];
-  if (v.teams) hints.push('Teams gewinnen gemeinsam, greifen sich nicht an und dürfen Armeen ins Teamgebiet verschieben.');
+  if (v.teams) hints.push(t('Teams gewinnen gemeinsam, greifen sich nicht an und dürfen Armeen ins Teamgebiet verschieben.'));
   if (lobby.hostId !== state.playerId) {
     box.replaceChildren(h('p', {}, describe()), h('p', { class: 'hint' }, hints.join(' ')));
     return;
@@ -365,7 +366,7 @@ function renderVariant(lobby: LobbyState): void {
   const send = (change: Partial<Variant>) => conn.send({ t: 'setVariant', variant: { ...v, ...change } });
   const mode = h(
     'select',
-    { 'aria-label': 'Siegbedingung', onchange: (e: Event) => send({ mode: (e.target as HTMLSelectElement).value as VictoryMode, ...((e.target as HTMLSelectElement).value === 'mission' ? { teams: false } : {}) }) },
+    { 'aria-label': t('Siegbedingung'), onchange: (e: Event) => send({ mode: (e.target as HTMLSelectElement).value as VictoryMode, ...((e.target as HTMLSelectElement).value === 'mission' ? { teams: false } : {}) }) },
     h('option', { value: 'world' }, MODE_NAMES.world),
     lobby.allowed.rounds ? h('option', { value: 'rounds' }, MODE_NAMES.rounds) : null,
     lobby.allowed.mission ? h('option', { value: 'mission' }, MODE_NAMES.mission) : null,
@@ -376,15 +377,15 @@ function renderVariant(lobby: LobbyState): void {
     min: '3',
     max: '50',
     value: String(v.roundLimit),
-    'aria-label': 'Rundenlimit',
+    'aria-label': t('Rundenlimit'),
     class: 'round-limit',
     onchange: (e: Event) => send({ roundLimit: Number((e.target as HTMLInputElement).value) }),
   });
   const teams = h('input', { type: 'checkbox', disabled: v.mode === 'mission', onchange: (e: Event) => send({ teams: (e.target as HTMLInputElement).checked }) });
   teams.checked = v.teams;
   box.replaceChildren(
-    h('div', { class: 'variant-row' }, mode, v.mode === 'rounds' ? h('label', {}, rounds, ' Runden') : null),
-    lobby.allowed.teams ? h('label', { class: 'variant-row', title: v.mode === 'mission' ? 'Missionen gibt es nur ohne Teams' : '' }, teams, ' In Teams spielen') : '',
+    h('div', { class: 'variant-row' }, mode, v.mode === 'rounds' ? h('label', {}, rounds, t(' Runden')) : null),
+    lobby.allowed.teams ? h('label', { class: 'variant-row', title: v.mode === 'mission' ? t('Missionen gibt es nur ohne Teams') : '' }, teams, t(' In Teams spielen')) : '',
     h('p', { class: 'hint' }, hints.join(' ')),
   );
 }
@@ -401,6 +402,8 @@ async function renderMap(lobby: LobbyState): Promise<void> {
 }
 
 $('#status').after(settingsButton());
+const footerLink = document.querySelector('.footer a');
+if (footerLink) footerLink.textContent = t('Admin-Panel');
 
 if (sessionId) {
   render();

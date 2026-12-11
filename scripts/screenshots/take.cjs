@@ -46,7 +46,7 @@ async function clickTerritory(page, selector, shift = false) {
 (async () => {
   const browser = await chromium.launch();
   const newPage = async () => {
-    const p = await (await browser.newContext({ viewport: VIEW })).newPage();
+    const p = await (await browser.newContext({ viewport: VIEW, locale: 'de-DE' })).newPage();
     p.on('pageerror', (e) => console.log('Seitenfehler:', e.message));
     return p;
   };
@@ -106,6 +106,17 @@ async function clickTerritory(page, selector, shift = false) {
   await anna.waitForSelector('.ready-chip.yes');
   await anna.waitForTimeout(300);
   await shot(anna, 'planung');
+
+  // Dieselbe Planung auf Englisch: Ben stellt die Sprache kurz um.
+  await ben.evaluate(() => localStorage.setItem('risilanko.lang', 'en'));
+  await ben.reload();
+  await ben.waitForSelector('.game .army-count');
+  await ben.waitForSelector('text=Submit orders');
+  await ben.waitForTimeout(600);
+  await shot(ben, 'englisch');
+  await ben.evaluate(() => localStorage.setItem('risilanko.lang', 'de'));
+  await ben.reload();
+  await ben.waitForSelector('text=Befehle abgeben');
 
   // Feldpost
   await anna.keyboard.press('c');

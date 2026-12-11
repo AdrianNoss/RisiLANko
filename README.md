@@ -32,6 +32,7 @@
 - **Sprecher und Klang:** Ansagen auf Deutsch oder Englisch, Kampflärm und Marschmusik, alles abschaltbar
 - **Sessions mit Passwort** und ein **interner Modus**, in dem nur Eingeladene den Server sehen
 - **Admin-Panel** für Sessions, Regelwerte, Würfeltabelle und freigegebene Varianten
+- **Deutsch und Englisch:** Die Oberfläche folgt der Browsersprache und lässt sich im Einstellungsdialog umstellen
 - **Ein Container, keine Cloud:** Schriften, Grafiken und Töne kommen vom eigenen Server
 
 ## Installation
@@ -138,6 +139,12 @@ Dazu kommen Schlachtlärm und Musik (ein leiser Marsch für Pfeife und Trommeln,
 
 <p align="center"><img src="docs/screenshots/einstellungen.jpg" alt="Einstellungsdialog für Ton, Sprecher, Schlachtlärm und Musik" width="70%"></p>
 
+### Sprache
+
+Die Oberfläche gibt es auf Deutsch und Englisch, samt Gebiets- und Kontinentnamen auf der Karte, Meldungen des Servers und geheimen Missionen. Beim ersten Besuch entscheidet die Browsersprache: Deutsch für deutsche Browser, sonst Englisch. Im Einstellungsdialog unter „Sprache“ lässt sie sich umstellen; die Wahl gilt pro Browser. Mitspieler mit verschiedenen Sprachen können am selben Tisch sitzen. Der Sprecher folgt anfangs der Oberfläche, seine Sprache ist aber getrennt einstellbar.
+
+<p align="center"><img src="docs/screenshots/englisch.jpg" alt="Planungsphase mit englischer Oberfläche" width="90%"></p>
+
 Schlachtlärm, Musketen, Kanonen und Musik entstehen im Browser; Schreie und Jubel sind CC0-Aufnahmen von Freesound (Herkunft in `client/public/audio/sfx/CREDITS.md`, Werkzeug in `scripts/sfx/`).
 
 ## Sessions und Zugang
@@ -200,6 +207,8 @@ cd client && npm run build
 
 Alle Schriften, Skripte und Grafiken kommen vom Server, es gibt keine Abhängigkeit zu einem CDN.
 
+Texte stehen auf Deutsch direkt im Code und laufen durch `t()` aus `client/src/i18n.ts`; die englische Fassung steht in `client/src/i18n-en.ts`, Schlüssel ist der deutsche Text. Der Server meldet Fehler auf Deutsch, der Client übersetzt sie über dieselbe Tabelle (`{}` steht dort für einen eingesetzten Wert).
+
 ### Kartenformat
 
 Eine Karte ist ein Ordner mit `map.json` und `map.svg`. Jedes Gebiet in `map.json` verweist mit `svgId` auf ein Element der Grafik:
@@ -208,14 +217,17 @@ Eine Karte ist ein Ordner mit `map.json` und `map.svg`. Jedes Gebiet in `map.jso
 {
   "id": "erde",
   "name": "Erde",
+  "names": { "en": "Earth" },
   "maxPlayers": 10,
-  "continents": [{ "id": "europa", "name": "Europa", "bonus": 5 }],
+  "continents": [{ "id": "europa", "name": "Europa", "names": { "en": "Europe" }, "bonus": 5 }],
   "territories": [
-    { "id": "island", "name": "Island", "continent": "europa", "svgId": "t-island", "labelPos": [894, 94] }
+    { "id": "island", "name": "Island", "names": { "en": "Iceland" }, "continent": "europa", "svgId": "t-island", "labelPos": [894, 94] }
   ],
   "links": [{ "a": "island", "b": "britische-inseln", "type": "sea" }]
 }
 ```
+
+`names` ist freiwillig und enthält Übersetzungen je Sprachcode; die Oberfläche zeigt sie statt `name` an und ersetzt auch die Beschriftung in der Grafik.
 
 Beim Start prüft der Server jede Karte: Pflichtfelder, eindeutige ids, jede Verbindung gilt beidseitig und kommt nur einmal vor, jeder Kontinent hat Gebiete, jedes Gebiet ist erreichbar, jede `svgId` steht in der Grafik. Fehlerhafte Karten werden mit Begründung im Log und im Admin-Panel gezeigt und nicht geladen.
 
