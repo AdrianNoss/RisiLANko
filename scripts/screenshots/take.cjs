@@ -260,6 +260,9 @@ async function autopilot(page) {
     const res = await fetch(`${BASE}/api/admin/music`, { method: 'POST', headers: { 'X-Admin-Password': ADMIN }, body });
     if (!res.ok) console.log('Musik-Upload:', res.status, await res.text());
   }
+  const music = await (await fetch(`${BASE}/api/music`)).json();
+  const sturm = music.tracks.find((x) => x.title === 'Sturm auf die Bastion');
+  if (sturm) await fetch(`${BASE}/api/admin/music-settings`, { method: 'POST', headers: { 'X-Admin-Password': ADMIN }, body: JSON.stringify({ victory: sturm.id }) });
   await admin.reload();
   await admin.waitForSelector('.music-table');
   await admin.locator('.music-admin').scrollIntoViewIfNeeded();
