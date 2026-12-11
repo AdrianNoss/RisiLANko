@@ -186,7 +186,7 @@ func TestGameStartsAndRoundsAdvance(t *testing.T) {
 	for {
 		st := a.next("lobby")["state"].(map[string]any)
 		seats := st["seats"].([]any)
-		if seats[1] != nil && seats[1].(map[string]any)["ready"] == true && seats[0].(map[string]any)["ready"] == true {
+		if seatReady(seats, 0) && seatReady(seats, 1) {
 			break
 		}
 	}
@@ -261,4 +261,11 @@ func TestAdminSettings(t *testing.T) {
 	if o.Settings.PlanSeconds != 90 || o.Settings.AutoDiceSeconds != 0 || o.Settings.SmallBattle != 5 {
 		t.Fatalf("Werte nicht übernommen: %+v", o.Settings)
 	}
+}
+
+// seatReady meldet, ob Platz i besetzt und bereit ist. Lobby-Stände können in
+// beliebiger Reihenfolge eintreffen, daher kann ein Platz noch leer sein.
+func seatReady(seats []any, i int) bool {
+	seat, ok := seats[i].(map[string]any)
+	return ok && seat["ready"] == true
 }

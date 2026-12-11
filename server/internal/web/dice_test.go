@@ -24,7 +24,7 @@ func startTwoPlayerGame(t *testing.T, timing Timing) (a, b *wsClient, view map[s
 	b.send(map[string]any{"t": "setReady", "ready": true})
 	for {
 		seats := a.next("lobby")["state"].(map[string]any)["seats"].([]any)
-		if seats[1] != nil && seats[0].(map[string]any)["ready"] == true && seats[1].(map[string]any)["ready"] == true {
+		if seatReady(seats, 0) && seatReady(seats, 1) {
 			break
 		}
 	}
