@@ -46,6 +46,7 @@ interface Settings {
   autoDiceSeconds: number;
   smallBattle: number;
   confirmSeconds: number;
+  allowBlitz: boolean;
   allowRounds: boolean;
   allowMission: boolean;
   allowTeams: boolean;
@@ -53,7 +54,7 @@ interface Settings {
 }
 
 type NumberKey = 'planSeconds' | 'placeSeconds' | 'reinforceSeconds' | 'moveSeconds' | 'autoDiceSeconds' | 'smallBattle' | 'confirmSeconds';
-type FlagKey = 'allowRounds' | 'allowMission' | 'allowTeams';
+type FlagKey = 'allowRounds' | 'allowMission' | 'allowTeams' | 'allowBlitz';
 
 const VARIANT_FIELDS: { key: FlagKey; label: string }[] = [
   { key: 'allowRounds', label: t('Rundenlimit mit Punktwertung') },
@@ -155,6 +156,12 @@ function settingsPanel(current: Settings): HTMLElement {
       inputs.set(f.key, input);
       return h('label', { class: 'setting' }, h('span', {}, f.label), input, h('small', { class: 'hint' }, f.hint));
     }),
+    (() => {
+      const box = h('input', { type: 'checkbox' });
+      box.checked = current.allowBlitz ?? true;
+      flags.set('allowBlitz', box);
+      return h('label', { class: 'setting flag' }, h('span', {}, box, ' ', t('„Durchkämpfen“ erlauben')), h('small', { class: 'hint' }, t('Aus: Der Angreifer kann einen Kampf nicht mehr in einem Zug auswürfeln, jeder Wurf braucht den Würfeln-Knopf (oder das automatische Würfeln).')));
+    })(),
     h(
       'fieldset',
       { class: 'setting' },

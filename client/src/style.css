@@ -319,7 +319,7 @@ label:has(> input[type='checkbox']) { display: flex; align-items: center; gap: 0
   font-weight: 500;
 }
 .clock.urgent { background: var(--primary); color: var(--on-primary); }
-.narrator { margin-left: auto; font-style: italic; color: var(--on-surface-variant); max-width: 12rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.narrator { margin-left: auto; font-style: italic; color: var(--on-surface-variant); min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .narrator.flash { animation: narrate 2.5s var(--ease); }
 @keyframes narrate {
   0% { color: var(--primary); transform: scale(1.06); }
@@ -1090,17 +1090,35 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .gate-card .confirm-button { min-height: 40px; padding: 0 1.2rem; font-size: 0.95rem; }
 .confirm-button { min-height: 48px; padding: 0 1.8rem; font-size: 1rem; box-shadow: var(--elev-1); }
 
-/* Feste Leisten im Streifen über der Karte: Feldherren links, Befehle rechts.
-   Sie klappen nicht auf und zu und verdecken keine Gebiete. */
-.top-bar {
+/* Feste Leisten im Streifen über der Karte: Feldherren links, Runde in der
+   Mitte, Befehle rechts. Ein Flex-Layout teilt den Platz, nichts überlappt. */
+.top-strip {
   position: absolute;
   top: 0.75rem;
+  left: 1rem;
+  right: 4rem;
   z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  pointer-events: none;
+}
+.top-strip > * { pointer-events: auto; }
+.strip-side { flex: 1 1 0; min-width: 0; display: flex; pointer-events: none; }
+.strip-left { justify-content: flex-start; }
+.strip-right { justify-content: flex-end; }
+.top-strip .game-bar { position: static; transform: none; flex: 0 1 auto; min-width: 0; max-width: 46%; flex-wrap: nowrap; }
+.top-strip .game-bar > * { flex: none; }
+.top-strip .game-bar > .narrator { flex: 0 1 auto; }
+.top-bar {
+  position: relative;
+  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 0.5rem;
   min-height: 3rem;
-  max-width: calc(50% - 18rem);
+  max-width: 100%;
+  min-width: 0;
   margin: 0;
   padding: 0.3rem 0.5rem;
   border-radius: var(--radius-full);
@@ -1108,9 +1126,8 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
   box-shadow: var(--elev-2);
 }
 .top-bar[hidden] { display: none; }
-.top-left { left: 1rem; list-style: none; overflow: hidden; }
-.top-right { right: 4rem; }
-.top-bar .bar-row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding-left: 0.6rem; }
+.top-left { list-style: none; overflow: hidden; }
+.top-bar .bar-row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; overflow: hidden; padding-left: 0.6rem; }
 .top-left .g-player {
   display: flex;
   align-items: center;
@@ -1132,7 +1149,7 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .top-right .step-hint { flex: 1 1 0; min-width: 0; max-width: 22rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.85rem; }
 .bar-btn { min-height: 36px; padding: 0 0.9rem; font-size: 0.9rem; white-space: nowrap; flex: none; }
 .bar-orders .win-chevron { margin-left: 0.3rem; }
-.bar-victory { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 24rem; padding-left: 0.6rem; }
+.bar-victory { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar-pops { position: absolute; top: calc(100% + 0.4rem); right: 0; display: flex; flex-direction: column; gap: 0.4rem; width: min(24rem, 90vw); }
 .bar-pop { padding: 0.7rem 0.9rem; border-radius: 16px; background: var(--surface-low); box-shadow: var(--elev-3); }
 .bar-pop .amount-dialog { margin: 0; }
@@ -1146,10 +1163,9 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .bottom-dock > .float-win.collapsed { width: auto; flex: none; }
 .g-report .g-log { max-height: none; }
 .game:has(.battle:not([hidden])) .g-report { display: none; }
-@media (max-width: 1300px) {
-  .top-bar { max-width: calc(100% - 6rem); }
-  .top-left { top: 4.2rem; }
-  .top-right { top: 7.6rem; }
+@media (max-width: 1100px) {
+  .top-strip { flex-wrap: wrap; }
+  .top-strip .game-bar { order: -1; flex-basis: 100%; max-width: none; }
 }
 .music-table .center { text-align: center; }
 .music-table input[type='radio'] { width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }

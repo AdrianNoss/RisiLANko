@@ -543,4 +543,7 @@ export const EN: Record<string, string> = {
   "Keine Siegesmusik": "No victory music",
   "Siegesmusik: {name}": "Victory music: {name}",
   "Die Siegesmusik läuft einmal am Ende der Partie, wenn der Sieger feststeht, und nicht in der normalen Wiedergabeliste.": "The victory music plays once at the end of the game, when the winner is decided, and not in the normal playlist.",
+  "„Durchkämpfen“ erlauben": "Allow “Fight it out”",
+  "Aus: Der Angreifer kann einen Kampf nicht mehr in einem Zug auswürfeln, jeder Wurf braucht den Würfeln-Knopf (oder das automatische Würfeln).": "Off: the attacker can no longer roll out a battle in one go; every roll needs the Roll button (or automatic rolling).",
+  "Durchkämpfen ist auf diesem Server abgeschaltet.": "“Fight it out” is switched off on this server.",
 };

@@ -72,7 +72,7 @@ export type ServerMessage =
   | ({ t: 'chat' } & ChatLine)
   | { t: 'error'; message: string }
   /** view null = keine Partie (zurück in der Lobby). deadline in Unix-ms, 0 = ohne Zeitlimit */
-  | { t: 'game'; view: GameView | null; deadline: number; gate?: Gate };
+  | { t: 'game'; view: GameView | null; deadline: number; gate?: Gate; noBlitz?: boolean };
 
 // --- Partie ---
 

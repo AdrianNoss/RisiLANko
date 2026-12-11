@@ -14,6 +14,7 @@
 //	RISILANKO_CONFIRM_SECONDS Höchste Wartezeit auf Bestätigungen zwischen den Phasen und Kämpfen; 0 = ohne Grenze; Standard 60
 //	RISILANKO_DICE_SECONDS    Wartezeit auf den Würfeln-Knopf, danach automatisch; 0 = aus; Standard 8
 //	RISILANKO_SMALL_BATTLE    Kämpfe mit weniger Armeen je Seite laufen ohne Knopf; 0 = aus (Standard)
+//	RISILANKO_ALLOW_BLITZ     1 = Angreifer dürfen „Durchkämpfen“ (Standard), 0 = abgeschaltet; im Admin-Panel änderbar
 //	RISILANKO_MAX_SESSIONS    Höchstzahl gleichzeitiger Sessions, Standard 20
 //	RISILANKO_SESSION_IDLE    Minuten, nach denen eine leere Session verschwindet, Standard 30
 //	RISILANKO_SERVER_PASSWORD Server-Passwort für den internen Modus; leer = offen. Im Admin-Panel änderbar.
@@ -113,6 +114,7 @@ func main() {
 	timing.Move = secondsEnv(log, "RISILANKO_MOVE_SECONDS", timing.Move)
 	timing.AutoDice = time.Duration(intEnv(log, "RISILANKO_DICE_SECONDS", int(timing.AutoDice/time.Second), 0, 120)) * time.Second
 	timing.SmallBattle = intEnv(log, "RISILANKO_SMALL_BATTLE", 0, 0, 100)
+	timing.NoBlitz = intEnv(log, "RISILANKO_ALLOW_BLITZ", 1, 0, 1) == 0
 	timing.Confirm = time.Duration(intEnv(log, "RISILANKO_CONFIRM_SECONDS", int(timing.Confirm/time.Second), 0, 600)) * time.Second
 
 	musicDir := env("RISILANKO_MUSIC_DIR", "music")

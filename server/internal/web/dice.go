@@ -129,6 +129,9 @@ func (s *Room) dice(playerID, action string) error {
 		if !isA {
 			return errors.New("Nur der Angreifer kann durchkämpfen.")
 		}
+		if s.timing.NoBlitz {
+			return errors.New("Durchkämpfen ist auf diesem Server abgeschaltet.")
+		}
 		b.Blitz = true
 	default:
 		return errors.New("Unbekannte Aktion.")

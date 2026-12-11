@@ -25,6 +25,7 @@ const state = {
   game: null as GameView | null,
   deadline: 0,
   gate: null as Gate | null,
+  noBlitz: false,
   session: null as SessionInfo | null,
   denied: null as { reason: 'server' | 'missing' | 'password' | 'closed'; message?: string } | null,
 };
@@ -70,6 +71,7 @@ function handleMessage(msg: ServerMessage): void {
       state.game = msg.view;
       state.deadline = msg.deadline;
       state.gate = msg.gate ?? null;
+      state.noBlitz = !!msg.noBlitz;
       break;
   }
   render();
@@ -142,7 +144,7 @@ function render(): void {
   if (state.game) {
     if (!screen) screen = new GameScreen(main, conn, () => state.playerId);
     if (state.lobby) screen.setLobby(state.lobby);
-    screen.update(state.game, state.deadline, state.gate);
+    screen.update(state.game, state.deadline, state.gate, state.noBlitz);
     return;
   }
   if (screen) {

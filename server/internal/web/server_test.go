@@ -291,7 +291,7 @@ func TestAdminSettings(t *testing.T) {
 	if code := post(`{"planSeconds":5,"placeSeconds":60,"reinforceSeconds":60,"moveSeconds":60,"autoDiceSeconds":8,"smallBattle":0}`); code != http.StatusBadRequest {
 		t.Fatalf("Planungszeit unter 10 s muss abgelehnt werden: %d", code)
 	}
-	if code := post(`{"planSeconds":90,"placeSeconds":60,"reinforceSeconds":120,"moveSeconds":90,"autoDiceSeconds":0,"smallBattle":5,"confirmSeconds":45,"allowRounds":true,"allowMission":false,"allowTeams":true}`); code != http.StatusOK {
+	if code := post(`{"planSeconds":90,"placeSeconds":60,"reinforceSeconds":120,"moveSeconds":90,"autoDiceSeconds":0,"smallBattle":5,"confirmSeconds":45,"allowBlitz":false,"allowRounds":true,"allowMission":false,"allowTeams":true}`); code != http.StatusOK {
 		t.Fatalf("gültige Werte müssen gespeichert werden: %d", code)
 	}
 	req, _ := http.NewRequest("GET", ts.URL+"/api/admin/overview", nil)
@@ -300,7 +300,7 @@ func TestAdminSettings(t *testing.T) {
 	var o struct{ Settings Settings }
 	_ = json.NewDecoder(res.Body).Decode(&o)
 	if o.Settings.PlanSeconds != 90 || o.Settings.AutoDiceSeconds != 0 || o.Settings.SmallBattle != 5 || o.Settings.ConfirmSeconds != 45 || o.Settings.ReinforceSeconds != 120 || o.Settings.MoveSeconds != 90 ||
-		!o.Settings.AllowRounds || o.Settings.AllowMission || !o.Settings.AllowTeams {
+		!o.Settings.AllowRounds || o.Settings.AllowMission || !o.Settings.AllowTeams || o.Settings.AllowBlitz {
 		t.Fatalf("Werte nicht übernommen: %+v", o.Settings)
 	}
 }
