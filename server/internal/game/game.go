@@ -88,7 +88,7 @@ func New(m *gamemap.Map, seats []Seat, rules Rules, variant Variant, rng *rand.R
 		g.adj[l.B][l.A] = true
 	}
 	for _, s := range seats {
-		p := &Player{ID: s.ID, Name: s.Name, Color: s.Color}
+		p := &Player{ID: s.ID, Name: s.Name, Color: s.Color, Bot: s.Bot}
 		if variant.Teams {
 			p.Team = s.Team
 		}

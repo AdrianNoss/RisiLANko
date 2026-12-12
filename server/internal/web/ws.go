@@ -133,6 +133,12 @@ func (s *Room) handleMessage(c *client, msg clientMessage) {
 		} else {
 			err = s.lobby.SetVariant(c.playerID, *msg.Variant)
 		}
+	case "bot":
+		seat := -1
+		if msg.Seat != nil {
+			seat = *msg.Seat
+		}
+		err = s.lobby.Bot(c.playerID, msg.Action, seat, msg.PlayerID, msg.Level, msg.Team)
 	case "chat":
 		s.handleChat(c, msg.Text, msg.To)
 		return

@@ -26,6 +26,8 @@ type Settings struct {
 	AllowRounds  bool `json:"allowRounds"`
 	AllowMission bool `json:"allowMission"`
 	AllowTeams   bool `json:"allowTeams"`
+	// KI-Gegner in der Lobby erlaubt
+	AllowBots bool `json:"allowBots"`
 	// Farbwürfel, gelten ab der nächsten Partie
 	Dice *game.DiceRules `json:"dice,omitempty"`
 }
@@ -45,6 +47,7 @@ func (s *Server) settingsLocked() Settings {
 		AllowRounds:      allowed.Rounds,
 		AllowMission:     allowed.Mission,
 		AllowTeams:       allowed.Teams,
+		AllowBots:        allowed.Bots,
 		Dice:             &dice,
 	}
 }
@@ -101,7 +104,7 @@ func (s *Server) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 	if v.Dice != nil {
 		s.diceRules = *v.Dice
 	}
-	s.allowed = lobby.Allowed{Rounds: v.AllowRounds, Mission: v.AllowMission, Teams: v.AllowTeams}
+	s.allowed = lobby.Allowed{Rounds: v.AllowRounds, Mission: v.AllowMission, Teams: v.AllowTeams, Bots: v.AllowBots}
 	saved := s.settingsLocked()
 	timing, dice, allowed := s.timing, s.diceRules, s.allowed
 	rooms := make([]*Room, 0, len(s.rooms))
@@ -113,7 +116,7 @@ func (s *Server) handleAdminSettings(w http.ResponseWriter, r *http.Request) {
 	for _, r := range rooms {
 		r.applySettings(timing, dice, allowed)
 	}
-	s.log.Info("Regelwerte geändert", "planung", v.PlanSeconds, "aufstellung", v.PlaceSeconds, "verstaerkung", v.ReinforceSeconds, "bewegung", v.MoveSeconds, "autoWuerfeln", v.AutoDiceSeconds, "kleineKaempfe", v.SmallBattle, "bestaetigen", v.ConfirmSeconds, "durchkaempfen", v.AllowBlitz)
+	s.log.Info("Regelwerte geändert", "planung", v.PlanSeconds, "aufstellung", v.PlaceSeconds, "verstaerkung", v.ReinforceSeconds, "bewegung", v.MoveSeconds, "autoWuerfeln", v.AutoDiceSeconds, "kleineKaempfe", v.SmallBattle, "bestaetigen", v.ConfirmSeconds, "durchkaempfen", v.AllowBlitz, "ki", v.AllowBots)
 	writeJSON(w, saved)
 }
 

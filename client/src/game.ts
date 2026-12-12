@@ -1,5 +1,5 @@
 import { place, t, tn, tNodes, tServer } from './i18n.ts';
-import { colorById, teamName } from './constants.ts';
+import { BOT_NAMES, colorById, teamName } from './constants.ts';
 import type { Connection } from './connection.ts';
 import { $, h } from './dom.ts';
 import { BattleStage } from './battle3d.ts';
@@ -1336,10 +1336,10 @@ export class GameScreen {
           {
             class: `g-player${p.eliminated ? ' out' : ''}${p.id === this.playerId() ? ' mine' : ''}`,
             style: `--player: ${color?.hex ?? '#888'}`,
-            title: `${p.name}${team}\n${detail}\n${rounds ? t('Gebiete / Armeen / Nachschub / Karten / Punkte') : t('Gebiete / Armeen / Nachschub / Karten')}${pactText ? `\n${pactText}` : ''}${breachText ? `\n${breachText}` : ''}`,
+            title: `${p.name}${raw.bot ? ` (${t('KI-Gegner: {level}', { level: BOT_NAMES[raw.bot] })})` : ''}${team}\n${detail}\n${rounds ? t('Gebiete / Armeen / Nachschub / Karten / Punkte') : t('Gebiete / Armeen / Nachschub / Karten')}${pactText ? `\n${pactText}` : ''}${breachText ? `\n${breachText}` : ''}`,
           },
           h('span', { class: 'crest', 'data-initials': p.name.slice(0, 2) }, color?.crest.slice(0, 1) ?? '?'),
-          h('span', { class: 'g-player-name' }, p.name),
+          h('span', { class: 'g-player-name' }, p.name, raw.bot ? h('span', { class: 'bot-mark', title: t('KI-Gegner: {level}', { level: BOT_NAMES[raw.bot] }) }, t('KI')) : ''),
           pact || breaches ? h('span', { class: 'g-player-marks' }, pact ? h('span', { class: 'pact-mark', title: pactText }, linkIcon()) : '', breaches ? h('span', { class: 'breach-mark', title: breachText }, breakIcon(), breaches > 1 ? String(breaches) : '') : '') : '',
           this.playerState(p, connected.get(p.id) === false, planning),
         );

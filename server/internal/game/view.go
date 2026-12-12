@@ -14,6 +14,8 @@ type PublicPlayer struct {
 	// Punktzahl fürs Rundenlimit
 	Score int `json:"score"`
 	Team  int `json:"team,omitempty"`
+	// Stufe, wenn der Spieler ein KI-Gegner ist
+	Bot BotLevel `json:"bot,omitempty"`
 	// So oft hat der Spieler einen Pakt gebrochen.
 	Breaches int `json:"breaches,omitempty"`
 	// Missionen werden erst nach Spielende aufgedeckt.
@@ -100,7 +102,7 @@ func (g *Game) ViewFor(playerID string) View {
 			ID: p.ID, Name: p.Name, Color: p.Color, Cards: len(p.Cards),
 			Territories: g.territoryCount(p.ID), Armies: g.armyCount(p.ID),
 			Eliminated: p.Eliminated, Submitted: p.Submitted,
-			Score: g.Score(p.ID), Team: p.Team, Breaches: g.breachCount(p.ID),
+			Score: g.Score(p.ID), Team: p.Team, Breaches: g.breachCount(p.ID), Bot: p.Bot,
 		}
 		if g.Phase == PhaseFinished {
 			pp.Mission = p.Mission

@@ -1,14 +1,14 @@
 import { localName, t, tServer } from './i18n.ts';
 import './style.css';
 import { ChatOverlay, type ChatLine } from './chat.ts';
-import { MAX_NAME_LENGTH, MODE_NAMES, PLAYER_COLORS, TEAM_NAMES, colorById, teamName } from './constants.ts';
+import { BOT_LEVELS, BOT_NAMES, MAX_NAME_LENGTH, MODE_NAMES, PLAYER_COLORS, TEAM_NAMES, colorById, teamName } from './constants.ts';
 import { Connection, type ConnectionStatus } from './connection.ts';
 import { $, h } from './dom.ts';
 import { GameScreen } from './game.ts';
 import { settingsButton } from './settingsdialog.ts';
 import { renderGone, renderPasswordGate, renderServerGate, sessionUrl, startHome } from './home.ts';
 import { loadMapInto } from './mapview.ts';
-import type { Gate, GameView, LobbyState, ServerMessage, SessionInfo, Variant, VictoryMode } from './protocol.ts';
+import type { BotLevel, Gate, GameView, LobbyState, ServerMessage, SessionInfo, Variant, VictoryMode } from './protocol.ts';
 
 /** Session aus der Adresse /s/<id>; leer = Startseite mit allen Sessions. */
 const sessionId = /^\/s\/([a-z0-9]{1,32})\/?$/.exec(location.pathname)?.[1] ?? '';
@@ -213,8 +213,21 @@ function renderLobbyFrame(): HTMLElement {
   );
 }
 
+/** Auswahl einer KI-Stufe */
+function botSelect(value: BotLevel | '', label: string, onchange: (level: BotLevel) => void, placeholder?: string): HTMLSelectElement {
+  const select = h(
+    'select',
+    { class: 'bot-select', 'aria-label': label, title: label, onchange: (e: Event) => onchange((e.target as HTMLSelectElement).value as BotLevel) },
+    placeholder ? h('option', { value: '', disabled: true }, placeholder) : null,
+    ...BOT_LEVELS.map((l) => h('option', { value: l }, BOT_NAMES[l])),
+  );
+  select.value = value;
+  return select;
+}
+
 function renderSeats(lobby: LobbyState): void {
   const mySeat = lobby.seats.findIndex((s) => s?.playerId === state.playerId);
+  const isHost = lobby.hostId === state.playerId;
   $('#seats').replaceChildren(
     ...lobby.seats.map((seat, i) => {
       if (!seat) {
@@ -223,10 +236,43 @@ function renderSeats(lobby: LobbyState): void {
           { class: 'seat free' },
           h('span', { class: 'seat-no' }, String(i + 1)),
           h('span', { class: 'seat-name' }, t('frei')),
-          h('button', { onclick: () => conn.send({ t: 'takeSeat', seat: i }) }, mySeat >= 0 ? t('Wechseln') : t('Platz nehmen')),
+          h(
+            'span',
+            { class: 'seat-actions' },
+            isHost && lobby.allowed.bots ? botSelect('', t('KI-Gegner auf diesen Platz setzen'), (level) => conn.send({ t: 'bot', action: 'add', seat: i, level }), t('+ KI')) : '',
+            h('button', { onclick: () => conn.send({ t: 'takeSeat', seat: i }) }, mySeat >= 0 ? t('Wechseln') : t('Platz nehmen')),
+          ),
         );
       }
       const color = colorById(seat.color);
+      if (seat.bot) {
+        const level = seat.bot;
+        const teamSelect = () => {
+          const select = h(
+            'select',
+            { class: 'bot-select', 'aria-label': t('Team'), onchange: (e: Event) => conn.send({ t: 'bot', action: 'team', playerId: seat.playerId, team: Number((e.target as HTMLSelectElement).value) }) },
+            ...TEAM_NAMES.slice(1).map((name, k) => h('option', { value: String(k + 1) }, name)),
+          );
+          select.value = String(seat.team);
+          return select;
+        };
+        return h(
+          'li',
+          { class: 'seat bot', style: `--player: ${color?.hex ?? '#888'}` },
+          h('span', { class: 'seat-no' }, String(i + 1)),
+          h('span', { class: 'crest', title: `${color?.name} (${color?.crest})` }, color?.crest.slice(0, 1) ?? '?'),
+          h('span', { class: 'seat-name' }, seat.name, h('span', { class: 'seat-team' }, isHost ? t('KI-Gegner') : t('KI · {level}', { level: BOT_NAMES[level] }), lobby.variant.teams && !isHost ? ` · ${teamName(seat.team)}` : '')),
+          isHost
+            ? h(
+                'span',
+                { class: 'seat-actions' },
+                lobby.variant.teams ? teamSelect() : '',
+                botSelect(level, t('KI-Stufe'), (l) => conn.send({ t: 'bot', action: 'level', playerId: seat.playerId, level: l })),
+                h('button', { class: 'icon-btn', title: t('KI-Gegner entfernen'), 'aria-label': t('KI-Gegner entfernen'), onclick: () => conn.send({ t: 'bot', action: 'remove', playerId: seat.playerId }) }, '✕'),
+              )
+            : h('span', { class: 'seat-state' }, t('bereit')),
+        );
+      }
       return h(
         'li',
         { class: `seat${seat.playerId === state.playerId ? ' mine' : ''}`, style: `--player: ${color?.hex ?? '#888'}` },
