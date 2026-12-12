@@ -14,7 +14,12 @@ export interface SeatInfo {
   connected: boolean;
   /** Team 1 bis 5 (nur in Teampartien wichtig) */
   team: number;
+  /** Stufe, wenn hier ein KI-Gegner sitzt */
+  bot?: BotLevel;
 }
+
+/** Stufen der KI-Gegner */
+export type BotLevel = 'spaziergang' | 'herausfordernd' | 'amok';
 
 export type VictoryMode = 'world' | 'rounds' | 'mission';
 
@@ -29,6 +34,8 @@ export interface AllowedVariants {
   rounds: boolean;
   mission: boolean;
   teams: boolean;
+  /** KI-Gegner erlaubt */
+  bots: boolean;
 }
 
 export interface LobbyState {
@@ -56,6 +63,11 @@ export type ClientMessage =
   | { t: 'selectMap'; mapId: string }
   | { t: 'setTeam'; team: number }
   | { t: 'setVariant'; variant: Variant }
+  /** KI-Gegner (nur Gastgeber): add auf Platz seat, level/team ändern, remove */
+  | { t: 'bot'; action: 'add'; seat: number; level: BotLevel }
+  | { t: 'bot'; action: 'level'; playerId: string; level: BotLevel }
+  | { t: 'bot'; action: 'team'; playerId: string; team: number }
+  | { t: 'bot'; action: 'remove'; playerId: string }
   /** to: leer = alle, 'team' oder Spieler-ID */
   | { t: 'chat'; text: string; to?: string }
   | { t: 'startGame' }
@@ -216,6 +228,8 @@ export interface PublicPlayer {
   breaches?: number;
   /** Erst nach Spielende sichtbar */
   mission?: Mission;
+  /** Stufe, wenn der Spieler ein KI-Gegner ist */
+  bot?: BotLevel;
 }
 
 export interface Mission {

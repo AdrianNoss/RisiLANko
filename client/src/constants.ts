@@ -33,4 +33,8 @@ export function teamName(team: number | undefined): string {
   return team ? t('Team {name}', { name: TEAM_NAMES[team] ?? team }) : '';
 }
 
+/** KI-Stufen, von leicht nach schwer */
+export const BOT_LEVELS = ['spaziergang', 'herausfordernd', 'amok'] as const;
+export const BOT_NAMES: Record<(typeof BOT_LEVELS)[number], string> = { spaziergang: t('Spaziergang'), herausfordernd: t('Herausfordernd'), amok: t('Amok') };
+
 export const MODE_NAMES = { world: t('Weltherrschaft'), rounds: t('Rundenlimit'), mission: t('Geheime Mission') } as const;

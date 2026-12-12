@@ -81,7 +81,7 @@ func (s *Room) startGame(playerID string) error {
 	}
 	gs := make([]game.Seat, len(seats))
 	for i, seat := range seats {
-		gs[i] = game.Seat{ID: seat.PlayerID, Name: seat.Name, Color: seat.Color, Team: seat.Team}
+		gs[i] = game.Seat{ID: seat.PlayerID, Name: seat.Name, Color: seat.Color, Team: seat.Team, Bot: game.BotLevel(seat.Bot)}
 	}
 	gv := game.Variant{Mode: game.Mode(variant.Mode), RoundLimit: variant.RoundLimit, Teams: variant.Teams}
 	rules := game.DefaultRules()
@@ -142,6 +142,12 @@ func (s *Room) pact(playerID, action, to string, rounds int) error {
 	}
 	if err != nil {
 		return err
+	}
+	// Ein KI-Gegner antwortet sofort auf ein Angebot.
+	if action == "offer" {
+		if bot := g.Player(to); bot != nil && bot.Bot != "" {
+			_ = g.AnswerPact(to, playerID, g.BotAnswersPact(to, playerID))
+		}
 	}
 	s.broadcastGameLocked()
 	return nil
@@ -270,6 +276,7 @@ func (s *Room) schedulePhaseLocked() {
 		return
 	}
 	s.deadline = time.Now().Add(d)
+	s.botsSubmitLocked()
 	seq := s.phaseSeq
 	s.timer = time.AfterFunc(d, func() {
 		s.gameMu.Lock()
@@ -280,6 +287,23 @@ func (s *Room) schedulePhaseLocked() {
 		s.endPhaseLocked()
 		s.broadcastGameLocked()
 	})
+}
+
+// botsSubmitLocked: Zu Beginn jeder Befehlsphase geben alle KI-Gegner ihre
+// Befehle ab. Da sie nie als verbunden gelten, wartet niemand auf sie.
+func (s *Room) botsSubmitLocked() {
+	g := s.game
+	if g.Phase != game.PhasePlacement && g.Phase != game.PhaseReinforce && g.Phase != game.PhasePlanning && g.Phase != game.PhaseMove {
+		return
+	}
+	for _, p := range g.Active() {
+		if p.Bot == "" {
+			continue
+		}
+		if err := g.BotSubmit(p.ID); err != nil {
+			s.log.Warn("KI-Befehle abgelehnt", "spieler", p.Name, "stufe", p.Bot, "phase", g.Phase, "err", err)
+		}
+	}
 }
 
 // broadcastGameLocked schickt jedem Client seine eigene Ansicht der Partie.

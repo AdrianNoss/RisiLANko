@@ -133,7 +133,7 @@ func (st *leaderboardStore) record(g *game.Game, now time.Time) error {
 	st.lb.Games++
 	for i, p := range g.Players {
 		key := nameKey(p.Name)
-		if key == "" {
+		if key == "" || p.Bot != "" {
 			continue
 		}
 		k := slices.IndexFunc(st.lb.Players, func(e LeaderEntry) bool { return nameKey(e.Name) == key })

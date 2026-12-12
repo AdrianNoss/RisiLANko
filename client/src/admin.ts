@@ -52,16 +52,18 @@ interface Settings {
   allowRounds: boolean;
   allowMission: boolean;
   allowTeams: boolean;
+  allowBots: boolean;
   dice?: DiceRules;
 }
 
 type NumberKey = 'planSeconds' | 'placeSeconds' | 'reinforceSeconds' | 'moveSeconds' | 'autoDiceSeconds' | 'smallBattle' | 'confirmSeconds';
-type FlagKey = 'allowRounds' | 'allowMission' | 'allowTeams' | 'allowBlitz';
+type FlagKey = 'allowRounds' | 'allowMission' | 'allowTeams' | 'allowBots' | 'allowBlitz';
 
 const VARIANT_FIELDS: { key: FlagKey; label: string }[] = [
   { key: 'allowRounds', label: t('Rundenlimit mit Punktwertung') },
   { key: 'allowMission', label: t('Geheime Missionen') },
   { key: 'allowTeams', label: t('Teampartien') },
+  { key: 'allowBots', label: t('KI-Gegner (Spaziergang, Herausfordernd, Amok)') },
 ];
 
 const SETTING_FIELDS: { key: NumberKey; label: string; hint: string; min: number; max: number }[] = [
@@ -174,7 +176,7 @@ function settingsPanel(current: Settings): HTMLElement {
         flags.set(f.key, box);
         return h('label', { class: 'flag' }, box, ' ', f.label);
       }),
-      h('small', { class: 'hint' }, t('Weltherrschaft ist immer möglich. Das Rundenlimit stellt der Gastgeber in der Lobby ein.')),
+      h('small', { class: 'hint' }, t('Weltherrschaft ist immer möglich. Das Rundenlimit stellt der Gastgeber in der Lobby ein. KI-Gegner setzt der Gastgeber auf freie Plätze.')),
     ),
     dice.el,
     h('button', { type: 'submit', class: 'primary' }, t('Speichern')),

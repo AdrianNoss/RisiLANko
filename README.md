@@ -28,6 +28,7 @@
 - **Pergamentkarte „Erde“** mit 60 Gebieten in 7 Kontinenten, Kontinentbonus, Zoom und Verschieben
 - **Kampfansicht für alle:** ein kleines 3D-Diorama mit Holzfiguren, Farbwürfeln, Würfeln-Knopf und Rückzug
 - **Spielvarianten:** Weltherrschaft, Rundenlimit mit Punkten, geheime Missionen, Teams
+- **KI-Gegner in drei Stufen:** „Spaziergang“, „Herausfordernd“ und „Amok“ füllen freie Plätze, im Admin-Panel freizugeben
 - **Auswertung nach der Partie:** Rangliste und Grafen über Gebiete, Armeen, Nachschub, Verluste und Eroberungen für alle
 - **Rangliste des Abends:** Siege, Eroberungen und Titel wie „Rambo des Abends“ über alle Partien, bleibt über Neustarts erhalten
 - **Feldpost:** Chat an alle, ans Team oder privat, als einfahrbares Fenster
@@ -175,6 +176,25 @@ Der Gastgeber wählt in der Lobby die Siegbedingung und ob in Teams gespielt wir
 | Rundenlimit (3 bis 50 Runden) | nach der letzten Runde die höchste Punktzahl: 1 Punkt je Gebiet, gehaltene Kontinente zählen ihren Bonus doppelt; bei Gleichstand entscheiden die Armeen |
 | Geheime Mission | wer sein geheimes Ziel zuerst erfüllt (Gebiete halten, starke Gebiete halten, zwei Kontinente beherrschen oder einen Gegner besiegen); erfüllen es mehrere in derselben Runde, gewinnt, wer mehr Gebiete hat. Fällt der Gegner durch andere, gibt es ein Ersatzziel. Die Zielgrößen richten sich nach der Spielerzahl. |
 | Teams (zusätzlich, bis zu 5 Teams) | Teams gewinnen gemeinsam, greifen sich nicht an und dürfen Armeen ins Teamgebiet verschieben; beim Rundenlimit zählt die Summe der Teampunkte. Nicht mit geheimen Missionen kombinierbar. |
+
+### KI-Gegner
+
+Fehlen Mitspieler, setzt der Gastgeber KI-Feldherren auf freie Plätze. Erst muss das Admin-Panel sie freigeben (Häkchen „KI-Gegner“ bei den Spielvarianten, Standard aus). Dann steht bei jedem freien Platz die Auswahl „+ KI“ mit drei Stufen:
+
+| Stufe | So spielt sie |
+| --- | --- |
+| Spaziergang | setzt ihren Nachschub zufällig an die Grenzen, greift höchstens einmal pro Runde und nur mit doppelter Übermacht an, setzt manche Runde ganz aus und verschiebt nie |
+| Herausfordernd | baut Fronten auf, holt sich Kontinente, lässt an gefährdeten Grenzen Verteidiger stehen, tauscht Karten früh ein und zieht Armeen aus dem Hinterland nach |
+| Amok | ballt den Nachschub, greift überall an, wo es sich lohnt, auch gemeinsam aus mehreren Gebieten, nutzt Vorstöße, bricht fremde Kontinente auf und jagt schwache Feldherren |
+
+KI-Gegner sehen nur, was alle sehen, plus ihre eigenen Karten. Sie geben ihre Befehle sofort ab, würfeln automatisch und halten keine Bestätigung auf. Einen Waffenstillstand nimmt „Spaziergang“ immer an, „Herausfordernd“ nur, wenn der Anbieter nicht der Stärkste ist, „Amok“ nie; einen geschlossenen Pakt bricht keine KI. Stufe und Team lassen sich in der Lobby ändern, das ✕ räumt den Platz. Mindestens ein Mensch muss mitspielen, und in die Rangliste des Abends kommen KI-Gegner nicht.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/ki-lobby.jpg" alt="Lobby mit drei KI-Gegnern in den Stufen Amok, Herausfordernd und Spaziergang"></td>
+    <td width="50%"><img src="docs/screenshots/ki-partie.jpg" alt="Planungsphase gegen drei KI-Gegner"></td>
+  </tr>
+</table>
 
 ### Bündnisse und Waffenstillstand
 

@@ -436,6 +436,47 @@ async function autopilot(page) {
   await dora.waitForTimeout(300);
   await shot(dora, 'rangliste');
 
+  // KI-Gegner: im Admin-Panel freigeben, dann setzt Gustav drei KI-Feldherren
+  // auf freie Plätze und spielt gegen sie.
+  const overview = await (await fetch(`${BASE}/api/admin/overview`, { headers: { 'X-Admin-Password': ADMIN } })).json();
+  await fetch(`${BASE}/api/admin/settings`, {
+    method: 'POST',
+    headers: { 'X-Admin-Password': ADMIN, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...overview.settings, allowBots: true }),
+  });
+  const kiTisch = await api('/api/sessions', { name: 'Gegen die KI' });
+  const gustav = await newPage();
+  await gustav.goto(`${BASE}/s/${kiTisch.id}`);
+  await gustav.waitForSelector('text=Dem Feldherrentisch beitreten');
+  await gustav.fill('input', 'Gustav');
+  await gustav.click('button[type=submit]');
+  await gustav.waitForSelector('#seats');
+  await gustav.click('#seats li:nth-child(1) button');
+  await gustav.waitForTimeout(200);
+  for (const [i, level] of [[2, 'amok'], [3, 'herausfordernd'], [4, 'spaziergang']]) {
+    await gustav.selectOption(`#seats li:nth-child(${i}) select.bot-select`, level);
+    await gustav.waitForSelector(`#seats li:nth-child(${i}).bot`);
+  }
+  await gustav.click('button:has-text("Bereit")');
+  await gustav.waitForTimeout(400);
+  await shot(gustav, 'ki-lobby');
+  await gustav.click('button:has-text("Partie starten")');
+  await gustav.waitForSelector('.game .army-count');
+  await gustav.click('button:has-text("Befehle abgeben")');
+  await gustav.waitForSelector('.gate-card:not([hidden]) .confirm-button');
+  await confirmAll([gustav]);
+  await gustav.waitForSelector('#g-phase:has-text("Verstärken")');
+  await gustav.waitForSelector('button:has-text("Befehle abgeben")');
+  await clickTerritory(gustav, '.map-territory.mine', true);
+  await gustav.click('button:has-text("Befehle abgeben")');
+  await gustav.waitForSelector('.gate-card:not([hidden]) .confirm-button');
+  await confirmAll([gustav]);
+  await gustav.waitForSelector('#g-phase:has-text("Planung")');
+  await gustav.waitForSelector('button:has-text("Befehle abgeben")');
+  await planAttack(gustav);
+  await gustav.waitForTimeout(400);
+  await shot(gustav, 'ki-partie');
+
   await browser.close();
   console.log('Screenshots in', OUT);
 })();

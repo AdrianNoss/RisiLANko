@@ -26,6 +26,8 @@ type player struct {
 	conns     int // offene Verbindungen, etwa zwei Tabs oder eine noch nicht erkannte tote Verbindung
 	joinedAt  int
 	team      int
+	// Stufe eines KI-Gegners (spaziergang, herausfordernd, amok), leer = Mensch
+	bot string
 }
 
 // Seat ist ein besetzter Platz, wie ihn die Clients sehen.
@@ -36,6 +38,8 @@ type Seat struct {
 	Ready     bool   `json:"ready"`
 	Connected bool   `json:"connected"`
 	Team      int    `json:"team"`
+	// Stufe, wenn hier ein KI-Gegner sitzt
+	Bot string `json:"bot,omitempty"`
 }
 
 // Variant ist die Spielvariante, die der Gastgeber wählt.
@@ -50,6 +54,8 @@ type Allowed struct {
 	Rounds  bool `json:"rounds"`
 	Mission bool `json:"mission"`
 	Teams   bool `json:"teams"`
+	// KI-Gegner dürfen Plätze besetzen
+	Bots bool `json:"bots"`
 }
 
 // Grenzen für Varianten (gleich wie im Spielpaket).
@@ -172,7 +178,7 @@ func (l *Lobby) Reclaim(playerID, targetID, rawName string) (Session, bool, erro
 	name := strings.Join(strings.Fields(rawName), " ")
 	var o *player
 	for _, q := range l.players {
-		if q == p || q.seat < 0 {
+		if q == p || q.seat < 0 || q.bot != "" {
 			continue
 		}
 		if (targetID != "" && q.id == targetID) || (targetID == "" && name != "" && strings.EqualFold(q.name, name)) {
@@ -328,6 +334,13 @@ func (l *Lobby) SetAllowed(a Allowed) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.allowed = a
+	if !a.Bots && !l.inGame {
+		for _, p := range l.players {
+			if p.bot != "" {
+				l.removeLocked(p)
+			}
+		}
+	}
 	if l.allowed.check(l.variant) != nil {
 		l.variant.Mode, l.variant.Teams = "world", false
 		for _, p := range l.players {
@@ -443,7 +456,7 @@ func (l *Lobby) SetInGame(inGame bool) {
 	l.inGame = inGame
 	if !inGame {
 		for _, p := range l.players {
-			p.ready = false
+			p.ready = p.bot != ""
 		}
 	}
 }
@@ -475,18 +488,25 @@ func (l *Lobby) StartCheck(playerID string) ([]Seat, string, Variant, error) {
 		return nil, "", Variant{}, errors.New("Nur der Gastgeber startet die Partie.")
 	}
 	var seats []Seat
+	humans := 0
 	for i := 0; i < MaxSeats; i++ {
 		p := l.occupant(i)
 		if p == nil {
 			continue
 		}
-		if !p.ready || !p.connected {
-			return nil, "", Variant{}, fmt.Errorf("%s ist noch nicht bereit.", p.name)
+		if p.bot == "" {
+			if !p.ready || !p.connected {
+				return nil, "", Variant{}, fmt.Errorf("%s ist noch nicht bereit.", p.name)
+			}
+			humans++
 		}
-		seats = append(seats, Seat{p.id, p.name, p.color, p.ready, p.connected, p.team})
+		seats = append(seats, p.seatInfo())
 	}
 	if len(seats) < 2 {
 		return nil, "", Variant{}, errors.New("Für eine Partie braucht es mindestens 2 Spieler mit Platz.")
+	}
+	if humans == 0 {
+		return nil, "", Variant{}, errors.New("Mindestens ein Mensch muss mitspielen.")
 	}
 	if l.variant.Teams {
 		teams := map[int]bool{}
@@ -525,7 +545,8 @@ func (l *Lobby) State() State {
 	}
 	for _, p := range l.ordered() {
 		if p.seat >= 0 && p.seat < len(s.Seats) {
-			s.Seats[p.seat] = &Seat{p.id, p.name, p.color, p.ready, p.connected, p.team}
+			info := p.seatInfo()
+			s.Seats[p.seat] = &info
 		} else {
 			s.Spectators = append(s.Spectators, Spectator{p.id, p.name, p.connected})
 		}
@@ -594,4 +615,15 @@ func (l *Lobby) firstFreeColor(p *player) string {
 	}
 	// Es gibt so viele Farben wie Plätze, daher kommt man hier nie an.
 	return Colors[0].ID
+}
+
+func (p *player) seatInfo() Seat {
+	// KI-Gegner gelten für die Anzeige als verbunden; für den Spielablauf
+	// sind sie es nicht (Connected), damit niemand auf sie wartet.
+	return Seat{PlayerID: p.id, Name: p.name, Color: p.color, Ready: p.ready, Connected: p.connected || p.bot != "", Team: p.team, Bot: p.bot}
+}
+
+func (l *Lobby) removeLocked(p *player) {
+	delete(l.players, p.id)
+	delete(l.byToken, p.token)
 }

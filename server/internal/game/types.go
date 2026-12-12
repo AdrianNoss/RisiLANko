@@ -98,6 +98,8 @@ type Seat struct {
 	Color string
 	// Team 1 bis 5 in Teampartien, sonst 0.
 	Team int
+	// Stufe des KI-Gegners, leer = Mensch.
+	Bot BotLevel
 }
 
 // Player ist ein Spieler in der laufenden Partie.
@@ -111,6 +113,8 @@ type Player struct {
 	EliminatedBy string
 	Team         int
 	Mission      *Mission
+	// Stufe des KI-Gegners, leer = Mensch.
+	Bot BotLevel
 	// Armeen, die der Spieler in dieser Phase noch setzen darf (ohne Kartentausch).
 	Budget    int
 	Orders    *Orders
