@@ -214,6 +214,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PATCH /api/admin/maps/{id}", s.requireAdmin(s.handleAdminMapPatch))
 	mux.HandleFunc("DELETE /api/admin/maps/{id}", s.requireAdmin(s.handleAdminMapDelete))
 	mux.HandleFunc("GET /api/admin/maps/{id}/map.svg", s.requireAdmin(s.handleAdminMapSVG))
+	mux.HandleFunc("GET /api/admin/maps/{id}/map.json", s.requireAdmin(s.handleAdminMapJSON))
+	mux.HandleFunc("POST /api/admin/editor/check", s.requireAdmin(s.handleAdminEditorCheck))
+	mux.HandleFunc("POST /api/admin/editor/save", s.requireAdmin(s.handleAdminEditorSave))
 	mux.HandleFunc("GET /", s.handleStatic)
 	return mux
 }
@@ -256,6 +259,8 @@ func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 		p = "/index.html"
 	case p == "/admin" || p == "/admin/":
 		p = "/admin.html"
+	case p == "/admin/editor" || p == "/admin/editor/":
+		p = "/editor.html"
 	case strings.HasPrefix(p, "/s/"):
 		// Direktlink in eine Session, der Client liest die ID aus der Adresse.
 		p = "/index.html"

@@ -517,7 +517,7 @@ function mapsPanel(o: Overview): HTMLElement {
       h('td', { class: 'num' }, String(m.maxPlayers)),
       h('td', { class: 'center' }, enabled),
       h('td', { class: 'center' }, def),
-      h('td', {}, del),
+      h('td', { class: 'row' }, h('a', { href: `/admin/editor?map=${encodeURIComponent(m.id)}` }, t('Bearbeiten')), del),
     );
   });
   const file = h('input', { type: 'file', accept: '.zip,application/zip', 'aria-label': t('Kartenarchiv (ZIP)') });
@@ -570,7 +570,7 @@ function mapsPanel(o: Overview): HTMLElement {
       : '',
     o.mapUploads ? upload : h('p', { class: 'hint' }, t('Hochladen ist aus, weil kein Datenordner eingerichtet ist (RISILANKO_DATA_DIR).')),
     status.el,
-    h('p', { class: 'soon' }, t('Der Karteneditor kommt in einer späteren Version.')),
+    h('p', {}, h('a', { href: '/admin/editor', class: 'button-link' }, t('Karteneditor öffnen')), ' ', h('small', { class: 'hint' }, t('Neue Karte aus einer SVG-Grafik anlegen oder eine vorhandene bearbeiten.'))),
   );
 }
 

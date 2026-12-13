@@ -294,6 +294,21 @@ async function autopilot(page) {
   await admin.waitForFunction(() => [...document.querySelectorAll('.map-thumb')].every((i) => i.complete && i.naturalWidth > 0));
   await admin.locator('.maps-admin').screenshot({ path: path.join(OUT, 'admin-karten.jpg'), type: 'jpeg', quality: 82 });
 
+  // Karteneditor mit der Erde als Vorlage, Skandinavien gewählt
+  const editor = await newPage();
+  await editor.goto(`${BASE}/admin/editor`);
+  await editor.fill('input', ADMIN);
+  await editor.click('button[type=submit]');
+  await editor.waitForSelector('select');
+  await editor.goto(`${BASE}/admin/editor?map=erde`);
+  await editor.waitForSelector('.ed-canvas svg');
+  await editor.evaluate(() => document.querySelector('#t-skandinavien path, #t-skandinavien').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  await editor.click('button:has-text("Nachbarn")');
+  await editor.waitForTimeout(300);
+  await shot(editor, 'karteneditor');
+  await editor.evaluate(() => localStorage.removeItem('risilanko.editor.draft'));
+  await editor.close();
+
   // Admin-Panel: eigene Musik (kurze erzeugte Töne als Platzhalter)
   for (const [name, f] of [['Marsch_der_Pergamentreiter.wav', 330], ['Lagerfeuer am Rhein.wav', 262], ['Sturm_auf_die_Bastion.wav', 392]]) {
     const body = new FormData();

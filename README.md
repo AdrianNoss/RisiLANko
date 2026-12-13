@@ -35,7 +35,7 @@
 - **Bündnisse:** Waffenstillstand zwischen zwei Feldherren für ein paar Runden; wer ihn bricht, steht für alle sichtbar als Paktbrecher da
 - **Sprecher und Klang:** Ansagen eines englischen Sprechers (Text auch auf Deutsch), Kampflärm und Marschmusik oder eigene Musik per Upload im Admin-Panel, alles abschaltbar
 - **Sessions mit Passwort** und ein **interner Modus**, in dem nur Eingeladene den Server sehen
-- **Admin-Panel** für Sessions, Voreinstellungen, Spielvarianten, Spielregeln, Würfeltabelle, Landkarten (mit Hochladen) und Musik; alles übersteht Neustarts
+- **Admin-Panel** für Sessions, Voreinstellungen, Spielvarianten, Spielregeln, Würfeltabelle, Landkarten (mit Hochladen und Karteneditor) und Musik; alles übersteht Neustarts
 - **Deutsch und Englisch:** Die Oberfläche folgt der Browsersprache und lässt sich im Einstellungsdialog umstellen
 - **Ein Container, keine Cloud:** Schriften, Grafiken und Töne kommen vom eigenen Server
 
@@ -271,12 +271,26 @@ Unter `/admin` stellt der Admin alles für den Abend ein. Jeder Block hat einen 
 - **Spielregeln:** Armeen je Kartensatz, Gebietsbonus, Zwangstausch, Mindestnachschub, Verstärkungsgrenze, Vorstöße pro Runde und Startarmeen je Spielerzahl. Gilt ab der nächsten Partie.
 - **Zeiten und Kampfablauf:** Phasenzeiten, Auto-Würfeln, kleine Kämpfe, Bestätigungen, Durchkämpfen; unter „Erweitert“ Rückblick, Blinkzeit und Pause nach Kampfansagen.
 - **Farbwürfel:** Seiten je Auge, Armeegrenzen und Verluste je Farbe.
-- **Landkarten:** Karten freigeben oder sperren, die Standardkarte für neue Sessions wählen und neue Karten als ZIP mit `map.json` und `map.svg` hochladen (höchstens 10 MB). Der Server prüft die Karte und lehnt Grafiken mit Skripten ab. Hochgeladene Karten liegen in `data/maps/` und lassen sich wieder löschen, eingebaute nur sperren.
+- **Landkarten:** Karten freigeben oder sperren, die Standardkarte für neue Sessions wählen und neue Karten als ZIP mit `map.json` und `map.svg` hochladen (höchstens 10 MB). Der Server prüft die Karte und lehnt Grafiken mit Skripten ab. Hochgeladene Karten liegen in `data/maps/` und lassen sich wieder löschen, eingebaute nur sperren. Neue Karten entstehen auch im Karteneditor (siehe unten).
 - **Server:** Höchstzahl der Sessions und wie lange leere Sessions und Lobbys offen bleiben.
 
 <p align="center"><img src="docs/screenshots/admin.jpg" alt="Admin-Panel mit Sessions, Voreinstellungen, Spielvarianten und Spielregeln" width="80%"></p>
 
 <p align="center"><img src="docs/screenshots/admin-regeln.jpg" alt="Spielregeln im Admin-Panel" width="30%"> <img src="docs/screenshots/admin-karten.jpg" alt="Landkarten im Admin-Panel mit Vorschau und Hochladen" width="55%"></p>
+
+### Karteneditor
+
+Unter „Landkarten“ öffnet „Karteneditor öffnen“ (oder „Bearbeiten“ bei einer Karte) den Editor unter `/admin/editor`. Die Grafik zeichnet man in einem Grafikprogramm wie Inkscape: jedes Gebiet ein eigener Pfad oder eine Gruppe mit eigener id. Der Editor macht daraus die Karte:
+
+- **Auswählen:** Klick auf ein Element legt es als Gebiet an oder öffnet es. „Alle freien Elemente als Gebiete anlegen“ erledigt das für die ganze Grafik. Noch freie Elemente haben einen gestrichelten Rand.
+- **Gebiet:** Name, englischer Name, id und Kontinent.
+- **Kontinente:** Name, Bonus und Farbe. Die Farbe färbt die Gebiete in der Grafik.
+- **Nachbarn:** Gebiet wählen, dann angrenzende Gebiete anklicken, als Landgrenze oder Seeweg. Seewege kann der Editor als gestrichelte Linien in die Grafik zeichnen.
+- **Beschriftung:** Klick setzt die Stelle für Armeezahl und Namen.
+- **Prüfen und speichern:** Der Server prüft die Karte (alle Gebiete erreichbar, jede id vorhanden). Gespeichert wird als neue Karte oder als Ersatz für eine hochgeladene; eingebaute Karten öffnet der Editor als Kopie. Der Entwurf bleibt im Browser, bis man neu beginnt.
+
+<p align="center"><img src="docs/screenshots/karteneditor.jpg" alt="Karteneditor mit der Erde als Vorlage, Skandinavien und seine Nachbarn gewählt" width="80%"></p>
+
 
 ## Konfiguration
 
