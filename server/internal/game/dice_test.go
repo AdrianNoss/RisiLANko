@@ -41,7 +41,6 @@ func TestDiceWeights(t *testing.T) {
 	}
 }
 
-
 func TestDiceValidate(t *testing.T) {
 	d := DefaultDice()
 	if err := d.Validate(); err != nil {
