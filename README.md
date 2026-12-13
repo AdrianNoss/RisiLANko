@@ -204,6 +204,12 @@ Ein Pakt, der in der Aufstellung oder Verstärkung geschlossen wird, gilt ab die
 
 <p align="center"><img src="docs/screenshots/buendnisse.jpg" alt="Fenster Bündnisse mit einem geschlossenen Pakt und einem Angebot" width="90%"></p>
 
+### Siegesfeier
+
+Steht der Sieger fest, regnet nach dem letzten Kampf Konfetti in den Farben der Sieger und in Gold über den Bildschirm. Mitten über der Karte erscheint ein Banner mit dem Namen des Siegers (oder des Teams) und dem Grund für den Sieg: die ganze Welt erobert, nach dem Rundenlimit mit den meisten Punkten vorn oder die geheime Mission erfüllt, samt Missionstext. Dazu spielt eine kurze eigene Fanfare aus Blechbläsern und Pauken, die mit Web Audio im Browser entsteht; sie läuft, wenn Schlachtlärm oder Musik eingeschaltet ist, und die Musik wird währenddessen leiser. Danach folgt die Siegesmusik aus dem Admin-Panel. Ein Klick schließt das Banner, nach etwa sieben Sekunden geht die Auswertung auf. Wer im System „Bewegung reduzieren“ eingestellt hat, bekommt das Banner ohne Konfetti und Animation.
+
+<p align="center"><img src="docs/screenshots/siegesfeier.jpg" alt="Siegesbanner mit Konfettiregen über der Karte" width="90%"></p>
+
 ### Auswertung
 
 Ist die Partie entschieden, öffnet sich bei allen die Auswertung über die gesamte Partie, auch bei Zuschauern. Oben steht die Rangliste mit Gebieten und Armeen am Ende, dem Höchststand, vernichteten und verlorenen Armeen sowie eroberten und verlorenen Gebieten. Darunter zeigen Linien den Verlauf von Gebieten, Armeen und Nachschub Runde für Runde; beim Überfahren erscheinen die Werte aller Feldherren für diese Runde, ein Klick auf einen Namen hebt dessen Linien hervor. Balken vergleichen vernichtete und verlorene Armeen und eroberte Gebiete. Über „Auswertung anzeigen“ im Siegfenster lässt sie sich erneut öffnen.

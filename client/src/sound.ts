@@ -59,6 +59,7 @@ let inGame = false;
 let masterBus: GainNode;
 let sfxBus: GainNode;
 let musicBus: GainNode;
+let comp: DynamicsCompressorNode;
 let noise: AudioBuffer;
 const samples = new Map<string, AudioBuffer | null>();
 const r = (a: number, b: number) => a + Math.random() * (b - a);
@@ -74,7 +75,7 @@ function init(): AudioContext | null {
   masterBus = ctx.createGain();
   masterBus.gain.value = masterLevel();
   masterBus.connect(ctx.destination);
-  const comp = ctx.createDynamicsCompressor();
+  comp = ctx.createDynamicsCompressor();
   comp.connect(masterBus);
   sfxBus = ctx.createGain();
   sfxBus.gain.value = settings.sfx ? settings.sfxVolume : 0;
@@ -469,6 +470,89 @@ export function victoryMusic(): void {
     // Fehler meldet das error-Ereignis, dann geht die Liste weiter.
   });
   for (const fn of nowListeners) fn();
+}
+
+// --- Siegesfanfare ---
+// Eigene kurze Fanfare aus Blechbläser-Stimmen und Pauken, mit Web Audio
+// erzeugt. Läuft, wenn Schlachtlärm oder Musik an ist; die Musik wird so
+// lange leiser.
+const FANFARE_SECONDS = 3.4;
+
+function brass(dest: AudioNode, t: number, freq: number, dur: number, peak: number, pan: number): void {
+  const c = ctx!;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + 0.03);
+  g.gain.setTargetAtTime(peak * 0.75, t + 0.05, 0.08);
+  g.gain.setTargetAtTime(0.0001, t + dur, 0.06);
+  // Blechklang: Filter öffnet beim Anblasen und schließt sich etwas.
+  const fl = c.createBiquadFilter();
+  fl.type = 'lowpass';
+  fl.Q.value = 2;
+  fl.frequency.setValueAtTime(freq * 1.5, t);
+  fl.frequency.exponentialRampToValueAtTime(freq * 7, t + 0.05);
+  fl.frequency.setTargetAtTime(freq * 4.5, t + 0.08, 0.15);
+  const vib = c.createOscillator();
+  vib.frequency.value = 5.5;
+  const vibDepth = c.createGain();
+  vibDepth.gain.setValueAtTime(0, t);
+  vibDepth.gain.linearRampToValueAtTime(dur > 0.6 ? freq * 0.006 : 0, t + Math.min(dur, 0.5));
+  vib.connect(vibDepth);
+  for (const [type, det, lvl] of [['sawtooth', -4, 0.6], ['sawtooth', 5, 0.6], ['square', 0, 0.25]] as const) {
+    const o = c.createOscillator();
+    o.type = type;
+    o.frequency.value = freq;
+    o.detune.value = det;
+    vibDepth.connect(o.frequency);
+    const lg = c.createGain();
+    lg.gain.value = lvl;
+    o.connect(lg).connect(fl);
+    o.start(t);
+    o.stop(t + dur + 0.4);
+  }
+  vib.start(t);
+  vib.stop(t + dur + 0.4);
+  fl.connect(g);
+  out(g, pan, dest);
+}
+
+function timpani(dest: AudioNode, t: number, peak: number): void {
+  tone(t, 'sine', 98, 82, peak, 0.9, 0, dest);
+  tone(t, 'sine', 196, 160, peak * 0.3, 0.4, 0, dest);
+  burst(t, 'lowpass', 500, 0.8, peak * 0.35, 0.25, 0, dest);
+}
+
+/** Spielt die Siegesfanfare und gibt ihre Länge in Sekunden zurück (0 = still). */
+export function fanfare(): number {
+  if (!ctx || !settings.master || ctx.state !== 'running' || (!settings.sfx && !settings.music)) return 0;
+  const c = ctx;
+  const level = settings.sfx ? settings.sfxVolume : settings.musicVolume * 1.6;
+  const bus = c.createGain();
+  bus.gain.value = 0.32 * Math.min(1, level);
+  bus.connect(comp);
+  const t0 = c.currentTime + 0.05;
+  const n = (semis: number) => 261.63 * Math.pow(2, semis / 12);
+  const C4 = 0, E4 = 4, G4 = 7, C5 = 12, E5 = 16, G5 = 19, C3 = -12, G3 = -5;
+  // [Einsatz in Achteln, Länge in Sekunden, Ton] je Stimme
+  const lead: [number, number, number][] = [[0, 0.12, G4], [1, 0.12, G4], [2, 0.12, G4], [3, 0.5, C5], [7, 0.14, G4], [8, 0.14, C5], [9, 0.14, E5], [10, 1.45, G5]];
+  const second: [number, number, number][] = [[0, 0.12, E4], [1, 0.12, E4], [2, 0.12, E4], [3, 0.5, G4], [7, 0.14, E4], [8, 0.14, G4], [9, 0.14, C5], [10, 1.45, E5]];
+  const low: [number, number, number][] = [[3, 0.55, C3], [7, 0.4, G3], [10, 1.45, C3]];
+  const eighth = 0.155;
+  for (const [at, d, s] of lead) brass(bus, t0 + at * eighth, n(s), d, 0.5, -0.25);
+  for (const [at, d, s] of second) brass(bus, t0 + at * eighth, n(s), d, 0.35, 0.25);
+  for (const [at, d, s] of low) brass(bus, t0 + at * eighth, n(s), d, 0.4, 0);
+  timpani(bus, t0 + 3 * eighth, 0.9);
+  // Wirbel vor dem Schlusston
+  for (let i = 0; i < 8; i++) timpani(bus, t0 + 7 * eighth + i * (3 * eighth) / 8, 0.25 + i * 0.05);
+  timpani(bus, t0 + 10 * eighth, 1);
+  timpani(bus, t0 + 10 * eighth + 1.45, 0.7);
+  window.setTimeout(() => bus.disconnect(), (FANFARE_SECONDS + 1.5) * 1000);
+  // Musik während der Fanfare leiser
+  if (playing) {
+    musicBus.gain.setTargetAtTime(settings.musicVolume * 0.08, c.currentTime, 0.1);
+    musicBus.gain.setTargetAtTime(settings.musicVolume * 0.5, c.currentTime + FANFARE_SECONDS, 0.4);
+  }
+  return FANFARE_SECONDS;
 }
 
 /** Titel des laufenden Stücks; null = Marsch, undefined = keine Musik. */

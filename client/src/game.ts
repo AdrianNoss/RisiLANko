@@ -11,7 +11,8 @@ import type { GameMap } from './map.ts';
 import { loadMapInto } from './mapview.ts';
 import { attachZoom } from './mapzoom.ts';
 import { STAGE_NAMES, say, silence, type NarratorMoment } from './narrator.ts';
-import { soundOff, soundOn, victoryMusic } from './sound.ts';
+import { fanfare, soundOff, soundOn, victoryMusic } from './sound.ts';
+import { celebrate } from './celebration.ts';
 import { unitArt } from './cardart.ts';
 import type { Attack, Card, CardSymbol, Gate, GameEvent, GameView, LiveBattle, LobbyState, Orders, Pact, PublicPlayer, TerritoryState } from './protocol.ts';
 
@@ -104,6 +105,10 @@ export class GameScreen {
   private hideReclaim = false;
   private summaryShown = false;
   private victoryPlayed = false;
+  /** Beendet Konfetti und Siegesbanner */
+  private endCelebration: (() => void) | null = null;
+  /** Öffnet nach der Siegesfeier die Auswertung */
+  private celebrationTimer = 0;
   private readonly stage = new BattleStage();
   /** Bündnisse: Formular im Fenster und schon bekannte Pakte und Angebote (für Hinweise). */
   private pactTo = '';
@@ -158,6 +163,8 @@ export class GameScreen {
     document.removeEventListener('keydown', this.onKey);
     window.removeEventListener('resize', this.onResize);
     closeSummary();
+    window.clearTimeout(this.celebrationTimer);
+    this.endCelebration?.();
     for (const w of this.windows) w.destroy();
     silence();
     this.stage.dispose();
@@ -1242,6 +1249,38 @@ export class GameScreen {
     return t(plural ? '{who} siegen.' : '{who} siegt.', { who });
   }
 
+  /** Warum die Sieger gewonnen haben, ohne ihre Namen (die stehen groß darüber). */
+  private victoryReason(): string {
+    const v = this.view.variant;
+    const ids = this.view.winners?.length ? this.view.winners : [this.view.winner ?? ''];
+    const plural = ids.length > 1;
+    if (this.conquered()) return plural ? t('Haben gemeinsam die ganze Welt erobert.') : t('Hat die ganze Welt erobert.');
+    if (v?.mode === 'rounds') {
+      const score = v.teams ? this.view.players.filter((p) => ids.includes(p.id)).reduce((a, p) => a + p.score, 0) : (this.player(ids[0])?.score ?? 0);
+      return t('Nach {n} Runden vorn mit {score} Punkten.', { n: v.roundLimit ?? 0, score });
+    }
+    if (v?.mode === 'mission') {
+      const mission = this.player(ids[0])?.mission;
+      return mission ? t('Geheime Mission erfüllt: {mission}', { mission: tServer(mission.text) }) : t('Geheime Mission erfüllt.');
+    }
+    return t('Alle anderen Feldherren sind geschlagen.');
+  }
+
+  /** Konfettiregen über allem und Siegesbanner mitten über der Karte. */
+  private celebrate(): void {
+    const host = this.root.querySelector<HTMLElement>('.game');
+    if (!host) return;
+    this.endCelebration?.();
+    const ids = this.view.winners?.length ? this.view.winners : [this.view.winner ?? ''];
+    const colors = [...new Set(ids.map((id) => colorById(this.player(id)?.color ?? '')?.hex).filter((c): c is NonNullable<typeof c> => !!c))];
+    this.endCelebration = celebrate(host, {
+      who: this.winnerNames(),
+      why: this.victoryReason(),
+      kicker: t('Runde {n} · Die Partie ist entschieden', { n: this.view.round }),
+      colors,
+    });
+  }
+
   private tName(id?: string): string {
     return (id && this.names.get(id)) || id || '';
   }
@@ -1381,15 +1420,24 @@ export class GameScreen {
     if (this.view.phase === 'finished') {
       parts.push(h('span', { class: 'bar-victory', title: this.victoryText() }, h('b', {}, t('Sieg')), ' ', this.victoryText()));
       if (this.view.history?.length) parts.push(h('button', { class: 'primary bar-btn', onclick: () => openSummary(this.view, (id) => place(this.tName(id))) }, t('Auswertung anzeigen')));
-      // Nach dem letzten Kampf einmal die Siegesmusik aus dem Admin-Panel.
-      if (this.view.winner && !this.victoryPlayed && (!this.playback || this.playback.done)) {
+      // Nach dem letzten Kampf einmal Siegesfeier: Konfetti, Banner und
+      // Fanfare, danach die Siegesmusik aus dem Admin-Panel.
+      const celebrating = !!this.view.winner && !this.victoryPlayed && (!this.playback || this.playback.done);
+      if (celebrating) {
         this.victoryPlayed = true;
-        victoryMusic();
+        this.celebrate();
+        const wait = fanfare();
+        if (wait > 0) window.setTimeout(victoryMusic, wait * 1000);
+        else victoryMusic();
       }
-      // Nach dem letzten Kampf öffnet die Auswertung einmal von selbst.
+      // Nach dem letzten Kampf öffnet die Auswertung einmal von selbst,
+      // nach der Siegesfeier.
       if (this.view.history?.length && !this.summaryShown && (!this.playback || this.playback.done)) {
         this.summaryShown = true;
-        window.setTimeout(() => openSummary(this.view, (id) => place(this.tName(id))), 1500);
+        this.celebrationTimer = window.setTimeout(() => {
+          this.endCelebration?.();
+          openSummary(this.view, (id) => place(this.tName(id)));
+        }, celebrating ? 7000 : 1500);
       }
       if (this.lobby?.hostId === this.playerId()) parts.push(h('button', { class: 'bar-btn', onclick: () => this.conn.send({ t: 'backToLobby' }) }, t('Zurück in die Lobby')));
       const missions = this.view.variant?.mode === 'mission' ? this.view.players.filter((p) => p.mission) : [];
