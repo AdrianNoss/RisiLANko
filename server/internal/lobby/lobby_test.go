@@ -209,3 +209,23 @@ func must(t *testing.T, err error) {
 		t.Fatal(err)
 	}
 }
+
+func TestRoundLimitRange(t *testing.T) {
+	l := New(func() []gamemap.Summary { return []gamemap.Summary{{ID: "erde", Name: "Erde", MaxPlayers: 10}} }, "erde")
+	l.SetAllowed(Allowed{Rounds: true, RoundMin: 5, RoundMax: 10, RoundDefault: 7})
+	if l.State().Variant.RoundLimit != 7 {
+		t.Fatalf("Startwert 7 erwartet: %d", l.State().Variant.RoundLimit)
+	}
+	a := joined(t, l, "Anna").PlayerID
+	_ = l.TakeSeat(a, 0)
+	if err := l.SetVariant(a, Variant{Mode: "rounds", RoundLimit: 12}); err == nil {
+		t.Fatal("12 Runden liegen außerhalb der Spanne")
+	}
+	if err := l.SetVariant(a, Variant{Mode: "rounds", RoundLimit: 9}); err != nil {
+		t.Fatal(err)
+	}
+	l.SetAllowed(Allowed{Rounds: true, RoundMin: 3, RoundMax: 8, RoundDefault: 5})
+	if l.State().Variant.RoundLimit != 8 {
+		t.Fatalf("auf 8 begrenzt erwartet: %d", l.State().Variant.RoundLimit)
+	}
+}

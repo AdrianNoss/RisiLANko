@@ -35,7 +35,7 @@
 - **Bündnisse:** Waffenstillstand zwischen zwei Feldherren für ein paar Runden; wer ihn bricht, steht für alle sichtbar als Paktbrecher da
 - **Sprecher und Klang:** Ansagen eines englischen Sprechers (Text auch auf Deutsch), Kampflärm und Marschmusik oder eigene Musik per Upload im Admin-Panel, alles abschaltbar
 - **Sessions mit Passwort** und ein **interner Modus**, in dem nur Eingeladene den Server sehen
-- **Admin-Panel** für Sessions, Regelwerte, Würfeltabelle und freigegebene Varianten
+- **Admin-Panel** für Sessions, Voreinstellungen, Spielvarianten, Spielregeln, Würfeltabelle, Landkarten (mit Hochladen) und Musik; alles übersteht Neustarts
 - **Deutsch und Englisch:** Die Oberfläche folgt der Browsersprache und lässt sich im Einstellungsdialog umstellen
 - **Ein Container, keine Cloud:** Schriften, Grafiken und Töne kommen vom eigenen Server
 
@@ -262,11 +262,25 @@ Schlachtlärm, Musketen, Kanonen und Musik entstehen im Browser; Schreie und Jub
 - **Admin-Panel:** geschützt mit `RISILANKO_ADMIN_PASSWORD`. Falsche Server-, Session- und Admin-Passwörter werden gebremst.
 - **Internet:** RisiLANko ist fürs LAN gebaut. Wer es ins Internet stellt, sollte einen Reverse-Proxy mit HTTPS davorsetzen, sonst gehen Passwörter im Klartext über die Leitung.
 
-<p align="center"><img src="docs/screenshots/admin.jpg" alt="Admin-Panel mit Sessions und Regelwerten" width="80%"></p>
+## Admin-Panel
+
+Unter `/admin` stellt der Admin alles für den Abend ein. Jeder Block hat einen eigenen Speichern-Knopf. Alles Gespeicherte liegt in `einstellungen.json` im Datenordner (`RISILANKO_DATA_DIR`) und übersteht Neustarts.
+
+- **Voreinstellungen:** eingebaut sind „Standard“, „Schnelle Runde“ (90 s je Phase, Auto-Würfeln nach 5 s, kleine Kämpfe unter 5 Armeen ohne Knopf, Rundenlimit 8) und „Langer Abend“ (300 s je Phase, keine Grenze für Bestätigungen, Rundenlimit 20). Den aktuellen Stand kann man als eigene Voreinstellung speichern, später laden, überschreiben, umbenennen oder löschen.
+- **Spielvarianten:** Rundenlimit, Geheime Missionen, Teams, KI-Gegner und Bündnisse an oder aus; Spanne und Startwert des Rundenlimits; welche Missionsarten verteilt werden und wie groß die Ziele sind.
+- **Spielregeln:** Armeen je Kartensatz, Gebietsbonus, Zwangstausch, Mindestnachschub, Verstärkungsgrenze, Vorstöße pro Runde und Startarmeen je Spielerzahl. Gilt ab der nächsten Partie.
+- **Zeiten und Kampfablauf:** Phasenzeiten, Auto-Würfeln, kleine Kämpfe, Bestätigungen, Durchkämpfen; unter „Erweitert“ Rückblick, Blinkzeit und Pause nach Kampfansagen.
+- **Farbwürfel:** Seiten je Auge, Armeegrenzen und Verluste je Farbe.
+- **Landkarten:** Karten freigeben oder sperren, die Standardkarte für neue Sessions wählen und neue Karten als ZIP mit `map.json` und `map.svg` hochladen (höchstens 10 MB). Der Server prüft die Karte und lehnt Grafiken mit Skripten ab. Hochgeladene Karten liegen in `data/maps/` und lassen sich wieder löschen, eingebaute nur sperren.
+- **Server:** Höchstzahl der Sessions und wie lange leere Sessions und Lobbys offen bleiben.
+
+<p align="center"><img src="docs/screenshots/admin.jpg" alt="Admin-Panel mit Sessions, Voreinstellungen, Spielvarianten und Spielregeln" width="80%"></p>
+
+<p align="center"><img src="docs/screenshots/admin-regeln.jpg" alt="Spielregeln im Admin-Panel" width="30%"> <img src="docs/screenshots/admin-karten.jpg" alt="Landkarten im Admin-Panel mit Vorschau und Hochladen" width="55%"></p>
 
 ## Konfiguration
 
-Alle Einstellungen kommen als Umgebungsvariablen, mit Docker Compose aus der `.env`.
+Alle Einstellungen kommen als Umgebungsvariablen, mit Docker Compose aus der `.env`. Die Regel- und Zeitwerte sind nur Startwerte: Sobald im Admin-Panel etwas gespeichert ist, gilt `einstellungen.json` im Datenordner.
 
 | Variable | Standard | Bedeutung |
 | --- | --- | --- |
@@ -287,10 +301,10 @@ Alle Einstellungen kommen als Umgebungsvariablen, mit Docker Compose aus der `.e
 | `RISILANKO_SESSION_IDLE` | `30` | Minuten, nach denen eine leere Session verschwindet, wenn eine Partie läuft (Zeit für den Wiedereinstieg) oder noch niemand drin war |
 | `RISILANKO_LOBBY_GRACE` | `60` | Sekunden, nach denen eine Session geschlossen wird, wenn niemand mehr in der Lobby ist und keine Partie läuft |
 | `RISILANKO_MUSIC_DIR` | `music` | Ordner für eigene Musik aus dem Admin-Panel (im Container `/app/music`); `-` schaltet eigene Musik ab |
-| `RISILANKO_DATA_DIR` | `data` | Ordner für die Rangliste des Abends (im Container `/app/data`); `-` hält sie nur im Speicher bis zum Neustart |
+| `RISILANKO_DATA_DIR` | `data` | Datenordner für Rangliste, Admin-Einstellungen und hochgeladene Karten (im Container `/app/data`); `-` hält alles nur im Speicher bis zum Neustart |
 | `RISILANKO_SERVER_PASSWORD` | leer | Interner Modus: Startseite und Sessions nur mit diesem Passwort; leer = offen. Im Admin-Panel änderbar (gilt bis zum Neustart) |
 
-Planungszeit, Aufstellungszeit, Würfel-Wartezeit und die Grenze für kleine Kämpfe lassen sich zusätzlich im Admin-Panel unter „Regelwerte“ ändern. Diese Änderungen gelten bis zum Neustart des Servers.
+Zeiten, Varianten, Regeln und Session-Grenzen lassen sich außerdem im Admin-Panel ändern (siehe oben). Nur das Server-Passwort aus dem Admin-Panel gilt weiterhin bis zum Neustart.
 
 ## Entwickeln
 

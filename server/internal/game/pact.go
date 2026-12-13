@@ -97,6 +97,9 @@ func (g *Game) pactPartner(playerID, other string) (*Player, *Player, error) {
 // OfferPact bietet other einen Waffenstillstand für rounds Runden an. Liegt
 // schon ein Angebot von other vor, ist der Pakt damit geschlossen.
 func (g *Game) OfferPact(playerID, other string, rounds int) error {
+	if g.Rules.NoPacts {
+		return errors.New("Bündnisse sind im Admin-Panel abgeschaltet.")
+	}
 	p, o, err := g.pactPartner(playerID, other)
 	if err != nil {
 		return err

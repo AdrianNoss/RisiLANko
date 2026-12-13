@@ -36,6 +36,9 @@ export interface AllowedVariants {
   teams: boolean;
   /** KI-Gegner erlaubt */
   bots: boolean;
+  /** Spanne des Rundenlimits aus dem Admin-Panel */
+  roundMin?: number;
+  roundMax?: number;
 }
 
 export interface LobbyState {
@@ -259,7 +262,7 @@ export interface GameView {
   events?: GameEvent[];
   live?: LiveBattle;
   you?: { playerId: string; cards: Card[]; budget: number; orders: Orders | null; mission?: Mission; offers?: PactOffer[] };
-  rules: { setSoldiers: number; setRiders: number; setCannons: number; setMixed: number; territoryBonus: number; maxSurges: number; forcedTradeAt: number; reinforceCap?: number };
+  rules: { setSoldiers: number; setRiders: number; setCannons: number; setMixed: number; territoryBonus: number; maxSurges: number; forcedTradeAt: number; reinforceCap?: number; noPacts?: boolean };
   /** Verlauf aller Runden, nur nach Partieende */
   history?: RoundStats[];
   /** Bündnisse: alle geschlossenen Pakte (laufend und kommend), öffentlich */

@@ -56,6 +56,33 @@ type Allowed struct {
 	Teams   bool `json:"teams"`
 	// KI-Gegner dürfen Plätze besetzen
 	Bots bool `json:"bots"`
+	// Rundenlimit: Spanne und Startwert in der Lobby; 0 = Standard
+	RoundMin     int `json:"roundMin"`
+	RoundMax     int `json:"roundMax"`
+	RoundDefault int `json:"roundDefault"`
+}
+
+// rounds liefert die Spanne und den Startwert des Rundenlimits.
+func (a Allowed) rounds() (lo, hi, def int) {
+	lo, hi, def = MinRoundLimit, MaxRoundLimit, DefaultRoundLimit
+	if a.RoundMin >= MinRoundLimit && a.RoundMax <= MaxRoundLimit && a.RoundMin <= a.RoundMax {
+		lo, hi = a.RoundMin, a.RoundMax
+	}
+	if a.RoundDefault != 0 {
+		def = a.RoundDefault
+	}
+	return lo, hi, min(hi, max(lo, def))
+}
+
+// Validate prüft die Spanne des Rundenlimits.
+func (a Allowed) Validate() error {
+	if a.RoundMin < MinRoundLimit || a.RoundMax > MaxRoundLimit || a.RoundMin > a.RoundMax {
+		return fmt.Errorf("Das Rundenlimit muss zwischen %d und %d liegen, das Minimum höchstens so groß wie das Maximum.", MinRoundLimit, MaxRoundLimit)
+	}
+	if a.RoundDefault < a.RoundMin || a.RoundDefault > a.RoundMax {
+		return errors.New("Der Startwert des Rundenlimits muss zwischen Minimum und Maximum liegen.")
+	}
+	return nil
 }
 
 // Grenzen für Varianten (gleich wie im Spielpaket).
@@ -104,7 +131,7 @@ func New(maps MapSource, defaultMapID string) *Lobby {
 	return &Lobby{
 		players: map[string]*player{}, byToken: map[string]*player{}, maps: maps, mapID: defaultMapID,
 		variant: Variant{Mode: "world", RoundLimit: DefaultRoundLimit},
-		allowed: Allowed{Rounds: true, Mission: true, Teams: true},
+		allowed: Allowed{Rounds: true, Mission: true, Teams: true, RoundMin: MinRoundLimit, RoundMax: MaxRoundLimit, RoundDefault: DefaultRoundLimit},
 	}
 }
 
@@ -293,8 +320,8 @@ func (l *Lobby) SetVariant(playerID string, v Variant) error {
 	if v.RoundLimit == 0 {
 		v.RoundLimit = l.variant.RoundLimit
 	}
-	if v.RoundLimit < MinRoundLimit || v.RoundLimit > MaxRoundLimit {
-		return fmt.Errorf("Das Rundenlimit muss zwischen %d und %d liegen.", MinRoundLimit, MaxRoundLimit)
+	if lo, hi, _ := l.allowed.rounds(); v.RoundLimit < lo || v.RoundLimit > hi {
+		return fmt.Errorf("Das Rundenlimit muss zwischen %d und %d liegen.", lo, hi)
 	}
 	if v != l.variant {
 		for _, p := range l.players {
@@ -334,6 +361,17 @@ func (l *Lobby) SetAllowed(a Allowed) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.allowed = a
+	lo, hi, def := a.rounds()
+	if len(l.players) == 0 && !l.inGame {
+		// frische Lobby: Startwert aus dem Admin-Panel
+		l.variant.RoundLimit = def
+	}
+	if !l.inGame && (l.variant.RoundLimit < lo || l.variant.RoundLimit > hi) {
+		l.variant.RoundLimit = min(hi, max(lo, l.variant.RoundLimit))
+		for _, p := range l.players {
+			p.ready = false
+		}
+	}
 	if !a.Bots && !l.inGame {
 		for _, p := range l.players {
 			if p.bot != "" {
@@ -635,4 +673,25 @@ func (p *player) seatInfo() Seat {
 func (l *Lobby) removeLocked(p *player) {
 	delete(l.players, p.id)
 	delete(l.byToken, p.token)
+}
+
+// MapsChanged prüft nach einer Änderung der Kartenliste, ob die gewählte
+// Karte noch verfügbar ist, und fällt sonst auf fallback zurück. Liefert, ob
+// sich etwas geändert hat.
+func (l *Lobby) MapsChanged(fallback string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.inGame {
+		return false
+	}
+	for _, m := range l.maps() {
+		if m.ID == l.mapID {
+			return false
+		}
+	}
+	l.mapID = fallback
+	for _, p := range l.players {
+		p.ready = false
+	}
+	return true
 }
