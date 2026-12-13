@@ -1378,3 +1378,9 @@ p.pact-warn { display: flex; margin: 0 0 0.4rem; }
 @media (prefers-reduced-motion: reduce) {
   .victory-banner, .vb-ribbon, .vb-who, .vb-why { animation: none; }
 }
+
+/* --- Logo im Kopf --- */
+.topbar h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 0 0.5rem; }
+.topbar h1 .brand { display: inline-flex; align-items: center; gap: 0.6rem; }
+.brand-logo { width: 44px; height: 44px; display: block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }
+.topbar h1 .edition { margin-left: 0; }
