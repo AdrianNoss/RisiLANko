@@ -145,9 +145,23 @@ func (g *Game) assignMissions() {
 	}
 	g.rng.Shuffle(len(pairs), func(i, j int) { pairs[i], pairs[j] = pairs[j], pairs[i] })
 	for i, p := range g.Players {
-		kinds := []string{"territories", "strong", "destroy"}
-		if len(pairs) > 0 {
+		mr := g.Rules.Missions
+		var kinds []string
+		if mr.Territories {
+			kinds = append(kinds, "territories")
+		}
+		if mr.Strong {
+			kinds = append(kinds, "strong")
+		}
+		if mr.Destroy {
+			kinds = append(kinds, "destroy")
+		}
+		if mr.Continents && len(pairs) > 0 {
 			kinds = append(kinds, "continents", "continents")
+		}
+		if len(kinds) == 0 {
+			// nur Kontinentpaare erlaubt, aber die Karte hat keine passenden
+			kinds = []string{"territories"}
 		}
 		var m Mission
 		switch kinds[g.rng.IntN(len(kinds))] {
@@ -182,13 +196,14 @@ func (g *Game) missionShare(extra float64) int {
 }
 
 func (g *Game) territoryMission() Mission {
-	count := g.missionShare(0.2)
+	count := g.missionShare(float64(g.Rules.Missions.TerritoryExtra) / 100)
 	return Mission{Kind: "territories", Count: count, Text: fmt.Sprintf("Halte mindestens %d Gebiete.", count)}
 }
 
 func (g *Game) strongMission() Mission {
-	count := g.missionShare(0.1)
-	return Mission{Kind: "strong", Count: count, MinArmies: 3, Text: fmt.Sprintf("Halte mindestens %d Gebiete mit je mindestens 3 Armeen.", count)}
+	count := g.missionShare(float64(g.Rules.Missions.StrongExtra) / 100)
+	armies := max(2, g.Rules.Missions.StrongArmies)
+	return Mission{Kind: "strong", Count: count, MinArmies: armies, Text: fmt.Sprintf("Halte mindestens %d Gebiete mit je mindestens %d Armeen.", count, armies)}
 }
 
 // missionDone prüft das geheime Ziel eines Spielers.

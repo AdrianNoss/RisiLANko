@@ -3,6 +3,11 @@
 // noch Zeit; der Server ruft es auf und verschickt die Ansichten.
 package game
 
+import (
+	"errors"
+	"fmt"
+)
+
 // Phase einer Partie.
 type Phase string
 
@@ -52,26 +57,49 @@ type TerritoryState struct {
 	Armies int    `json:"armies"`
 }
 
-// Rules sind die einstellbaren Regelwerte. Später setzt sie das Admin-Panel.
+// Rules sind die einstellbaren Regelwerte. Das Admin-Panel setzt sie, sie
+// gelten ab der nächsten Partie.
 type Rules struct {
 	// Startarmeen je Spielerzahl (Index = Spielerzahl).
-	StartArmies [11]int
+	StartArmies [11]int `json:"startArmies"`
 	// Armeen für einen Satz aus drei Karten: drei Soldaten, drei Reiter,
 	// drei Kanonen oder je eine von jeder Sorte. Ein Joker ersetzt jede Karte.
-	SetSoldiers, SetRiders, SetCannons, SetMixed int
+	SetSoldiers int `json:"setSoldiers"`
+	SetRiders   int `json:"setRiders"`
+	SetCannons  int `json:"setCannons"`
+	SetMixed    int `json:"setMixed"`
 	// Zusatzarmeen auf einem gehaltenen Gebiet, das eine eingetauschte Karte zeigt.
-	TerritoryBonus int
+	TerritoryBonus int `json:"territoryBonus"`
 	// Ab so vielen Karten wird zu Beginn der Planung ein Satz eingetauscht.
-	ForcedTradeAt int
+	ForcedTradeAt int `json:"forcedTradeAt"`
 	// Höchstzahl geplanter Vorstöße pro Spieler und Runde.
-	MaxSurges int
+	MaxSurges int `json:"maxSurges"`
 	// Mindestnachschub pro Runde.
-	MinReinforcement int
+	MinReinforcement int `json:"minReinforcement"`
 	// Höchstens so viele Armeen pro Gebiet in der Verstärkungsphase; reichen
 	// die eigenen Gebiete dafür nicht, entsprechend mehr. 0 = ohne Grenze.
-	ReinforceCap int
-	// Farbwürfel für alle Kämpfe.
-	Dice DiceRules
+	ReinforceCap int `json:"reinforceCap"`
+	// Bündnisse zwischen Feldherren abgeschaltet
+	NoPacts bool `json:"noPacts"`
+	// Geheime Missionen: erlaubte Arten und Zielgrößen
+	Missions MissionRules `json:"missions"`
+	// Farbwürfel für alle Kämpfe (im Admin-Panel eigener Block).
+	Dice DiceRules `json:"-"`
+}
+
+// MissionRules legen fest, welche geheimen Ziele verteilt werden und wie
+// groß sie sind. Die Aufschläge sind Prozent der Gebiete zusätzlich zum
+// fairen Anteil (1/Spielerzahl).
+type MissionRules struct {
+	Territories bool `json:"territories"`
+	Strong      bool `json:"strong"`
+	Continents  bool `json:"continents"`
+	Destroy     bool `json:"destroy"`
+	// Aufschlag für "Halte mindestens n Gebiete"
+	TerritoryExtra int `json:"territoryExtra"`
+	// Aufschlag für "n Gebiete mit je mindestens StrongArmies Armeen"
+	StrongExtra  int `json:"strongExtra"`
+	StrongArmies int `json:"strongArmies"`
 }
 
 // DefaultRules sind die Startwerte aus dem Spielkonzept v0.1.
@@ -87,8 +115,46 @@ func DefaultRules() Rules {
 		MaxSurges:        2,
 		MinReinforcement: 3,
 		ReinforceCap:     5,
+		Missions:         MissionRules{Territories: true, Strong: true, Continents: true, Destroy: true, TerritoryExtra: 20, StrongExtra: 10, StrongArmies: 3},
 		Dice:             DefaultDice(),
 	}
+}
+
+// Validate prüft die Regelwerte (ohne Würfel) auf sinnvolle Grenzen.
+func (r Rules) Validate() error {
+	check := func(name string, n, lo, hi int) error {
+		if n < lo || n > hi {
+			return fmt.Errorf("%s muss zwischen %d und %d liegen.", name, lo, hi)
+		}
+		return nil
+	}
+	checks := []error{
+		check("Der Satz aus drei Soldaten", r.SetSoldiers, 1, 100),
+		check("Der Satz aus drei Reitern", r.SetRiders, 1, 100),
+		check("Der Satz aus drei Kanonen", r.SetCannons, 1, 100),
+		check("Der gemischte Satz", r.SetMixed, 1, 100),
+		check("Der Gebietsbonus", r.TerritoryBonus, 0, 20),
+		check("Der Zwangstausch", r.ForcedTradeAt, 3, 10),
+		check("Die Zahl der Vorstöße", r.MaxSurges, 0, 10),
+		check("Der Mindestnachschub", r.MinReinforcement, 1, 50),
+		check("Die Verstärkungsgrenze", r.ReinforceCap, 0, 100),
+		check("Der Aufschlag für Gebietsmissionen", r.Missions.TerritoryExtra, 0, 80),
+		check("Der Aufschlag für starke Gebiete", r.Missions.StrongExtra, 0, 80),
+		check("Die Mindestarmeen für starke Gebiete", r.Missions.StrongArmies, 2, 20),
+	}
+	for n := 2; n < len(r.StartArmies); n++ {
+		checks = append(checks, check(fmt.Sprintf("Die Startarmeen bei %d Spielern", n), r.StartArmies[n], 1, 200))
+	}
+	for _, err := range checks {
+		if err != nil {
+			return err
+		}
+	}
+	m := r.Missions
+	if !m.Territories && !m.Strong && !m.Continents && !m.Destroy {
+		return errors.New("Mindestens eine Missionsart muss erlaubt sein.")
+	}
+	return nil
 }
 
 // Seat ist ein Spieler beim Start der Partie, in Sitzreihenfolge.

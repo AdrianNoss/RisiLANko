@@ -55,10 +55,9 @@ const (
 )
 
 type Server struct {
-	cfg      Config
-	maps     map[string]*gamemap.Loaded
-	rejected []gamemap.Rejected
-	log      *slog.Logger
+	cfg  Config
+	maps *mapStore
+	log  *slog.Logger
 
 	defaultMap string
 
@@ -67,9 +66,10 @@ type Server struct {
 	rooms   map[string]*Room
 	counter int
 	// Regelwerte aus dem Admin-Panel, gelten für alle Sessions
-	timing    Timing
-	diceRules game.DiceRules
-	allowed   lobby.Allowed
+	timing  Timing
+	rules   game.Rules
+	allowed lobby.Allowed
+	presets []Preset
 
 	// Interner Modus (internal.go)
 	gateMu    sync.Mutex
@@ -93,13 +93,17 @@ func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejecte
 	if cfg.LobbyGrace <= 0 {
 		cfg.LobbyGrace = DefaultLobbyGrace
 	}
-	s := &Server{cfg: cfg, maps: maps, rejected: rejected, log: log, rooms: map[string]*Room{}, timing: cfg.Timing, diceRules: game.DefaultDice()}
-	if _, ok := maps["erde"]; ok {
-		s.defaultMap = "erde"
-	} else if sums := s.mapSummaries(); len(sums) > 0 {
-		s.defaultMap = sums[0].ID
+	s := &Server{cfg: cfg, log: log, rooms: map[string]*Room{}, timing: cfg.Timing, rules: game.DefaultRules()}
+	store, err := newMapStore(maps, rejected, cfg.DataDir)
+	if err != nil {
+		log.Error("Ordner für hochgeladene Karten nicht nutzbar", "dir", cfg.DataDir, "err", err)
 	}
-	s.allowed = lobby.New(s.mapSummaries, s.defaultMap).AllowedVariants()
+	s.maps = store
+	s.allowed = lobby.New(s.mapSummaries, "").AllowedVariants()
+	if err := s.loadConfig(); err != nil {
+		log.Error("Einstellungsdatei nicht lesbar, nehme Startwerte", "dir", cfg.DataDir, "err", err)
+	}
+	s.defaultMap = s.maps.defaultID()
 	music, err := openMusic(cfg.MusicDir)
 	if err != nil {
 		log.Error("Musikordner nicht nutzbar", "dir", cfg.MusicDir, "err", err)
@@ -116,14 +120,8 @@ func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejecte
 	return s
 }
 
-func (s *Server) mapSummaries() []gamemap.Summary {
-	list := make([]gamemap.Summary, 0, len(s.maps))
-	for _, l := range s.maps {
-		list = append(list, l.Map.Summary())
-	}
-	sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })
-	return list
-}
+// mapSummaries liefert die freigegebenen Karten (Lobby und Startseite).
+func (s *Server) mapSummaries() []gamemap.Summary { return s.maps.enabledSummaries() }
 
 // Run räumt leere Sessions ab, bis ctx endet.
 func (s *Server) Run(ctx context.Context) {
@@ -209,6 +207,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/admin/sessions/{id}/end-game", s.requireAdmin(s.handleAdminEndGame))
 	mux.HandleFunc("DELETE /api/admin/sessions/{id}", s.requireAdmin(s.handleAdminDeleteSession))
 	mux.HandleFunc("POST /api/admin/settings", s.requireAdmin(s.handleAdminSettings))
+	mux.HandleFunc("POST /api/admin/presets", s.requireAdmin(s.handleAdminPresetSave))
+	mux.HandleFunc("POST /api/admin/presets/{id}/apply", s.requireAdmin(s.handleAdminPresetApply))
+	mux.HandleFunc("DELETE /api/admin/presets/{id}", s.requireAdmin(s.handleAdminPresetDelete))
+	mux.HandleFunc("POST /api/admin/maps", s.requireAdmin(s.handleAdminMapUpload))
+	mux.HandleFunc("PATCH /api/admin/maps/{id}", s.requireAdmin(s.handleAdminMapPatch))
+	mux.HandleFunc("DELETE /api/admin/maps/{id}", s.requireAdmin(s.handleAdminMapDelete))
+	mux.HandleFunc("GET /api/admin/maps/{id}/map.svg", s.requireAdmin(s.handleAdminMapSVG))
 	mux.HandleFunc("GET /", s.handleStatic)
 	return mux
 }
@@ -225,7 +230,7 @@ func writeError(w http.ResponseWriter, status int, message string) {
 }
 
 func (s *Server) handleMapJSON(w http.ResponseWriter, r *http.Request) {
-	l, ok := s.maps[r.PathValue("id")]
+	l, ok := s.maps.get(r.PathValue("id"))
 	if !ok {
 		http.NotFound(w, r)
 		return
@@ -234,13 +239,12 @@ func (s *Server) handleMapJSON(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleMapSVG(w http.ResponseWriter, r *http.Request) {
-	l, ok := s.maps[r.PathValue("id")]
+	l, ok := s.maps.get(r.PathValue("id"))
 	if !ok {
 		http.NotFound(w, r)
 		return
 	}
-	w.Header().Set("Content-Type", "image/svg+xml")
-	_, _ = w.Write(l.SVG)
+	writeSVG(w, l.SVG)
 }
 
 // handleStatic liefert den gebauten Client aus. Alles liegt lokal, damit das
@@ -323,7 +327,7 @@ func (s *Server) handleCreateSession(w http.ResponseWriter, r *http.Request) {
 	if name == "" {
 		name = "Partie " + itoa(s.counter)
 	}
-	room := newRoom(id, name, pw, s.maps, s.mapSummaries, s.defaultMap, s.timing, s.diceRules, s.allowed, s.log)
+	room := newRoom(id, name, pw, s.maps, s.mapSummaries, s.defaultMap, s.timing, s.rules, s.allowed, s.log)
 	room.onFinish = s.gameFinished
 	s.rooms[id] = room
 	s.mu.Unlock()
@@ -386,12 +390,16 @@ func (s *Server) handleAdminOverview(w http.ResponseWriter, _ *http.Request) {
 	}
 	s.mu.Lock()
 	settings := s.settingsLocked()
+	maxSessions := s.cfg.MaxSessions
 	s.mu.Unlock()
+	maps, rejected := s.maps.adminList(s.mapsInUse())
 	writeJSON(w, map[string]any{
-		"maps":         s.mapSummaries(),
-		"rejectedMaps": nonNil(s.rejected),
+		"maps":         maps,
+		"rejectedMaps": rejected,
+		"mapUploads":   s.maps.dir != "",
+		"presets":      s.presetList(),
 		"sessions":     sessions,
-		"maxSessions":  s.cfg.MaxSessions,
+		"maxSessions":  maxSessions,
 		"internal":     s.internalMode(),
 		"settings":     settings,
 		"music":        s.adminMusic(),

@@ -286,6 +286,13 @@ async function autopilot(page) {
   await admin.waitForSelector('.admin-sessions');
   await admin.waitForTimeout(300);
   await shot(admin, 'admin');
+  // Spielregeln und Karten als eigene Ausschnitte; die feste Kopfleiste
+  // würde sonst über dem Ausschnitt liegen.
+  await admin.addStyleTag({ content: '.topbar { position: static !important; }' });
+  await admin.locator('section.panel:has(h2:text-is("Spielregeln"))').screenshot({ path: path.join(OUT, 'admin-regeln.jpg'), type: 'jpeg', quality: 82 });
+  await admin.locator('.maps-admin').scrollIntoViewIfNeeded();
+  await admin.waitForFunction(() => [...document.querySelectorAll('.map-thumb')].every((i) => i.complete && i.naturalWidth > 0));
+  await admin.locator('.maps-admin').screenshot({ path: path.join(OUT, 'admin-karten.jpg'), type: 'jpeg', quality: 82 });
 
   // Admin-Panel: eigene Musik (kurze erzeugte Töne als Platzhalter)
   for (const [name, f] of [['Marsch_der_Pergamentreiter.wav', 330], ['Lagerfeuer am Rhein.wav', 262], ['Sturm_auf_die_Bastion.wav', 392]]) {

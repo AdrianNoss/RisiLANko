@@ -1785,6 +1785,9 @@ export class GameScreen {
     const body = document.getElementById('g-pacts');
     const win = this.windows[2];
     if (!body || !win || !this.view) return;
+    // Im Admin-Panel abgeschaltet: kein Bündnisfenster
+    win.root.hidden = !!this.view.rules.noPacts;
+    if (this.view.rules.noPacts) return;
     const me = this.playerId();
     const you = this.view.you;
     const offers = you?.offers ?? [];

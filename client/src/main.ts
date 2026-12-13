@@ -435,8 +435,8 @@ function renderVariant(lobby: LobbyState): void {
   mode.value = v.mode;
   const rounds = h('input', {
     type: 'number',
-    min: '3',
-    max: '50',
+    min: String(lobby.allowed.roundMin ?? 3),
+    max: String(lobby.allowed.roundMax ?? 50),
     value: String(v.roundLimit),
     'aria-label': t('Rundenlimit'),
     class: 'round-limit',

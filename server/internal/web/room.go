@@ -75,7 +75,7 @@ func (s *Room) startGame(playerID string) error {
 	if err != nil {
 		return err
 	}
-	l, ok := s.maps[mapID]
+	l, ok := s.maps.get(mapID)
 	if !ok {
 		return errors.New("Die gewählte Karte ist nicht geladen.")
 	}
@@ -84,8 +84,7 @@ func (s *Room) startGame(playerID string) error {
 		gs[i] = game.Seat{ID: seat.PlayerID, Name: seat.Name, Color: seat.Color, Team: seat.Team, Bot: game.BotLevel(seat.Bot)}
 	}
 	gv := game.Variant{Mode: game.Mode(variant.Mode), RoundLimit: variant.RoundLimit, Teams: variant.Teams}
-	rules := game.DefaultRules()
-	rules.Dice = s.diceRules
+	rules := s.rules
 	g, err := game.New(l.Map, gs, rules, gv, rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())))
 	if err != nil {
 		return err

@@ -16,7 +16,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/AdrianNoss/RisiLANko/server/internal/game"
-	"github.com/AdrianNoss/RisiLANko/server/internal/gamemap"
 	"github.com/AdrianNoss/RisiLANko/server/internal/lobby"
 )
 
@@ -28,7 +27,7 @@ type Room struct {
 	access  string        // Zugangsschlüssel nach richtigem Passwort
 	created time.Time
 
-	maps  map[string]*gamemap.Loaded
+	maps  *mapStore
 	lobby *lobby.Lobby
 	log   *slog.Logger
 
@@ -43,10 +42,10 @@ type Room struct {
 	game   *game.Game
 	timing Timing
 	// Würfeltabelle für neue Partien (Admin-Panel)
-	diceRules game.DiceRules
-	timer     *time.Timer
-	deadline  time.Time
-	phaseSeq  int
+	rules    game.Rules
+	timer    *time.Timer
+	deadline time.Time
+	phaseSeq int
 
 	// Würfeln-Knopf: Signal an den wartenden Kampf, Rückzugswunsch.
 	diceSignal       chan struct{}
@@ -66,13 +65,13 @@ type client struct {
 	kick     context.CancelFunc
 }
 
-func newRoom(id, name string, pw *passwordHash, maps map[string]*gamemap.Loaded, summaries lobby.MapSource, defaultMap string, timing Timing, dice game.DiceRules, allowed lobby.Allowed, log *slog.Logger) *Room {
+func newRoom(id, name string, pw *passwordHash, maps *mapStore, summaries lobby.MapSource, defaultMap string, timing Timing, rules game.Rules, allowed lobby.Allowed, log *slog.Logger) *Room {
 	now := time.Now()
 	r := &Room{
 		id: id, name: name, pw: pw, access: randomHex(16), created: now,
 		maps: maps, lobby: lobby.New(summaries, defaultMap), log: log.With("session", id),
 		clients: map[*client]struct{}{}, idleSince: now,
-		timing: timing, diceRules: dice, diceSignal: make(chan struct{}, 1), gateSignal: make(chan struct{}, 1),
+		timing: timing, rules: rules, diceSignal: make(chan struct{}, 1), gateSignal: make(chan struct{}, 1),
 	}
 	r.lobby.SetAllowed(allowed)
 	return r
@@ -105,7 +104,7 @@ func (r *Room) info() SessionInfo {
 			info.Spectators++
 		}
 	}
-	if l, ok := r.maps[st.MapID]; ok {
+	if l, ok := r.maps.get(st.MapID); ok {
 		info.MapName = l.Map.Name
 	}
 	r.gameMu.Lock()
@@ -228,3 +227,13 @@ func randomHex(n int) string {
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+// gameMapID liefert die Karte der laufenden Partie, leer ohne Partie.
+func (r *Room) gameMapID() string {
+	r.gameMu.Lock()
+	defer r.gameMu.Unlock()
+	if r.game == nil {
+		return ""
+	}
+	return r.game.Map.ID
+}

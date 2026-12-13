@@ -19,7 +19,10 @@
 //	RISILANKO_SESSION_IDLE    Minuten, nach denen eine leere Session verschwindet, Standard 30
 //	RISILANKO_SERVER_PASSWORD Server-Passwort für den internen Modus; leer = offen. Im Admin-Panel änderbar.
 //	RISILANKO_MUSIC_DIR       Ordner für eigene Musik aus dem Admin-Panel, Standard "music"; "-" = aus
-//	RISILANKO_DATA_DIR        Ordner für die Rangliste des Abends, Standard "data"; "-" = nur im Speicher
+//	RISILANKO_DATA_DIR        Datenordner für Rangliste, Admin-Einstellungen (einstellungen.json) und hochgeladene Karten (maps/), Standard "data"; "-" = nur im Speicher
+//
+// Die Regel- und Zeitwerte oben sind nur Startwerte: Sobald im Admin-Panel
+// etwas gespeichert wurde, gilt die Datei einstellungen.json im Datenordner.
 package main
 
 import (

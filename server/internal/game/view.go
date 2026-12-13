@@ -61,14 +61,15 @@ type View struct {
 }
 
 type ClientRules struct {
-	SetSoldiers    int `json:"setSoldiers"`
-	SetRiders      int `json:"setRiders"`
-	SetCannons     int `json:"setCannons"`
-	SetMixed       int `json:"setMixed"`
-	TerritoryBonus int `json:"territoryBonus"`
-	MaxSurges      int `json:"maxSurges"`
-	ReinforceCap   int `json:"reinforceCap"`
-	ForcedTradeAt  int `json:"forcedTradeAt"`
+	SetSoldiers    int  `json:"setSoldiers"`
+	SetRiders      int  `json:"setRiders"`
+	SetCannons     int  `json:"setCannons"`
+	SetMixed       int  `json:"setMixed"`
+	TerritoryBonus int  `json:"territoryBonus"`
+	MaxSurges      int  `json:"maxSurges"`
+	ReinforceCap   int  `json:"reinforceCap"`
+	ForcedTradeAt  int  `json:"forcedTradeAt"`
+	NoPacts        bool `json:"noPacts,omitempty"`
 }
 
 // ViewFor baut die Ansicht für playerID (leer = Zuschauer). Befehle anderer
@@ -85,7 +86,7 @@ func (g *Game) ViewFor(playerID string) View {
 		Rules: ClientRules{
 			SetSoldiers: g.Rules.SetSoldiers, SetRiders: g.Rules.SetRiders, SetCannons: g.Rules.SetCannons,
 			SetMixed: g.Rules.SetMixed, TerritoryBonus: g.Rules.TerritoryBonus, MaxSurges: g.Rules.MaxSurges, ReinforceCap: g.Rules.ReinforceCap,
-			ForcedTradeAt: g.Rules.ForcedTradeAt,
+			ForcedTradeAt: g.Rules.ForcedTradeAt, NoPacts: g.Rules.NoPacts,
 		},
 	}
 	if g.Phase == PhaseFinished {
