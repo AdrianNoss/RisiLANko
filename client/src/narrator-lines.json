@@ -18,7 +18,7 @@
       { "text": "Die Heere prallen an den Grenzen aufeinander!" }
     ],
     "stage2": [
-      { "text": "Angriffe an mehreren Fronten!" },
+      { "text": "Masseninvasionen!" },
       { "text": "Von allen Seiten wird angegriffen!" }
     ],
     "stage3": [
@@ -31,23 +31,23 @@
     ],
     "battleClash": [
       { "text": "Grenzgefecht!" },
-      { "text": "Die Heere treffen an der Grenze aufeinander!" }
+      { "text": "Grenzgefecht! Die Heere prallen an der Grenze aufeinander!" }
     ],
     "battleJoint": [
-      { "text": "Gemeinsamer Angriff!" },
-      { "text": "Mehrere Heere greifen zugleich an!" }
+      { "text": "Masseninvasion!" },
+      { "text": "Masseninvasion! Angriff von allen Seiten!" }
     ],
     "battleAttack": [
-      { "text": "Angriff!" },
-      { "text": "Ein Heer greift an!" }
+      { "text": "Normaler Angriff!" },
+      { "text": "Normaler Angriff! Das Heer rückt vor!" }
     ],
     "battleSurge": [
       { "text": "Vorstoß!" },
-      { "text": "Die Truppen stoßen nach!" }
+      { "text": "Vorstoß! Die Truppen stürmen weiter!" }
     ],
     "battleSpoils": [
-      { "text": "Kampf um die Beute!" },
-      { "text": "Die Sieger streiten um die Beute!" }
+      { "text": "Kriegsbeute!" },
+      { "text": "Kriegsbeute! Die Sieger kämpfen um das Land!" }
     ],
     "move": [
       { "text": "Truppen marschieren." },
@@ -97,7 +97,7 @@
       { "text": "The armies collide at the frontier!" }
     ],
     "stage2": [
-      { "text": "Multi-front assaults!" },
+      { "text": "Mass invasions!" },
       { "text": "Attacks from every side!" }
     ],
     "stage3": [
@@ -110,23 +110,23 @@
     ],
     "battleClash": [
       { "text": "Border clash!" },
-      { "text": "The armies meet at the border!" }
+      { "text": "Border clash! The armies collide at the frontier!" }
     ],
     "battleJoint": [
-      { "text": "Joint assault!" },
-      { "text": "Several armies strike at once!" }
+      { "text": "Mass invasion!" },
+      { "text": "Mass invasion! They strike from every side!" }
     ],
     "battleAttack": [
-      { "text": "Attack!" },
-      { "text": "An army attacks!" }
+      { "text": "Standard attack!" },
+      { "text": "Standard attack! The army advances!" }
     ],
     "battleSurge": [
-      { "text": "Surge!" },
-      { "text": "The troops push onward!" }
+      { "text": "Surge attack!" },
+      { "text": "Surge attack! The troops press onward!" }
     ],
     "battleSpoils": [
-      { "text": "Battle for the spoils!" },
-      { "text": "The victors fight over the spoils!" }
+      { "text": "Spoils of war!" },
+      { "text": "Spoils of war! The victors turn on each other!" }
     ],
     "move": [
       { "text": "Troops on the move." },
@@ -158,23 +158,7 @@
     ]
   },
   "continents": {
-    "de": {
-      "nordamerika": "Nordamerika",
-      "suedamerika": "Südamerika",
-      "europa": "Europa",
-      "afrika": "Afrika",
-      "asien": "Asien",
-      "ozeanien": "Ozeanien",
-      "antarktis": "die Antarktis"
-    },
-    "en": {
-      "nordamerika": "North America",
-      "suedamerika": "South America",
-      "europa": "Europe",
-      "afrika": "Africa",
-      "asien": "Asia",
-      "ozeanien": "Oceania",
-      "antarktis": "Antarctica"
-    }
+    "de": {"nordamerika": "Nordamerika", "suedamerika": "Südamerika", "europa": "Europa", "afrika": "Afrika", "asien": "Asien", "ozeanien": "Ozeanien", "antarktis": "die Antarktis"},
+    "en": {"nordamerika": "North America", "suedamerika": "South America", "europa": "Europe", "afrika": "Africa", "asien": "Asia", "ozeanien": "Oceania", "antarktis": "Antarctica"}
   }
 }

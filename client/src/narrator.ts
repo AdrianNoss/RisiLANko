@@ -39,7 +39,8 @@ function loadSettings(): Settings {
 
 const settings = loadSettings();
 let current: HTMLAudioElement | null = null;
-let pending: string | null = null;
+/** Wartende Ansagen in Reihenfolge, höchstens drei. */
+let pending: string[] = [];
 
 function save(): void {
   try {
@@ -51,16 +52,15 @@ function save(): void {
 
 function play(url: string): void {
   if (current && !current.ended && !current.paused) {
-    // Eine Ansage läuft: nur die jüngste wartende behalten.
-    pending = url;
+    // Eine Ansage läuft: anstellen, bei Stau fallen die ältesten weg.
+    pending = [...pending, url].slice(-3);
     return;
   }
   const audio = new Audio(url);
   audio.volume = settings.volume * masterLevel();
   audio.addEventListener('ended', () => {
     current = null;
-    const next = pending;
-    pending = null;
+    const next = pending.shift();
     if (next) play(next);
   });
   current = audio;
@@ -71,7 +71,7 @@ function play(url: string): void {
 }
 
 function stop(): void {
-  pending = null;
+  pending = [];
   current?.pause();
   current = null;
 }
@@ -110,8 +110,8 @@ export function say(moment: NarratorMoment, vars: Record<string, string> = {}): 
 }
 
 const STAGES: Record<NarratorLang, Record<number, string>> = {
-  de: { 1: 'Grenzgefecht', 2: 'Mehrfrontenangriff', 3: 'Angriff', 4: 'Vorstoß' },
-  en: { 1: 'Border clash', 2: 'Multi-front assault', 3: 'Attack', 4: 'Surge' },
+  de: { 1: 'Grenzgefecht', 2: 'Masseninvasion', 3: 'Normaler Angriff', 4: 'Vorstoß' },
+  en: { 1: 'Border clash', 2: 'Mass invasion', 3: 'Standard attack', 4: 'Surge attack' },
 };
 
 /** Namen der Kampfstufen in der Sprache der Oberfläche. */

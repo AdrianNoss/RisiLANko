@@ -30,8 +30,8 @@ func TestJointAttackAndSpoils(t *testing.T) {
 			t.Fatalf("Seed %d: gemeinsamer Angriff erwartet, %+v", seed, joint)
 		}
 		for _, r := range joint.Rolls {
-			if len(r.A) != 1 || len(r.D) != 1 || len(r.AL) != 2 {
-				t.Fatalf("Seed %d: ein Angriffswürfel gegen einen erwartet: %+v", seed, r)
+			if len(r.D) != 1 || len(r.AL) != 2 || len(r.A) != len(r.AP) || len(r.A) < 1 || len(r.A) > 2 {
+				t.Fatalf("Seed %d: ein Würfel je angreifender Armee erwartet: %+v", seed, r)
 			}
 		}
 		b := g.Territories["b"]
