@@ -882,6 +882,12 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
   color: var(--on-surface);
   box-shadow: var(--elev-3);
 }
+/* Info-Dialog */
+.info-list { display: grid; gap: 0.5rem; margin: 1rem 0; }
+.info-row { display: grid; grid-template-columns: 6rem 1fr; gap: 1rem; align-items: baseline; }
+.info-row dt { color: var(--on-surface-variant); }
+.info-row dd { margin: 0; overflow-wrap: anywhere; }
+.info-row a { color: var(--primary); }
 .settings-dialog::backdrop { background: var(--scrim); }
 .settings-dialog form { padding: 1.5rem 1.5rem 1.25rem; }
 .settings-dialog h2 { font-size: 1.4rem; margin: 0 0 0.5rem; }

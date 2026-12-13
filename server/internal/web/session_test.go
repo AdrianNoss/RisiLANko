@@ -165,6 +165,58 @@ func TestIdleSessionsAreSwept(t *testing.T) {
 	}
 }
 
+func TestEmptyLobbyClosesQuickly(t *testing.T) {
+	maps, rejected, _ := gamemap.LoadAll(filepath.Join("..", "..", "..", "maps"))
+	s := New(Config{ClientDir: t.TempDir(), SessionIdle: 30 * time.Minute, LobbyGrace: time.Minute}, maps, rejected, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	hs := httptest.NewServer(s.Handler())
+	t.Cleanup(hs.Close)
+	srv := &testSrv{Server: hs}
+	lobbyID := createSession(t, srv, "Lobby", "")["id"]
+	gameID := createSession(t, srv, "Partie", "")["id"]
+	freshID := createSession(t, srv, "Neu", "")["id"]
+
+	// Alle haben Lobby und Partie verlassen, in "Neu" war noch niemand.
+	left := time.Now()
+	for _, id := range []string{lobbyID, gameID} {
+		r := s.room(id)
+		r.mu.Lock()
+		r.everJoined = true
+		r.idleSince = left
+		r.mu.Unlock()
+	}
+	s.room(gameID).lobby.SetInGame(true)
+
+	s.sweep(left.Add(30 * time.Second)) // Neuladen der Seite überbrücken
+	if n := len(s.roomList()); n != 3 {
+		t.Fatalf("%d Sessions nach 30 s", n)
+	}
+	s.sweep(left.Add(90 * time.Second))
+	if s.room(lobbyID) != nil {
+		t.Fatal("leere Lobby sollte geschlossen sein")
+	}
+	if s.room(gameID) == nil {
+		t.Fatal("laufende Partie muss auf den Wiedereinstieg warten")
+	}
+	if s.room(freshID) == nil {
+		t.Fatal("neue Session, in der noch niemand war, sollte bleiben")
+	}
+}
+
+func TestLobbyStaysWhileSomeoneIsConnected(t *testing.T) {
+	maps, rejected, _ := gamemap.LoadAll(filepath.Join("..", "..", "..", "maps"))
+	s := New(Config{ClientDir: t.TempDir(), LobbyGrace: time.Minute}, maps, rejected, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	hs := httptest.NewServer(s.Handler())
+	t.Cleanup(hs.Close)
+	srv := &testSrv{Server: hs}
+	id := createSession(t, srv, "Belegt", "")["id"]
+	c := dialSession(t, srv, id, "", "")
+	c.next("welcome")
+	s.sweep(time.Now().Add(time.Hour))
+	if s.room(id) == nil {
+		t.Fatal("Session mit Besuch wurde geschlossen")
+	}
+}
+
 func TestAdminDeleteSession(t *testing.T) {
 	ts := testServer(t)
 	c := dial(t, ts, "")

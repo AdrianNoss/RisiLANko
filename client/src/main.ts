@@ -5,6 +5,7 @@ import { BOT_LEVELS, BOT_NAMES, MAX_NAME_LENGTH, MODE_NAMES, PLAYER_COLORS, TEAM
 import { Connection, type ConnectionStatus } from './connection.ts';
 import { $, h } from './dom.ts';
 import { GameScreen } from './game.ts';
+import { infoButton } from './infodialog.ts';
 import { settingsButton } from './settingsdialog.ts';
 import { renderGone, renderPasswordGate, renderServerGate, sessionUrl, startHome } from './home.ts';
 import { loadMapInto } from './mapview.ts';
@@ -461,7 +462,7 @@ async function renderMap(lobby: LobbyState): Promise<void> {
   }
 }
 
-$('#status').after(settingsButton());
+$('#status').after(settingsButton(), infoButton());
 const footerLink = document.querySelector('.footer a');
 if (footerLink) footerLink.textContent = t('Admin-Panel');
 

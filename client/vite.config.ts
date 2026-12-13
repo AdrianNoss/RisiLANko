@@ -1,10 +1,17 @@
 import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
+
+// Versionsnummer für den Info-Dialog, gepflegt in package.json.
+const pkg = JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')) as { version: string };
 
 // Im Entwicklungsmodus leitet Vite API, Karten und WebSocket an den Go-Server weiter.
 const backend = process.env.RISILANKO_BACKEND ?? 'http://localhost:8080';
 
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   server: {
     proxy: {
       '/api': backend,
