@@ -373,6 +373,8 @@ Das ist eine generische, frei lizenzierte Synthesestimme und ahmt weder bekannte
 
 Das Banner oben ist eine HTML-Seite aus einem Ausschnitt der eigenen Karte und wird mit Playwright gerendert: `node scripts/banner/render.cjs`.
 
+Das Logo (Säbel und Muskete auf dem Sechseck) liegt als `docs/logo.png` (512 px, transparent) bei. Kopfzeile, Favicon (`favicon.ico`, `favicon-32.png`) und `apple-touch-icon.png` liegen in `client/public/` und werden mit dem Client ausgeliefert.
+
 ### Screenshots
 
 Die Bilder in dieser README entstehen mit `node scripts/screenshots/take.cjs` gegen einen frisch gestarteten Server (Admin-Passwort `test`, `RISILANKO_DICE_SECONDS=4`). Nach jeder Änderung an der Oberfläche werden sie neu erzeugt.
