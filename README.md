@@ -187,7 +187,7 @@ Fehlen Mitspieler, setzt der Gastgeber KI-Feldherren auf freie Plätze. Erst mus
 | Herausfordernd | baut Fronten auf, holt sich Kontinente, lässt an gefährdeten Grenzen Verteidiger stehen, tauscht Karten früh ein und zieht Armeen aus dem Hinterland nach |
 | Amok | ballt den Nachschub, greift überall an, wo es sich lohnt, auch gemeinsam aus mehreren Gebieten, nutzt Vorstöße, bricht fremde Kontinente auf und jagt schwache Feldherren |
 
-KI-Gegner sehen nur, was alle sehen, plus ihre eigenen Karten. Sie geben ihre Befehle sofort ab, würfeln automatisch und halten keine Bestätigung auf. Einen Waffenstillstand nimmt „Spaziergang“ immer an, „Herausfordernd“ nur, wenn der Anbieter nicht der Stärkste ist, „Amok“ nie; einen geschlossenen Pakt bricht keine KI. Stufe und Team lassen sich in der Lobby ändern, das ✕ räumt den Platz. Mindestens ein Mensch muss mitspielen, und in die Rangliste des Abends kommen KI-Gegner nicht.
+KI-Gegner sehen nur, was alle sehen, plus ihre eigenen Karten. Sie geben ihre Befehle sofort ab, würfeln automatisch und halten keine Bestätigung auf. Einen Waffenstillstand nimmt „Spaziergang“ immer an, „Herausfordernd“ nur, wenn der Anbieter nicht der Stärkste ist, „Amok“ nie; einen geschlossenen Pakt bricht keine KI. Stufe und Team lassen sich in der Lobby ändern, das ✕ räumt den Platz. Mindestens ein Mensch muss mitspielen, allein gegen eine oder mehrere KI reicht. Der Gastgeber muss dafür nicht eigens „Bereit“ drücken, „Partie starten“ genügt. In die Rangliste des Abends kommen KI-Gegner nicht.
 
 <table>
   <tr>

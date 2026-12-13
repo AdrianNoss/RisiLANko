@@ -141,13 +141,13 @@ func TestStartCheckAndLock(t *testing.T) {
 	b := joined(t, l, "Ben")
 	_ = l.TakeSeat(a.PlayerID, 4)
 	if _, _, _, err := l.StartCheck(a.PlayerID); err == nil {
-		t.Fatal("Anna ist nicht bereit")
-	}
-	_ = l.SetReady(a.PlayerID, true)
-	if _, _, _, err := l.StartCheck(a.PlayerID); err == nil {
 		t.Fatal("allein geht es nicht")
 	}
 	_ = l.TakeSeat(b.PlayerID, 1)
+	if _, _, _, err := l.StartCheck(a.PlayerID); err == nil {
+		t.Fatal("Ben ist nicht bereit")
+	}
+	// Anna ist Gastgeberin: ihr Start gilt als „bereit“, Ben muss selbst bestätigen.
 	_ = l.SetReady(b.PlayerID, true)
 	if _, _, _, err := l.StartCheck(b.PlayerID); err == nil {
 		t.Fatal("nur der Gastgeber startet")

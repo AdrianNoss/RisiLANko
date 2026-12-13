@@ -38,7 +38,7 @@ func TestBots(t *testing.T) {
 		t.Fatal("ohne Menschen keine Partie")
 	}
 	_ = l.TakeSeat(host.PlayerID, 0)
-	_ = l.SetReady(host.PlayerID, true)
+	// Allein gegen KI: der Gastgeber startet, ohne eigens „Bereit“ zu drücken.
 	seats, _, _, err := l.StartCheck(host.PlayerID)
 	if err != nil || len(seats) != 3 || seats[1].Bot != "amok" {
 		t.Fatalf("Partie mit KI: %v %+v", err, seats)
