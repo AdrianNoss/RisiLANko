@@ -2,7 +2,7 @@ import { place, t, tn, tNodes, tServer } from './i18n.ts';
 import { BOT_NAMES, colorById, teamName } from './constants.ts';
 import type { Connection } from './connection.ts';
 import { $, h } from './dom.ts';
-import { BattleStage } from './battle3d.ts';
+import { BattleStage, type Force } from './battle3d.ts';
 import { diceClass } from './dice.ts';
 import { figures } from './figures.ts';
 import { closeSummary, openSummary } from './summary.ts';
@@ -110,6 +110,7 @@ export class GameScreen {
   /** Öffnet nach der Siegesfeier die Auswertung */
   private celebrationTimer = 0;
   private readonly stage = new BattleStage();
+  private afterBattle: (() => void)[] = [];
   /** Bündnisse: Formular im Fenster und schon bekannte Pakte und Angebote (für Hinweise). */
   private pactTo = '';
   private pactRounds = 3;
@@ -758,6 +759,8 @@ export class GameScreen {
           break;
         }
         this.animateBattle(ev, () => {
+          // Rückblick: Fenster zu, dann erst "… ist gefallen".
+          $('#g-battle').hidden = true;
           this.apply(ev);
           this.announceContinents(heldBefore, pb.board);
           pb.log.push(this.describe(ev));
@@ -778,7 +781,7 @@ export class GameScreen {
         wait = 0;
         break;
       case 'eliminated':
-        this.narrate('eliminated', { name: this.playerName(ev.player) });
+        this.narrateAfterBattle('eliminated', { name: this.playerName(ev.player) });
         wait = 1600;
         break;
       case 'breach':
@@ -812,9 +815,35 @@ export class GameScreen {
     for (const [continent, owner] of this.continentsHeld(board)) {
       if (before.get(continent) !== owner) {
         const continentName = this.map?.continents.find((c) => c.id === continent)?.name ?? continent;
-        this.narrate('continent', { name: this.playerName(owner), continent, continentName });
+        this.narrateAfterBattle('continent', { name: this.playerName(owner), continent, continentName });
       }
     }
+  }
+
+  /** Ansagen wie "Europa ist gefallen" warten, bis das Schlachtfenster zu ist. */
+  private narrateAfterBattle(moment: NarratorMoment, vars: Record<string, string> = {}): void {
+    if (this.battleOpen()) this.afterBattle.push(() => this.narrate(moment, vars));
+    else this.narrate(moment, vars);
+  }
+
+  /** Ist der gezeigte Kampf vorbei, so dass das Fenster zugehen wird? */
+  private battleOver(): boolean {
+    const live = this.view.phase === 'resolving' ? this.view.live : undefined;
+    if (live) return this.gate?.kind === 'battle' || this.gate?.kind === 'stage';
+    return !this.playback || this.playback.live || this.playback.done;
+  }
+
+  private battleOpen(): boolean {
+    const box = document.getElementById('g-battle');
+    return !!box && !box.hidden;
+  }
+
+  /** Schlachtfenster ist zu: aufgeschobene Ansagen jetzt sprechen. */
+  private flushAfterBattle(): void {
+    if (this.battleOpen()) return;
+    const runs = this.afterBattle;
+    this.afterBattle = [];
+    for (const fn of runs) fn();
   }
 
   private animateBattle(ev: GameEvent, done: () => void): void {
@@ -843,9 +872,11 @@ export class GameScreen {
       );
     };
     const hex = (p?: PublicPlayer) => colorById(p?.color ?? '')?.hex ?? '#888';
-    this.stage.start(`event-${this.playback!.index}-${ev.target}`, { hex: hex(attacker), n: a }, { hex: hex(defender), n: d });
+    this.stage.start(`event-${this.playback!.index}-${ev.target}`, this.stageForces(ev.kind, ev.player, ev.from ?? [], a, joint), { hex: hex(defender), n: d, label: defender?.name ?? t('Neutral') });
     draw();
-    const perRoll = Math.max(250, Math.min(900, 6000 / Math.max(1, rolls.length)));
+    // Mehrere Fronten schießen nacheinander und brauchen dafür mehr Zeit.
+    const shooters = Math.max(1, joint.length ? joint.reduce((n, j) => n + j.from.length, 0) : (ev.from ?? []).length);
+    const perRoll = Math.max(250 + 260 * (shooters - 1), Math.min(900 + 520 * (shooters - 1), 6000 / Math.max(1, rolls.length)));
     let i = 0;
     const tick = () => {
       if (i >= rolls.length) {
@@ -862,7 +893,7 @@ export class GameScreen {
       roll.al?.forEach((loss, k) => {
         if (joint[k]) joint[k].armies = Math.max(0, joint[k].armies - loss);
       });
-      this.stage.roll(a, d, roll.aLoss, roll.dLoss, perRoll < 500);
+      this.stage.roll(roll, { forces: joint.length ? joint.map((j) => j.armies) : [a], d }, perRoll < 500);
       draw(roll);
       this.playback!.timer = window.setTimeout(tick, perRoll);
     };
@@ -888,9 +919,9 @@ export class GameScreen {
       case 'battle':
         if (ev.joint?.length) {
           const who = ev.joint.flatMap((j, i) => [i > 0 ? ', ' : '', name(j.player), ` (${j.armies})`]);
-          return h('li', {}, ...tNodes('Gemeinsamer Angriff von {who} auf {place} ({d}), {result}', { who: h('span', {}, ...who), place: this.tName(ev.target), d: ev.defenders ?? 0, result: ev.spoils ? t('gefallen.') : ev.winner === ev.opponent ? t('abgewehrt.') : t('erobert.') }));
+          return h('li', {}, ...tNodes('Masseninvasion von {who} auf {place} ({d}), {result}', { who: h('span', {}, ...who), place: this.tName(ev.target), d: ev.defenders ?? 0, result: ev.spoils ? t('gefallen.') : ev.winner === ev.opponent ? t('abgewehrt.') : t('erobert.') }));
         }
-        return h('li', {}, ...tNodes('{stage}: {a} ({n}) auf {place} ({d}), {result}', { stage: STAGE_NAMES[ev.stage ?? 3] ?? '', a: name(ev.player), n: ev.armies ?? 0, place: this.tName(ev.target), d: ev.defenders ?? 0, result: ev.retreat ? t('Rückzug.') : ev.winner === ev.player ? t('erobert.') : t('abgewehrt.') }));
+        return h('li', {}, ...tNodes('{stage}: {a} ({n}) auf {place} ({d}), {result}', { stage: this.attackName(ev.kind, ev.stage, ev.from ?? [], false), a: name(ev.player), n: ev.armies ?? 0, place: this.tName(ev.target), d: ev.defenders ?? 0, result: ev.retreat ? t('Rückzug.') : ev.winner === ev.player ? t('erobert.') : t('abgewehrt.') }));
       case 'move':
         return h('li', {}, ...tNodes('{a} zieht {n} nach {place}.', { a: name(ev.player), n: ev.armies ?? 0, place: this.tName(ev.target) }));
       case 'card':
@@ -907,8 +938,17 @@ export class GameScreen {
   private battleTitle(kind: string, stage: number | undefined, from: string[], target: string | undefined, joint: boolean): string {
     if (kind === 'clash') return t('Grenzgefecht zwischen {a} und {b}', { a: this.tName(target), b: this.tName(from[0]) });
     if (kind === 'spoils') return t('Kriegsbeute: Kampf um {place}', { place: this.tName(target) });
-    const prefix = joint ? t('Gemeinsamer Angriff') : (STAGE_NAMES[stage ?? 3] ?? t('Angriff'));
+    const prefix = this.attackName(kind, stage, from, joint);
     return `${prefix}: ${from.map((f) => this.tName(f)).join(' + ')} → ${this.tName(target)}`;
+  }
+
+  /** Angriffsart wie im Vorbild: Normaler Angriff, Grenzgefecht, Masseninvasion, Kriegsbeute, Vorstoß. */
+  private attackName(kind: string, stage: number | undefined, from: string[], joint: boolean): string {
+    if (kind === 'clash') return STAGE_NAMES[1] ?? t('Grenzgefecht');
+    if (kind === 'spoils') return t('Kriegsbeute');
+    if (stage === 4) return STAGE_NAMES[4] ?? t('Vorstoß');
+    if (joint || from.length > 1) return STAGE_NAMES[2] ?? t('Masseninvasion');
+    return STAGE_NAMES[3] ?? t('Angriff');
   }
 
   /** Namen aller Angreifer eines gemeinsamen Angriffs mit ihren Armeen. */
@@ -917,11 +957,19 @@ export class GameScreen {
     return joint.map((j) => `${this.playerName(j.player)} ${j.armies}`).join(' + ') + ' =';
   }
 
+  /** Angreifer für die 3D-Ansicht: jeder Feldherr mit seinen Fronten (Startgebieten). */
+  private stageForces(kind: string, attacker: string | undefined, from: string[], armies: number, joint?: { player: string; from: string[]; armies: number }[]): Force[] {
+    const hex = (id?: string) => colorById(this.player(id)?.color ?? '')?.hex ?? '#888';
+    if (joint?.length) return joint.map((j) => ({ hex: hex(j.player), n: j.armies, label: this.playerName(j.player), sources: Math.max(1, j.from.length) }));
+    return [{ hex: hex(attacker), n: armies, label: this.player(attacker)?.name ?? t('Neutral'), sources: kind === 'battle' ? Math.max(1, from.length) : 1 }];
+  }
+
   private hideBattle(): void {
     const box = document.getElementById('g-battle');
     if (box) box.hidden = true;
     this.stopSpin();
     this.stage.hide();
+    this.flushAfterBattle();
   }
 
   // --- Übergänge: Blinken, Ansagen, Bestätigen ---
@@ -944,6 +992,11 @@ export class GameScreen {
   /** Sagt Phasen und Kämpfe an, jede Ansage einmal und erst, wenn sie dran ist. */
   private narrateGate(): void {
     const gate = this.gate;
+    if (this.battleOpen() && this.battleOver()) {
+      // Das Schlachtfenster geht gleich zu: erst aufgeschobene Ansagen, dann die neue.
+      $('#g-battle').hidden = true;
+      this.flushAfterBattle();
+    }
     if (!gate) {
       this.gateKey = '';
       if (this.announce) {
@@ -971,8 +1024,9 @@ export class GameScreen {
   private battleMoment(live: LiveBattle): NarratorMoment {
     if (live.kind === 'clash') return 'battleClash';
     if (live.kind === 'spoils') return 'battleSpoils';
-    if (live.joint?.length) return 'battleJoint';
     if (live.stage === 4) return 'battleSurge';
+    // Masseninvasion: mehrere Feldherren oder mehrere eigene Gebiete gegen ein Ziel.
+    if (live.joint?.length || live.from.length > 1) return 'battleJoint';
     return 'battleAttack';
   }
 
@@ -987,7 +1041,7 @@ export class GameScreen {
     }
     box.hidden = false;
     if (gate.kind === 'stage') {
-      const titles: Record<number, string> = { 1: t('Grenzgefechte'), 2: t('Mehrfrontenangriffe'), 3: t('Angriffe'), 4: t('Vorstöße') };
+      const titles: Record<number, string> = { 1: t('Grenzgefechte'), 2: t('Masseninvasionen'), 3: t('Normale Angriffe'), 4: t('Vorstöße') };
       box.title = t('Gleich beginnt der erste Kampf.');
       box.replaceChildren(h('h2', {}, titles[gate.stage ?? 3] ?? ''));
       return;
@@ -1016,7 +1070,7 @@ export class GameScreen {
         return h('span', { class: 'gate-side', style: `--player: ${colorById(pp?.color ?? '')?.hex ?? '#888'}` }, label ?? pp?.name ?? t('Neutral'), h('b', {}, ` ${n}`), r === undefined ? '' : h('span', { class: r ? 'gate-tick yes' : 'gate-tick' }, r ? ' ✓' : ' …'));
       };
       // Kurz halten: die Gebiete blinken auf der Karte, ihre Namen stehen im Tooltip.
-      const kind = live.kind === 'clash' ? t('Grenzgefecht') : live.kind === 'spoils' ? t('Kriegsbeute') : live.joint?.length ? t('Gemeinsamer Angriff') : (STAGE_NAMES[live.stage] ?? t('Angriff'));
+      const kind = this.attackName(live.kind, live.stage, live.from, !!live.joint?.length);
       box.title = `${this.battleTitle(live.kind, live.stage, live.from, live.target, !!live.joint?.length)}\n${players.length ? t('Die Kampfansicht öffnet sich, wenn beide Seiten bereit sind.') : t('Gleich beginnt der Kampf.')}`;
       box.replaceChildren(
         h('h2', {}, kind),
@@ -1119,6 +1173,7 @@ export class GameScreen {
     if (this.gate?.kind === 'battle' || this.gate?.kind === 'stage') {
       // Erst die Ansagen; die Kampfansicht öffnet sich nach der Bestätigung.
       box.hidden = true;
+      this.flushAfterBattle();
       return;
     }
     box.hidden = false;
@@ -1130,13 +1185,14 @@ export class GameScreen {
     const last = live.rolls[live.rolls.length - 1];
     if (!this.stage.started(liveKey)) {
       this.stopSpin();
-      this.stage.start(liveKey, { hex: hexOf(live.attacker), n: live.armies }, { hex: hexOf(live.defender), n: live.defenders });
+      this.stage.start(liveKey, this.stageForces(live.kind, live.attacker, live.from, live.armies, live.joint), { hex: hexOf(live.defender), n: live.defenders, label: this.player(live.defender)?.name ?? t('Neutral') });
     } else if (fresh && last && this.liveRolls >= 0) {
       // Neuer Wurf: erst drehen die Würfel, dann fallen Augen und Verluste.
       this.spinFinish?.();
       const { armies, defenders } = live;
+      const forces = live.joint?.length ? live.joint.map((j) => j.armies) : [armies];
       const settle = () => {
-        this.stage.roll(armies, defenders, last.aLoss, last.dLoss, !live.waiting);
+        this.stage.roll(last, { forces, d: defenders }, !live.waiting);
         if (live.over) this.stage.finish(live.spoils || live.winner === live.attacker ? 'a' : live.winner && live.winner === live.defender ? 'd' : null);
         else if (armies === 0 || defenders === 0) this.stage.finish(armies > 0 ? 'a' : defenders > 0 ? 'd' : null);
       };
