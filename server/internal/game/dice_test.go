@@ -41,22 +41,6 @@ func TestDiceWeights(t *testing.T) {
 	}
 }
 
-func TestFronts(t *testing.T) {
-	for _, c := range []struct {
-		armies, sources int
-		want            []int
-	}{{10, 1, []int{10}}, {10, 3, []int{4, 3, 3}}, {2, 3, []int{1, 1}}} {
-		got := fronts(c.armies, c.sources)
-		if len(got) != len(c.want) {
-			t.Fatalf("fronts(%d, %d) = %v", c.armies, c.sources, got)
-		}
-		for i := range got {
-			if got[i] != c.want[i] {
-				t.Fatalf("fronts(%d, %d) = %v", c.armies, c.sources, got)
-			}
-		}
-	}
-}
 
 func TestDiceValidate(t *testing.T) {
 	d := DefaultDice()
@@ -84,5 +68,37 @@ func TestDamageOf(t *testing.T) {
 	}
 	if got := d.DamageOf(DiceOrange, DiceBlack, DiceRed); got != 3 {
 		t.Fatalf("Orange, Schwarz, Rot: %d, erwartet 3", got)
+	}
+}
+
+// Ein Angriff aus mehreren Gebieten wirft trotzdem nur einen Würfel je Seite,
+// gefärbt nach der Summe der Armeen.
+func TestMultiSourceAttackRollsOneDie(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{
+		"a": {"anna", 6}, "c": {"anna", 6}, "e": {"anna", 1}, "b": {"ben", 20}, "d": {"ben", 1},
+	})
+	mustSubmit(t, g, "anna", Orders{Attacks: []Attack{{From: "a", To: "b", Armies: 5}, {From: "c", To: "b", Armies: 5}}})
+	g.StartResolution()
+	g.Resolve(AutoRoller{}, nil)
+	found := false
+	for _, ev := range g.Events {
+		if ev.Kind != "battle" || ev.Target != "b" {
+			continue
+		}
+		found = true
+		if len(ev.From) != 2 {
+			t.Fatalf("Angriff aus zwei Gebieten erwartet: %+v", ev.From)
+		}
+		for i, r := range ev.Rolls {
+			if len(r.A) != 1 || len(r.D) != 1 {
+				t.Fatalf("ein Würfel je Seite erwartet: %+v", r)
+			}
+			if i == 0 && r.AC[0] != g.Rules.Dice.Color(10, true) {
+				t.Fatalf("erste Farbe %d, erwartet nach 10 Armeen", r.AC[0])
+			}
+		}
+	}
+	if !found {
+		t.Fatal("kein Kampf um b")
 	}
 }
