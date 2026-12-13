@@ -32,10 +32,11 @@ type Room struct {
 	lobby *lobby.Lobby
 	log   *slog.Logger
 
-	mu        sync.Mutex
-	clients   map[*client]struct{}
-	idleSince time.Time // Null, solange jemand verbunden ist
-	closed    bool
+	mu         sync.Mutex
+	clients    map[*client]struct{}
+	idleSince  time.Time // Null, solange jemand verbunden ist
+	everJoined bool      // hatte schon mindestens eine Verbindung
+	closed     bool
 
 	// Partie. Sperrreihenfolge: gameMu vor mu.
 	gameMu sync.Mutex
@@ -140,6 +141,13 @@ func (r *Room) idleFor(now time.Time) time.Duration {
 		return 0
 	}
 	return now.Sub(r.idleSince)
+}
+
+// visited sagt, ob die Session schon Besuch hatte.
+func (r *Room) visited() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.everJoined
 }
 
 // shutdown beendet eine laufende Partie und trennt alle Verbindungen.

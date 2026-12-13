@@ -32,8 +32,14 @@ type Config struct {
 	Timing        Timing   // Phasendauer; Nullwert = DefaultTiming
 	// Höchstzahl gleichzeitiger Sessions; 0 = DefaultMaxSessions
 	MaxSessions int
-	// Leere Sessions verschwinden nach dieser Zeit; 0 = DefaultSessionIdle
+	// Leere Sessions verschwinden nach dieser Zeit; 0 = DefaultSessionIdle.
+	// Gilt während einer Partie (Wiedereinstieg) und für neue Sessions, die
+	// noch niemand betreten hat.
 	SessionIdle time.Duration
+	// Hat die Lobby schon Besuch gehabt und läuft keine Partie, wird die
+	// Session nach dieser Zeit ohne Verbindung geschlossen; 0 = DefaultLobbyGrace.
+	// Die kurze Frist überbrückt ein Neuladen der Seite.
+	LobbyGrace time.Duration
 	// Server-Passwort für den internen Modus; leer = offen
 	ServerPassword string
 	// Ordner für hochgeladene Musik; leer = keine eigene Musik
@@ -45,6 +51,7 @@ type Config struct {
 const (
 	DefaultMaxSessions = 20
 	DefaultSessionIdle = 30 * time.Minute
+	DefaultLobbyGrace  = time.Minute
 )
 
 type Server struct {
@@ -83,6 +90,9 @@ func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejecte
 	if cfg.SessionIdle <= 0 {
 		cfg.SessionIdle = DefaultSessionIdle
 	}
+	if cfg.LobbyGrace <= 0 {
+		cfg.LobbyGrace = DefaultLobbyGrace
+	}
 	s := &Server{cfg: cfg, maps: maps, rejected: rejected, log: log, rooms: map[string]*Room{}, timing: cfg.Timing, diceRules: game.DefaultDice()}
 	if _, ok := maps["erde"]; ok {
 		s.defaultMap = "erde"
@@ -117,7 +127,7 @@ func (s *Server) mapSummaries() []gamemap.Summary {
 
 // Run räumt leere Sessions ab, bis ctx endet.
 func (s *Server) Run(ctx context.Context) {
-	tick := time.NewTicker(time.Minute)
+	tick := time.NewTicker(15 * time.Second)
 	defer tick.Stop()
 	for {
 		select {
@@ -129,12 +139,22 @@ func (s *Server) Run(ctx context.Context) {
 	}
 }
 
-// sweep entfernt Sessions, in denen seit SessionIdle niemand mehr ist.
+// sweep entfernt leere Sessions: Lobbys ohne Partie, sobald nach dem
+// letzten Besucher LobbyGrace verstrichen ist, sonst nach SessionIdle. Eine
+// laufende Partie wartet so lange auf den Wiedereinstieg.
 func (s *Server) sweep(now time.Time) {
 	s.mu.Lock()
 	var stale []*Room
 	for id, r := range s.rooms {
-		if r.idleFor(now) >= s.cfg.SessionIdle {
+		idle := r.idleFor(now)
+		if idle == 0 {
+			continue
+		}
+		limit := s.cfg.SessionIdle
+		if r.visited() && !r.lobby.InGame() {
+			limit = min(limit, s.cfg.LobbyGrace)
+		}
+		if idle >= limit {
 			delete(s.rooms, id)
 			stale = append(stale, r)
 		}

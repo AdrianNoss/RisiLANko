@@ -27,6 +27,7 @@ func (s *Room) serve(ctx context.Context, cancel context.CancelFunc, conn *webso
 	s.mu.Lock()
 	s.clients[c] = struct{}{}
 	s.idleSince = time.Time{}
+	s.everJoined = true
 	s.mu.Unlock()
 	s.broadcastLobby()
 	s.sendGameTo(c)
