@@ -1276,3 +1276,105 @@ p.pact-warn { display: flex; margin: 0 0 0.4rem; }
   opacity: 0.75;
   vertical-align: 0.1em;
 }
+
+/* --- Siegesfeier: Konfetti und Banner mitten über der Karte --- */
+.victory-layer {
+  position: absolute;
+  inset: 0;
+  /* Über Leisten und Fenstern, unter Dialogen */
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+.victory-layer.leaving { opacity: 0; }
+.victory-confetti { position: absolute; inset: 0; width: 100%; height: 100%; }
+.victory-banner {
+  position: relative;
+  pointer-events: auto;
+  cursor: pointer;
+  min-width: min(36rem, calc(100% - 2rem));
+  max-width: min(48rem, calc(100% - 2rem));
+  padding: 3rem 3rem 2rem;
+  text-align: center;
+  color: var(--on-surface);
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(255, 250, 235, 0.9), transparent 70%),
+    linear-gradient(180deg, #f7efdc, #ead9b0);
+  border: 2px solid #b8860b;
+  outline: 1px solid #8a7553;
+  outline-offset: 5px;
+  border-radius: 6px;
+  box-shadow: 0 18px 50px rgba(40, 25, 5, 0.45), inset 0 0 40px rgba(140, 100, 40, 0.25);
+  animation: vb-in 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.vb-ribbon {
+  position: absolute;
+  top: -1.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.35rem 2.6rem 0.45rem;
+  background: linear-gradient(180deg, #a8322d, #7a1f1a);
+  color: #fff6ee;
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 10px rgba(40, 25, 5, 0.4);
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+  white-space: nowrap;
+  animation: vb-ribbon 0.7s 0.35s ease-out both;
+}
+.vb-kicker {
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--on-surface-variant);
+  font-size: 1rem;
+  margin-bottom: 0.4rem;
+}
+.vb-who {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5vw, 3.8rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--primary);
+  text-shadow: 0 1px 0 #fff6ee;
+  animation: vb-pop 0.6s 0.6s ease-out both;
+}
+.vb-who span { overflow-wrap: anywhere; }
+.vb-crest {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  border: 2px solid #b8860b;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.vb-why {
+  margin-top: 0.8rem;
+  font-size: 1.35rem;
+  font-family: var(--font-display);
+  animation: vb-pop 0.6s 0.9s ease-out both;
+}
+@keyframes vb-in {
+  from { opacity: 0; transform: scale(0.55) translateY(30px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes vb-ribbon {
+  from { opacity: 0; transform: translateX(-50%) scaleX(0.2); }
+  to { opacity: 1; transform: translateX(-50%) scaleX(1); }
+}
+@keyframes vb-pop {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .victory-banner, .vb-ribbon, .vb-who, .vb-why { animation: none; }
+}

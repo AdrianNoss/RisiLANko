@@ -420,6 +420,10 @@ async function autopilot(page) {
     for (const p of players) await p.waitForSelector('button:has-text("Befehle abgeben")', { timeout: 60000 });
     for (const p of players) await p.click('button:has-text("Befehle abgeben")');
   }
+  // Siegesfeier: Konfetti und Banner, bevor die Auswertung aufgeht
+  await dora.waitForSelector('.victory-banner', { timeout: 300000 });
+  await dora.waitForTimeout(1600);
+  await shot(dora, 'siegesfeier');
   await dora.waitForSelector('.summary-dialog[open]', { timeout: 300000 });
   await dora.waitForTimeout(500);
   const hit = await dora.locator('.sum-chart .sum-hit').first().boundingBox();

@@ -640,4 +640,13 @@ export const EN: Record<string, string> = {
   "{n} Gegner": "{n} enemies",
   "{n} Sieg": "{n} win",
   "{n} Siege": "{n} wins",
+  "Sieg!": "Victory!",
+  "Klicken zum Schließen": "Click to close",
+  "Runde {n} · Die Partie ist entschieden": "Round {n} · The game is decided",
+  "Haben gemeinsam die ganze Welt erobert.": "Have conquered the whole world together.",
+  "Hat die ganze Welt erobert.": "Has conquered the whole world.",
+  "Nach {n} Runden vorn mit {score} Punkten.": "Ahead after {n} rounds with {score} points.",
+  "Geheime Mission erfüllt: {mission}": "Secret mission accomplished: {mission}",
+  "Geheime Mission erfüllt.": "Secret mission accomplished.",
+  "Alle anderen Feldherren sind geschlagen.": "All other generals are beaten.",
 };
