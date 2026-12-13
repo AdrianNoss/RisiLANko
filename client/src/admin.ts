@@ -119,7 +119,7 @@ function diceEditor(start: DiceRules): { el: HTMLElement; read: () => DiceRules 
         body,
       ),
     ),
-    h('small', { class: 'hint' }, t('Zahlen unter 1er bis 6er = wie viele Seiten des Würfels dieses Auge zeigen (Standard: 12 Seiten). Jede Front würfelt einen Würfel nach ihrer Armeezahl gegen den Würfel des Verteidigers; Gleichstand gewinnt der Angreifer. Wer verliert, büßt so viele Armeen ein, wie „Verlust“ beim schwächsten Würfel des Wurfs angibt. 0 bei „ab“ = diese Farbe gibt es nicht.')),
+    h('small', { class: 'hint' }, t('Zahlen unter 1er bis 6er = wie viele Seiten des Würfels dieses Auge zeigen (Standard: 12 Seiten). Jede Seite würfelt einen Würfel nach ihrer Armeezahl (Angriffe aus mehreren Gebieten zählen zusammen); Gleichstand gewinnt der Angreifer. Wer verliert, büßt so viele Armeen ein, wie „Verlust“ beim schwächsten Würfel des Wurfs angibt. 0 bei „ab“ = diese Farbe gibt es nicht.')),
     h('button', { type: 'button', onclick: () => fill(defaultDice()) }, t('Standardtabelle')),
   );
   const read = (): DiceRules => ({

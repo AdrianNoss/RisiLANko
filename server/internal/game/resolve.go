@@ -64,8 +64,8 @@ type Roll struct {
 	DC    []int `json:"dc"`
 	ALoss int   `json:"aLoss"`
 	DLoss int   `json:"dLoss"`
-	// Nur im gemeinsamen Angriff: zu welchem Angreifer (Index in Joint) jeder
-	// Angriffswürfel gehört und wie viele Armeen jeder Angreifer verlor.
+	// Nur im gemeinsamen Angriff: welche Angreifer (Index in Joint) an diesem
+	// Wurf beteiligt waren und wie viele Armeen jeder Angreifer verlor.
 	AP []int `json:"ap,omitempty"`
 	AL []int `json:"al,omitempty"`
 }
@@ -417,7 +417,7 @@ func (r *resolution) clash(a, b *force) {
 		r.roller.Next(live) // im Grenzgefecht gibt es keinen Rückzug
 		// Beide Heere werfen je einen Farbwürfel; bei Gleichstand verlieren
 		// beide. Der schwächere Würfel bestimmt die Verluste.
-		roll := r.colorRoll([]int{a.armies}, b.armies, true)
+		roll := r.colorRoll(a.armies, b.armies, true)
 		hit := r.g.Rules.Dice.DamageOf(append(roll.AC, roll.DC...)...)
 		switch {
 		case roll.A[0] > roll.D[0]:
@@ -530,9 +530,10 @@ func (r *resolution) multiFront(forces []*force) {
 	}
 }
 
-// joint: mehrere Spieler greifen dasselbe Gebiet gemeinsam an. Jede Front
-// wirft ihren Würfel gegen den einen Würfel des Verteidigers. Fällt das
-// Gebiet, kämpfen die überlebenden Angreifer um die Beute.
+// joint: mehrere Spieler greifen dasselbe Gebiet gemeinsam an. Wie im
+// Gleichzug-Modus des Vorbilds wirft jede Seite genau einen Würfel: die
+// Angreifer gemeinsam einen nach ihrer Gesamtstärke. Verluste trägt jeweils
+// das größte Heer. Fällt das Gebiet, kämpfen die Überlebenden um die Beute.
 func (r *resolution) joint(target string, forces []*force) {
 	t := r.g.Territories[target]
 	defender := t.Owner
@@ -554,36 +555,31 @@ func (r *resolution) joint(target string, forces []*force) {
 	d := r.g.Rules.Dice
 	for alive() > 0 && t.Armies > 0 {
 		r.roller.Next(live)
-		roll := Roll{AL: make([]int, len(forces))}
+		roll := r.colorRoll(alive(), t.Armies, false)
+		roll.AL = make([]int, len(forces))
 		for i, f := range forces {
-			if f.armies == 0 {
-				continue
-			}
-			for _, n := range fronts(f.armies, len(f.sources)) {
-				c := d.Color(n, true)
-				roll.AC = append(roll.AC, c)
-				roll.A = append(roll.A, d.Roll(r.g.rng, c))
+			if f.armies > 0 {
 				roll.AP = append(roll.AP, i)
 			}
 		}
-		c := d.Color(t.Armies, false)
-		roll.DC = []int{c}
-		roll.D = []int{d.Roll(r.g.rng, c)}
-		hit := d.DamageOf(append(roll.AC, c)...)
-		for k, v := range roll.A {
-			if v >= roll.D[0] {
-				roll.DLoss += hit
-			} else {
-				roll.AL[roll.AP[k]] += hit
+		hit := d.DamageOf(append(roll.AC, roll.DC...)...)
+		if roll.A[0] >= roll.D[0] {
+			roll.DLoss = min(hit, t.Armies)
+		} else {
+			// Jede verlorene Armee geht vom gerade größten Heer ab.
+			for range min(hit, alive()) {
+				big := 0
+				for i, f := range forces {
+					if f.armies > forces[big].armies {
+						big = i
+					}
+				}
+				forces[big].armies--
+				roll.AL[big]++
+				roll.ALoss++
 			}
 		}
-		roll.DLoss = min(roll.DLoss, t.Armies)
 		t.Armies -= roll.DLoss
-		for i, f := range forces {
-			roll.AL[i] = min(roll.AL[i], f.armies)
-			f.armies -= roll.AL[i]
-			roll.ALoss += roll.AL[i]
-		}
 		ev.Rolls = append(ev.Rolls, roll)
 		live.Rolls, live.Joint, live.Armies, live.Defenders = ev.Rolls, jointNow(forces), alive(), t.Armies
 	}
@@ -678,7 +674,7 @@ func (r *resolution) spoils(target string, left []*force) ([]*force, *Event) {
 		live := r.startLive(ev, false)
 		for champ.armies > 0 && ch.armies > 0 {
 			r.roller.Next(live)
-			roll := r.colorRoll([]int{champ.armies}, ch.armies, true)
+			roll := r.colorRoll(champ.armies, ch.armies, true)
 			hit := d.DamageOf(append(roll.AC, roll.DC...)...)
 			switch {
 			case roll.A[0] > roll.D[0]:
@@ -839,18 +835,17 @@ func (r *resolution) battle(stage int, player string, sources []string, target s
 			ev.Retreat = true
 			break
 		}
-		// Jede Front wirft einen eigenen Farbwürfel gegen den einen Würfel des
-		// Verteidigers. Wer niedriger liegt, verliert so viele Armeen, wie der
-		// schwächste Würfel des Wurfs angibt; Gleichstand gewinnt der
-		// Angreifer. Schrumpft ein Heer, würfelt es danach mit schwächerer Farbe.
-		roll := r.colorRoll(fronts(armies, len(sources)), t.Armies, false)
+		// Ein Farbwürfel je Seite, auch wenn der Angriff aus mehreren
+		// Gebieten kommt: Die Armeen zählen zusammen. Wer niedriger liegt,
+		// verliert so viele Armeen, wie der schwächere Würfel angibt;
+		// Gleichstand gewinnt der Angreifer. Schrumpft ein Heer, würfelt es
+		// danach mit schwächerer Farbe.
+		roll := r.colorRoll(armies, t.Armies, false)
 		hit := r.g.Rules.Dice.DamageOf(append(roll.AC, roll.DC...)...)
-		for _, v := range roll.A {
-			if v >= roll.D[0] {
-				roll.DLoss += hit
-			} else {
-				roll.ALoss += hit
-			}
+		if roll.A[0] >= roll.D[0] {
+			roll.DLoss = hit
+		} else {
+			roll.ALoss = hit
 		}
 		roll.ALoss = min(roll.ALoss, armies)
 		roll.DLoss = min(roll.DLoss, t.Armies)
@@ -885,30 +880,12 @@ func (r *resolution) battle(stage int, player string, sources []string, target s
 	r.endLive(live, ev.Winner)
 }
 
-// fronts teilt die Armeen eines Angriffs auf seine Startgebiete auf: jede
-// Front mit mindestens einer Armee wirft einen Würfel.
-func fronts(armies, sources int) []int {
-	n := max(1, min(sources, armies))
-	out := make([]int, n)
-	for i := range out {
-		out[i] = armies / n
-		if i < armies%n {
-			out[i]++
-		}
-	}
-	return out
-}
-
-// colorRoll wirft einen Farbwürfel je Front und einen für die Gegenseite.
+// colorRoll wirft je einen Farbwürfel für Angreifer und Gegenseite.
 // clash: beide Seiten sind Angreifer (Grenzgefecht).
-func (r *resolution) colorRoll(fronts []int, defenders int, clash bool) Roll {
+func (r *resolution) colorRoll(armies, defenders int, clash bool) Roll {
 	d := r.g.Rules.Dice
-	roll := Roll{}
-	for _, n := range fronts {
-		c := d.Color(n, true)
-		roll.AC = append(roll.AC, c)
-		roll.A = append(roll.A, d.Roll(r.g.rng, c))
-	}
+	a := d.Color(armies, true)
+	roll := Roll{AC: []int{a}, A: []int{d.Roll(r.g.rng, a)}}
 	c := d.Color(defenders, clash)
 	roll.DC = []int{c}
 	roll.D = []int{d.Roll(r.g.rng, c)}
