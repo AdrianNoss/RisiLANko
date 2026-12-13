@@ -342,14 +342,23 @@ function renderControls(lobby: LobbyState): void {
   $('#error').textContent = state.error;
 
   const seated = lobby.seats.filter((s) => s !== null);
-  const allReady = seated.length >= 2 && seated.every((s) => s!.ready && s!.connected);
+  // Der Gastgeber muss nicht eigens „Bereit“ drücken: Starten heißt bereit.
+  const waiting = seated.filter((s) => !s!.connected || (!s!.ready && s!.playerId !== lobby.hostId));
+  const allReady = seated.length >= 2 && waiting.length === 0;
+  const startHint = allReady
+    ? t('{n} Feldherren sind bereit.', { n: seated.length })
+    : seated.length < 2
+      ? lobby.allowed.bots
+        ? t('Für eine Partie braucht es mindestens zwei Feldherren. Allein spielst du gegen KI-Gegner: „+ KI“ an einem freien Platz.')
+        : t('Für eine Partie braucht es mindestens zwei Feldherren. KI-Gegner lassen sich im Admin-Panel freischalten.')
+      : t('Noch nicht bereit: {names}', { names: waiting.map((s) => s!.name).join(', ') });
   if (lobby.hostId === state.playerId) {
     controls.append(
       h(
         'div',
         { class: 'start' },
         h('button', { class: 'primary', disabled: !allReady, onclick: () => conn.send({ t: 'startGame' }) }, t('Partie starten')),
-        h('p', { class: 'hint' }, allReady ? t('{n} Feldherren sind bereit.', { n: seated.length }) : t('Starten geht, sobald mindestens zwei Spieler mit Platz bereit sind.')),
+        h('p', { class: 'hint' }, startHint),
       ),
     );
   } else {

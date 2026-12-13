@@ -495,7 +495,9 @@ func (l *Lobby) StartCheck(playerID string) ([]Seat, string, Variant, error) {
 			continue
 		}
 		if p.bot == "" {
-			if !p.ready || !p.connected {
+			// Der Gastgeber zeigt mit dem Start selbst, dass er bereit ist;
+			// allein gegen KI-Gegner braucht es so keinen eigenen Klick.
+			if (!p.ready && p.id != playerID) || !p.connected {
 				return nil, "", Variant{}, fmt.Errorf("%s ist noch nicht bereit.", p.name)
 			}
 			humans++
