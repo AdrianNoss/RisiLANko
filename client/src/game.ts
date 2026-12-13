@@ -855,6 +855,8 @@ export class GameScreen {
     const attacker = this.player(ev.player);
     const defender = this.player(ev.opponent);
     const joint = (ev.joint ?? []).map((j) => ({ ...j }));
+    // Armeen je Front (Startgebiet), wenn der Server sie mitschickt.
+    const parts = ev.parts ? [...ev.parts] : joint.every((j) => j.parts) && joint.length ? joint.flatMap((j) => j.parts!) : undefined;
     const title = this.battleTitle(ev.kind, ev.stage, ev.from ?? [], ev.target, joint.length > 0);
     const side = (p: PublicPlayer | undefined, n: number, dice: number[], loss: number, colors: number[] = [], label?: string) =>
       h(
@@ -872,7 +874,7 @@ export class GameScreen {
       );
     };
     const hex = (p?: PublicPlayer) => colorById(p?.color ?? '')?.hex ?? '#888';
-    this.stage.start(`event-${this.playback!.index}-${ev.target}`, this.stageForces(ev.kind, ev.player, ev.from ?? [], a, joint), { hex: hex(defender), n: d, label: defender?.name ?? t('Neutral') });
+    this.stage.start(`event-${this.playback!.index}-${ev.target}`, this.stageForces(ev.kind, ev.player, ev.from ?? [], a, joint, ev.parts), { hex: hex(defender), n: d, label: defender?.name ?? t('Neutral') });
     draw();
     // Mehrere Fronten schießen nacheinander und brauchen dafür mehr Zeit.
     const shooters = Math.max(1, joint.length ? joint.reduce((n, j) => n + j.from.length, 0) : (ev.from ?? []).length);
@@ -893,7 +895,10 @@ export class GameScreen {
       roll.al?.forEach((loss, k) => {
         if (joint[k]) joint[k].armies = Math.max(0, joint[k].armies - loss);
       });
-      this.stage.roll(roll, { forces: joint.length ? joint.map((j) => j.armies) : [a], d }, perRoll < 500);
+      roll.fl?.forEach((loss, k) => {
+        if (parts && k < parts.length) parts[k] = Math.max(0, parts[k]! - loss);
+      });
+      this.stage.roll(roll, { forces: joint.length ? joint.map((j) => j.armies) : [a], parts: parts && [...parts], d }, perRoll < 500);
       draw(roll);
       this.playback!.timer = window.setTimeout(tick, perRoll);
     };
@@ -958,10 +963,10 @@ export class GameScreen {
   }
 
   /** Angreifer für die 3D-Ansicht: jeder Feldherr mit seinen Fronten (Startgebieten). */
-  private stageForces(kind: string, attacker: string | undefined, from: string[], armies: number, joint?: { player: string; from: string[]; armies: number }[]): Force[] {
+  private stageForces(kind: string, attacker: string | undefined, from: string[], armies: number, joint?: { player: string; from: string[]; armies: number; parts?: number[] }[], parts?: number[]): Force[] {
     const hex = (id?: string) => colorById(this.player(id)?.color ?? '')?.hex ?? '#888';
-    if (joint?.length) return joint.map((j) => ({ hex: hex(j.player), n: j.armies, label: this.playerName(j.player), sources: Math.max(1, j.from.length) }));
-    return [{ hex: hex(attacker), n: armies, label: this.player(attacker)?.name ?? t('Neutral'), sources: kind === 'battle' ? Math.max(1, from.length) : 1 }];
+    if (joint?.length) return joint.map((j) => ({ hex: hex(j.player), n: j.armies, label: this.playerName(j.player), sources: Math.max(1, j.from.length), parts: j.parts }));
+    return [{ hex: hex(attacker), n: armies, label: this.player(attacker)?.name ?? t('Neutral'), sources: kind === 'battle' ? Math.max(1, from.length) : 1, parts: kind === 'battle' ? parts : undefined }];
   }
 
   private hideBattle(): void {
@@ -1185,14 +1190,14 @@ export class GameScreen {
     const last = live.rolls[live.rolls.length - 1];
     if (!this.stage.started(liveKey)) {
       this.stopSpin();
-      this.stage.start(liveKey, this.stageForces(live.kind, live.attacker, live.from, live.armies, live.joint), { hex: hexOf(live.defender), n: live.defenders, label: this.player(live.defender)?.name ?? t('Neutral') });
+      this.stage.start(liveKey, this.stageForces(live.kind, live.attacker, live.from, live.armies, live.joint, live.parts), { hex: hexOf(live.defender), n: live.defenders, label: this.player(live.defender)?.name ?? t('Neutral') });
     } else if (fresh && last && this.liveRolls >= 0) {
       // Neuer Wurf: erst drehen die Würfel, dann fallen Augen und Verluste.
       this.spinFinish?.();
       const { armies, defenders } = live;
       const forces = live.joint?.length ? live.joint.map((j) => j.armies) : [armies];
       const settle = () => {
-        this.stage.roll(last, { forces, d: defenders }, !live.waiting);
+        this.stage.roll(last, { forces, parts: live.parts, d: defenders }, !live.waiting);
         if (live.over) this.stage.finish(live.spoils || live.winner === live.attacker ? 'a' : live.winner && live.winner === live.defender ? 'd' : null);
         else if (armies === 0 || defenders === 0) this.stage.finish(armies > 0 ? 'a' : defenders > 0 ? 'd' : null);
       };

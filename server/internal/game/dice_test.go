@@ -72,11 +72,13 @@ func TestDamageOf(t *testing.T) {
 
 // Ein Angriff aus mehreren Gebieten wirft trotzdem nur einen Würfel je Seite,
 // gefärbt nach der Summe der Armeen.
-func TestMultiSourceAttackRollsOneDie(t *testing.T) {
+// Jede angreifende Armee (jedes Startgebiet) wirft ihren eigenen Würfel;
+// wer seinen Vergleich verliert, verliert an seiner Front.
+func TestMultiSourceAttackOneDiePerFront(t *testing.T) {
 	g := planningGame(t, 2, map[string]TerritoryState{
-		"a": {"anna", 6}, "c": {"anna", 6}, "e": {"anna", 1}, "b": {"ben", 20}, "d": {"ben", 1},
+		"a": {"anna", 6}, "c": {"anna", 9}, "e": {"anna", 1}, "b": {"ben", 20}, "d": {"ben", 1},
 	})
-	mustSubmit(t, g, "anna", Orders{Attacks: []Attack{{From: "a", To: "b", Armies: 5}, {From: "c", To: "b", Armies: 5}}})
+	mustSubmit(t, g, "anna", Orders{Attacks: []Attack{{From: "a", To: "b", Armies: 5}, {From: "c", To: "b", Armies: 8}}})
 	g.StartResolution()
 	g.Resolve(AutoRoller{}, nil)
 	found := false
@@ -85,15 +87,34 @@ func TestMultiSourceAttackRollsOneDie(t *testing.T) {
 			continue
 		}
 		found = true
-		if len(ev.From) != 2 {
-			t.Fatalf("Angriff aus zwei Gebieten erwartet: %+v", ev.From)
+		if len(ev.From) != 2 || len(ev.Parts) != 2 || ev.Parts[0] != 5 || ev.Parts[1] != 8 {
+			t.Fatalf("Angriff aus zwei Gebieten mit 5 und 8 erwartet: %+v %+v", ev.From, ev.Parts)
 		}
+		parts := []int{5, 8}
 		for i, r := range ev.Rolls {
-			if len(r.A) != 1 || len(r.D) != 1 {
-				t.Fatalf("ein Würfel je Seite erwartet: %+v", r)
+			if len(r.D) != 1 || len(r.A) != len(r.AF) || len(r.FL) != 2 {
+				t.Fatalf("Wurf %d: ein Würfel je Front erwartet: %+v", i, r)
 			}
-			if i == 0 && r.AC[0] != g.Rules.Dice.Color(10, true) {
-				t.Fatalf("erste Farbe %d, erwartet nach 10 Armeen", r.AC[0])
+			if i == 0 && (len(r.A) != 2 || r.AC[0] != g.Rules.Dice.Color(5, true) || r.AC[1] != g.Rules.Dice.Color(8, true)) {
+				t.Fatalf("erster Wurf: Farben nach 5 und 8 Armeen erwartet: %+v", r)
+			}
+			hit := g.Rules.Dice.DamageOf(append(append([]int{}, r.AC...), r.DC...)...)
+			lost := 0
+			for k, v := range r.A {
+				f := r.AF[k]
+				if v < r.D[0] && r.FL[f] != min(hit, parts[f]) {
+					t.Fatalf("Wurf %d: Front %d verliert %d, erwartet %d", i, f, r.FL[f], min(hit, parts[f]))
+				}
+				if v >= r.D[0] && r.FL[f] != 0 {
+					t.Fatalf("Wurf %d: Front %d hat gewonnen und trotzdem verloren", i, f)
+				}
+			}
+			for f := range parts {
+				parts[f] -= r.FL[f]
+				lost += r.FL[f]
+			}
+			if lost != r.ALoss {
+				t.Fatalf("Wurf %d: Summe der Frontverluste %d != %d", i, lost, r.ALoss)
 			}
 		}
 	}

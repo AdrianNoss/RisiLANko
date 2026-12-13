@@ -148,6 +148,9 @@ export interface Roll {
   /** Gemeinsamer Angriff: Angreifer (Index in joint) je Angriffswürfel, Verluste je Angreifer */
   ap?: number[];
   al?: number[];
+  /** Front (Index in from) je Angriffswürfel und Verluste je Front */
+  af?: number[];
+  fl?: number[];
 }
 
 /** Ein Angreifer im gemeinsamen Angriff mehrerer Spieler. */
@@ -155,6 +158,8 @@ export interface JointForce {
   player: string;
   from: string[];
   armies: number;
+  /** Armeen je Startgebiet (passend zu from) */
+  parts?: number[];
 }
 
 export interface GameEvent {
@@ -180,6 +185,8 @@ export interface GameEvent {
   joint?: JointForce[];
   /** Das Gebiet fiel, die Angreifer kämpfen danach um die Beute. */
   spoils?: boolean;
+  /** Armeen je Startgebiet (passend zu from) zu Beginn */
+  parts?: number[];
 }
 
 /** Der Kampf, der gerade läuft und auf die Würfeln-Knöpfe wartet. */
@@ -197,6 +204,8 @@ export interface LiveBattle {
   rolls: Roll[];
   /** Gemeinsamer Angriff: alle Angreifer mit ihren aktuellen Armeen */
   joint?: JointForce[];
+  /** Armeen je Startgebiet (passend zu from), aktueller Stand */
+  parts?: number[];
   canRetreat: boolean;
   attackerReady: boolean;
   defenderReady: boolean;

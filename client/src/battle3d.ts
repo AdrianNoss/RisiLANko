@@ -19,6 +19,8 @@ export interface Side {
 /** Angreifer mit seinen Fronten: jedes Startgebiet bildet eine eigene Gruppe. */
 export interface Force extends Side {
   sources: number;
+  /** Armeen je Startgebiet; fehlt es, gleichmäßig verteilt */
+  parts?: number[];
 }
 
 /** Ein Wurf, wie ihn der Server meldet (Augen, Verluste, Angreifer je Würfel). */
@@ -29,11 +31,14 @@ export interface StageRoll {
   dLoss: number;
   ap?: number[];
   al?: number[];
+  af?: number[];
+  fl?: number[];
 }
 
-/** Stand nach dem Wurf: Armeen je Angreifer und des Verteidigers. */
+/** Stand nach dem Wurf: Armeen je Angreifer, je Front (falls bekannt) und des Verteidigers. */
 export interface StageAfter {
   forces: number[];
+  parts?: number[];
   d: number;
 }
 
@@ -562,6 +567,24 @@ export class BattleStage {
       used.set(force, k + 1);
       return pool[k % pool.length]!;
     };
+    if (r.af?.length && r.fl) {
+      // Jede Armee hat ihren eigenen Würfel: Gewinner schießen auf den
+      // Verteidiger, sonst schießt der Verteidiger auf diese Front.
+      const wins = r.a.filter((v) => v >= (r.d[0] ?? 0)).length;
+      let w = 0;
+      const out: Shot[] = [];
+      r.a.forEach((v, k) => {
+        const g = atk[r.af![k]!];
+        if (!g) return;
+        if (v >= (r.d[0] ?? 0)) {
+          const loss = Math.floor(r.dLoss / wins) + (w++ < r.dLoss % wins ? 1 : 0);
+          if (loss > 0) out.push({ from: g, to: def, loss });
+        } else if ((r.fl![r.af![k]!] ?? 0) > 0) {
+          out.push({ from: def, to: g, loss: r.fl![r.af![k]!]! });
+        }
+      });
+      return out;
+    }
     if (r.a.length <= 1) {
       // Ein Würfel je Seite: die Treffer des Angreifers verteilen sich reihum
       // auf seine Fronten (so schießt jede einmal), Verluste der Angreifer
@@ -630,6 +653,14 @@ export class BattleStage {
   private reconcile(after: StageAfter): void {
     const def = this.groups.find((g) => g.side === 'd');
     if (def && def.n !== after.d) this.setArmy(def, after.d, true);
+    const atk = this.groups.filter((g) => g.side === 'a');
+    if (after.parts?.length === atk.length) {
+      atk.forEach((g, i) => g.n !== after.parts![i] && this.setArmy(g, after.parts![i]!, true));
+      const runs = this.afterShots;
+      this.afterShots = [];
+      for (const fn of runs) fn();
+      return;
+    }
     after.forces.forEach((n, f) => {
       const mine = this.groups.filter((g) => g.side === 'a' && g.force === f);
       const have = mine.reduce((s, g) => s + g.n, 0);
@@ -668,7 +699,7 @@ export class BattleStage {
         g.tag.material.dispose();
       }
     }
-    const fronts = forces.flatMap((f, i) => splitFronts(f.n, f.sources).map((n) => ({ force: i, n, hex: f.hex, label: f.label ?? '' })));
+    const fronts = forces.flatMap((f, i) => (f.parts?.length === f.sources ? f.parts : splitFronts(f.n, f.sources)).map((n) => ({ force: i, n, hex: f.hex, label: f.label ?? '' })));
     this.ring = fronts.length > 1;
     const empty = (): Record<Kind, THREE.Group[]> => ({ s: [], r: [], c: [] });
     const def: Group = { side: 'd', force: -1, n: 0, figs: empty(), hex: d.hex, label: d.label ?? '', angle: 0, start: 2.2, center: this.ring, tag: undefined };
