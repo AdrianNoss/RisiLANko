@@ -238,6 +238,10 @@ Dazu kommen Schlachtlärm (Schwertklirren, vereinzelte Musketen und ab und zu ei
 
 <p align="center"><img src="docs/screenshots/einstellungen.jpg" alt="Einstellungsdialog für Ton, Sprecher, Schlachtlärm und Musik" width="70%"></p>
 
+Gleich daneben zeigt der Info-Knopf (ⓘ) die Version, den Autor und einen Link zur Projektseite auf GitHub. Die Versionsnummer kommt aus `client/package.json`.
+
+<p align="center"><img src="docs/screenshots/info.jpg" alt="Info-Dialog mit Version, Autor und Link zu GitHub" width="70%"></p>
+
 **Eigene Musik:** Im Admin-Panel unter „Musik“ lädt der Admin eigene Stücke hoch (MP3, OGG, Opus, M4A, AAC, FLAC, WAV oder WebM, bis 100 MB je Datei, per Dateiauswahl oder Ziehen und Ablegen). Dort lassen sie sich anhören, umbenennen und löschen. Ein Stück lässt sich als **Siegesmusik** wählen: Es läuft einmal am Ende der Partie, sobald der Sieger feststeht, und nicht in der normalen Wiedergabeliste. Während der Partie spielt jeder Browser die Stücke in zufälliger Reihenfolge, auf Wunsch abwechselnd mit dem eingebauten Marsch; im Einstellungsdialog steht, was gerade läuft, und ein Knopf springt zum nächsten Stück. Die Dateien liegen im Musikordner des Servers (`RISILANKO_MUSIC_DIR`, im Container das Volume `music` unter `/app/music`) und überstehen Neustarts und Updates. Dateien, die man von Hand in den Ordner legt, nimmt der Server beim nächsten Start auf.
 
 <p align="center"><img src="docs/screenshots/admin-musik.jpg" alt="Admin-Panel mit hochgeladenen Musikstücken" width="80%"></p>
@@ -252,7 +256,7 @@ Schlachtlärm, Musketen, Kanonen und Musik entstehen im Browser; Schreie und Jub
 
 ## Sessions und Zugang
 
-- **Sessions:** Jede Session ist eine eigene Partie mit eigener Lobby und eigener Feldpost, so laufen mehrere Tische gleichzeitig. Leere Sessions verschwinden nach 30 Minuten, das Admin-Panel kann Sessions schließen und Partien beenden.
+- **Sessions:** Jede Session ist eine eigene Partie mit eigener Lobby und eigener Feldpost, so laufen mehrere Tische gleichzeitig. Ist niemand mehr in der Lobby, schließt der Server die Session nach einer Minute. Läuft gerade eine Partie, wartet er 30 Minuten, damit getrennte Spieler wieder einsteigen können. Das Admin-Panel kann Sessions schließen und Partien beenden.
 - **Session-Passwort:** Wer eine Session anlegt, kann ein Passwort vergeben. Die Seite fragt es vor dem Betreten ab, auch für Zuschauer. Der Server speichert nur einen Hash.
 - **Interner Modus:** Mit einem Server-Passwort (`RISILANKO_SERVER_PASSWORD` oder im Admin-Panel) ist schon die Startseite gesperrt. Wer es nicht kennt, sieht keine Sessions und kommt auch per Direktlink nicht hinein. Angemeldete Browser bleiben 30 Tage angemeldet, ein neues Passwort meldet alle Geräte ab.
 - **Admin-Panel:** geschützt mit `RISILANKO_ADMIN_PASSWORD`. Falsche Server-, Session- und Admin-Passwörter werden gebremst.
@@ -280,7 +284,8 @@ Alle Einstellungen kommen als Umgebungsvariablen, mit Docker Compose aus der `.e
 | `RISILANKO_ALLOW_BLITZ` | `1` | `0` schaltet „Durchkämpfen“ in der Kampfansicht ab; dann braucht jeder Wurf den Würfeln-Knopf. Im Admin-Panel änderbar |
 | `RISILANKO_CONFIRM_SECONDS` | `60` | Höchste Wartezeit auf Bestätigungen zwischen den Phasen und vor und nach jedem Kampf, danach geht es von selbst weiter; `0` = ohne Grenze |
 | `RISILANKO_MAX_SESSIONS` | `20` | Höchstzahl gleichzeitiger Sessions (Partien) |
-| `RISILANKO_SESSION_IDLE` | `30` | Minuten, nach denen eine leere Session verschwindet |
+| `RISILANKO_SESSION_IDLE` | `30` | Minuten, nach denen eine leere Session verschwindet, wenn eine Partie läuft (Zeit für den Wiedereinstieg) oder noch niemand drin war |
+| `RISILANKO_LOBBY_GRACE` | `60` | Sekunden, nach denen eine Session geschlossen wird, wenn niemand mehr in der Lobby ist und keine Partie läuft |
 | `RISILANKO_MUSIC_DIR` | `music` | Ordner für eigene Musik aus dem Admin-Panel (im Container `/app/music`); `-` schaltet eigene Musik ab |
 | `RISILANKO_DATA_DIR` | `data` | Ordner für die Rangliste des Abends (im Container `/app/data`); `-` hält sie nur im Speicher bis zum Neustart |
 | `RISILANKO_SERVER_PASSWORD` | leer | Interner Modus: Startseite und Sessions nur mit diesem Passwort; leer = offen. Im Admin-Panel änderbar (gilt bis zum Neustart) |

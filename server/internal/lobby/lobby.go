@@ -462,6 +462,13 @@ func (l *Lobby) SetInGame(inGame bool) {
 }
 
 // Connected meldet, ob ein Spieler gerade verbunden ist.
+// InGame sagt, ob gerade eine Partie läuft.
+func (l *Lobby) InGame() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.inGame
+}
+
 func (l *Lobby) Connected(playerID string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()

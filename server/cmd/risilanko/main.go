@@ -138,6 +138,7 @@ func main() {
 		DataDir:        dataDir,
 		MaxSessions:    intEnv(log, "RISILANKO_MAX_SESSIONS", web.DefaultMaxSessions, 1, 1000),
 		SessionIdle:    time.Duration(intEnv(log, "RISILANKO_SESSION_IDLE", int(web.DefaultSessionIdle/time.Minute), 1, 24*60)) * time.Minute,
+		LobbyGrace:     time.Duration(intEnv(log, "RISILANKO_LOBBY_GRACE", int(web.DefaultLobbyGrace/time.Second), 10, 3600)) * time.Second,
 	}, maps, rejected, log)
 
 	httpServer := &http.Server{

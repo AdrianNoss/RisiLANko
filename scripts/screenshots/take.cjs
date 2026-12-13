@@ -236,6 +236,13 @@ async function autopilot(page) {
   await shot(clara, 'einstellungen');
   await clara.click('button:has-text("Fertig")');
 
+  // Info-Dialog mit Version, Autor und GitHub-Link
+  await clara.click('.info-btn');
+  await clara.waitForSelector('.info-dialog[open]');
+  await clara.waitForTimeout(300);
+  await shot(clara, 'info');
+  await clara.click('.info-dialog button:has-text("Schließen")');
+
   // Kampf: Ben greift auch an, und zwar seine Paktpartnerin Anna. Damit
   // bricht er den Pakt, und alle sehen es.
   if (!(await planAttack(ben, '.map-territory.target.pact-target'))) await planAttack(ben);
