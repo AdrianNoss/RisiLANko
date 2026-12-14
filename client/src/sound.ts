@@ -93,11 +93,11 @@ function init(): AudioContext | null {
   return ctx;
 }
 
-async function load(name: string): Promise<void> {
+async function load(name: string, url = `/audio/sfx/${name}.mp3`): Promise<void> {
   if (!ctx || samples.has(name)) return;
   samples.set(name, null);
   try {
-    const res = await fetch(`/audio/sfx/${name}.mp3`);
+    const res = await fetch(url);
     if (!res.ok) return;
     samples.set(name, await ctx.decodeAudioData(await res.arrayBuffer()));
   } catch {
@@ -169,6 +169,14 @@ function sample(name: string, gain: number, pan: number, delay = 0, rate = 1): b
   out(g, pan);
   s.start(ctx.currentTime + delay);
   return true;
+}
+
+/** Chat-Easter-Egg (/aquaman, /autobahn): wird beim ersten Mal geladen. */
+export async function easterEgg(name: string): Promise<void> {
+  if (!/^[a-z]+$/.test(name) || !live()) return;
+  const key = `easteregg-${name}`;
+  await load(key, `/audio/easteregg/${name}.mp3`);
+  sample(key, 1, 0);
 }
 
 export function musket(far = false): void {

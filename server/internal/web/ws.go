@@ -198,6 +198,10 @@ func (s *Room) handleChat(c *client, raw, to string) {
 	if text == "" {
 		return
 	}
+	if egg, ok := easterEggs[strings.ToLower(text)]; ok {
+		s.easterEgg(egg)
+		return
+	}
 	if utf8.RuneCountInString(text) > maxChatLength {
 		text = string([]rune(text)[:maxChatLength])
 	}
@@ -241,6 +245,25 @@ func (s *Room) handleChat(c *client, raw, to string) {
 	defer s.mu.Unlock()
 	for cl := range s.clients {
 		if ids[cl.playerID] {
+			s.sendLocked(cl, data)
+		}
+	}
+}
+
+// easterEggs: Chatbefehle, die bei allen einen Sound abspielen. Der Befehl
+// selbst erscheint nirgends im Chat.
+var easterEggs = map[string]string{"/aquaman": "aquaman", "/autobahn": "autobahn"}
+
+// easterEggCooldown verhindert Dauerbeschallung durch wiederholtes Tippen.
+const easterEggCooldown = 3 * time.Second
+
+func (s *Room) easterEgg(name string) {
+	data := mustJSON(easterEggMsg{T: "easterEgg", Name: name})
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if now := time.Now(); now.Sub(s.lastEgg) >= easterEggCooldown {
+		s.lastEgg = now
+		for cl := range s.clients {
 			s.sendLocked(cl, data)
 		}
 	}

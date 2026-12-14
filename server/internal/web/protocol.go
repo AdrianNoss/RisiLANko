@@ -68,6 +68,12 @@ type chatMsg struct {
 	ToName string `json:"toName,omitempty"`
 }
 
+// easterEggMsg: alle Browser spielen den Sound /audio/easteregg/<name>.mp3.
+type easterEggMsg struct {
+	T    string `json:"t"`
+	Name string `json:"name"`
+}
+
 type errorMsg struct {
 	T       string `json:"t"`
 	Message string `json:"message"`

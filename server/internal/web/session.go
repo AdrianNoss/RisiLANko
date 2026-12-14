@@ -36,6 +36,7 @@ type Room struct {
 	idleSince  time.Time // Null, solange jemand verbunden ist
 	everJoined bool      // hatte schon mindestens eine Verbindung
 	closed     bool
+	lastEgg    time.Time // letzter Chat-Sound (/aquaman, /autobahn)
 
 	// Partie. Sperrreihenfolge: gameMu vor mu.
 	gameMu sync.Mutex
