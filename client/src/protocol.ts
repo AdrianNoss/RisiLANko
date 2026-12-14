@@ -300,7 +300,7 @@ export interface Breach {
   target: string;
 }
 
-/** Eine einzelne Armee, die mindestens drei Gegner besiegt hat, bevor sie fiel. */
+/** Eine einzelne Armee, die mindestens fünf Gegner besiegt hat, bevor sie fiel. */
 export interface Rambo {
   player: string;
   territory: string;

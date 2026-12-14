@@ -17,6 +17,10 @@ import { unitArt } from './cardart.ts';
 import type { Attack, Card, CardSymbol, Gate, GameEvent, GameView, LiveBattle, LobbyState, Orders, Pact, PublicPlayer, TerritoryState } from './protocol.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+/** Nach so vielen ms ohne Würfeln blinkt „ROLL JETZT!“ */
+const ROLL_NOW_AFTER = 10_000;
+/** … spätestens so viele ms vor dem automatischen Wurf */
+const ROLL_NOW_BEFORE_AUTO = 3000;
 /** Was ein gewähltes Gebiet in der Planung bedeutet: Angriff von dort, Vorstoß von dort oder Verschieben. */
 type Pick = 'attack' | 'surge' | 'move';
 type Board = Record<string, TerritoryState>;
@@ -101,6 +105,9 @@ export class GameScreen {
   private readonly windows: FloatWin[];
   private showOrders = false;
   private noBlitz = false;
+  /** Wurf, auf den ich gerade warten lasse, und seit wann (für „ROLL JETZT!“) */
+  private rollWaitKey = '';
+  private rollWaitSince = 0;
   private showMission = false;
   private hideReclaim = false;
   private summaryShown = false;
@@ -1135,6 +1142,18 @@ export class GameScreen {
     return (live.attacker === me && !live.attackerReady) || (live.defender === me && !live.defenderReady);
   }
 
+  /**
+   * „ROLL JETZT!“ blinkt, wenn ich 10 s lang nicht gewürfelt habe. Würfelt der
+   * Server schon früher automatisch, blinkt es 3 s vorher (frühestens nach 2 s).
+   */
+  private rollNowDue(): boolean {
+    if (!this.rollWaitKey || !this.myDiceTurn() || Date.now() < this.spinUntil) return false;
+    let at = this.rollWaitSince + ROLL_NOW_AFTER;
+    const deadline = this.view?.live?.deadline ?? 0;
+    if (deadline && deadline - ROLL_NOW_BEFORE_AUTO < at) at = Math.max(this.rollWaitSince + 2000, deadline - ROLL_NOW_BEFORE_AUTO);
+    return Date.now() >= at;
+  }
+
   /** Lässt die Würfel ms lang drehen und ruft dann settle auf. */
   private startSpin(ms: number, settle: () => void): void {
     this.stopSpin();
@@ -1206,6 +1225,11 @@ export class GameScreen {
       else if (live.armies === 0 || live.defenders === 0) this.stage.finish(live.armies > 0 ? 'a' : live.defenders > 0 ? 'd' : null);
     }
     this.liveRolls = live.rolls.length;
+    const waitKey = this.myDiceTurn() ? `${liveKey}-${live.rolls.length}` : '';
+    if (waitKey !== this.rollWaitKey) {
+      this.rollWaitKey = waitKey;
+      this.rollWaitSince = Date.now();
+    }
     const attacker = this.player(live.attacker);
     const defender = this.player(live.defender);
     const title = this.battleTitle(live.kind, live.stage, live.from, live.target, !!live.joint?.length);
@@ -1262,6 +1286,7 @@ export class GameScreen {
       ),
       result,
       h('div', { class: 'battle-controls row' }, ...controls, h('span', { id: 'live-countdown', class: 'hint' })),
+      h('div', { id: 'roll-now', class: 'roll-now', hidden: true, 'aria-live': 'assertive' }, t('ROLL JETZT!')),
     );
     this.renderClock();
   }
@@ -1375,6 +1400,8 @@ export class GameScreen {
     const gateLeft = this.gate?.deadline ? Math.max(0, Math.ceil((this.gate.deadline - Date.now()) / 1000)) : 0;
     const gateText = this.gate?.deadline && this.gateWaitingFor() ? t('Weiter von selbst in {n} s', { n: gateLeft }) : '';
     if (liveClock && live) liveClock.textContent = live.waiting && live.deadline ? t('Automatisch in {n} s', { n: Math.max(0, Math.ceil((live.deadline - Date.now()) / 1000)) }) : gateText;
+    const rollNow = document.getElementById('roll-now');
+    if (rollNow) rollNow.hidden = !this.rollNowDue();
     const gateClock = document.querySelector('#g-gate .gate-countdown');
     if (gateClock) gateClock.textContent = gateText;
     const el = document.getElementById('g-clock');

@@ -283,6 +283,20 @@ async function autopilot(page) {
   await clara.waitForSelector('.battle .d12:not(.spinning)', { timeout: 30000 });
   await clara.waitForTimeout(800);
   await shot(clara, 'kampf');
+  // Wer nicht würfelt, sieht „ROLL JETZT!“ (hier mit 4 s Auto-Würfeln schon nach 2 s).
+  // Der Hinweis blinkt nur kurz vor dem Auto-Wurf; sobald er da ist, für die
+  // Aufnahme festhalten.
+  let nudgeShot = false;
+  try {
+    const nudged = await Promise.any(pages.map((p) => p.waitForSelector('#roll-now:not([hidden])', { timeout: 20000 }).then(() => p)));
+    const pin = await nudged.addStyleTag({ content: '#roll-now { display: block !important; animation: none !important; }' });
+    await shot(nudged, 'roll-jetzt');
+    await pin.evaluate((el) => el.remove());
+    nudgeShot = true;
+  } catch (e) {
+    console.log(e.errors?.[0]?.message ?? e.message);
+  }
+  if (!nudgeShot) console.log('Kein „ROLL JETZT!“ erwischt, roll-jetzt.jpg bleibt alt.');
   // Am Ende bleibt das Fenster offen, bis der Sieger OK klickt.
   for (const p of pages) await autopilot(p);
 
@@ -406,7 +420,7 @@ async function autopilot(page) {
   for (const name of ['Dora', 'Emil', 'Frida']) {
     const p = await newPage();
     if (name === 'Dora') {
-      // Nur für das Bild: Hat in der kurzen Partie keine Armee allein drei
+      // Nur für das Bild: Hat in der kurzen Partie keine Armee allein fünf
       // Gegner besiegt, bekommt Doras Ansicht einen Rambo (der Server weiß
       // davon nichts).
       await p.routeWebSocket(/\/ws/, (ws) => {
@@ -419,8 +433,8 @@ async function autopilot(page) {
             const owned = (id) => Object.entries(view.territories).find(([, t]) => t.owner === id)?.[0] ?? '';
             const [a, b] = view.players;
             view.rambos = [
-              { player: a.id, territory: owned(a.id), round: 2, kills: 5, fell: true },
-              { player: b.id, territory: owned(b.id), round: 3, kills: 3, fell: false },
+              { player: a.id, territory: owned(a.id), round: 2, kills: 7, fell: true },
+              { player: b.id, territory: owned(b.id), round: 3, kills: 5, fell: false },
             ];
           }
           ws.send(JSON.stringify(msg));

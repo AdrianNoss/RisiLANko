@@ -35,7 +35,7 @@ type Game struct {
 	Pacts    []Pact
 	Offers   []PactOffer
 	Breaches []Breach
-	// Einzelne Armeen, die mindestens drei Gegner besiegt haben (rambo.go).
+	// Einzelne Armeen, die mindestens fünf Gegner besiegt haben (rambo.go).
 	Rambos []Rambo
 
 	lone map[string]*loneArmy

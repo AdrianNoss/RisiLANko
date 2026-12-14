@@ -159,7 +159,7 @@ function ramboSection(rambos: Rambo[], who: (id: string) => { name: string; colo
     h('h3', {}, t('Rambos dieser Partie')),
     h('p', { class: 'hint' }, RAMBO_EXPLAINED()),
     list.length === 0
-      ? h('p', { class: 'hint' }, t('Diesmal hat keine Armee allein drei Gegner besiegt.'))
+      ? h('p', { class: 'hint' }, t('Diesmal hat keine Armee allein fünf Gegner besiegt.'))
       : h(
           'ol',
           { class: 'sum-rambo-list' },
