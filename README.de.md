@@ -466,11 +466,12 @@ Die Bilder in dieser README entstehen mit `node scripts/screenshots/take.cjs` ge
 
 ### Releases und Versionen
 
-Die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/) (`MAJOR.MINOR.PATCH`). Einzige Quelle ist `version` in `client/package.json`; der Info-Knopf zeigt sie, der Server schreibt sie beim Start ins Log und gibt sie mit `risilanko --version` aus. Ein neues Release geht so:
+Die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/) (`MAJOR.MINOR.PATCH`). Einzige Quelle ist `version` in `client/package.json`; der Info-Knopf zeigt sie, der Server schreibt sie beim Start ins Log und gibt sie mit `risilanko --version` aus. Ein neues Release ist ein Klick auf GitHub, lokal muss nichts laufen:
 
-1. `scripts/release.sh 0.2.0` setzt die Version in `client/package.json` und `package-lock.json`. Committen und auf `main` mergen.
-2. Auf GitHub ein Release mit dem Tag `v0.2.0` auf `main` veröffentlichen (mit „Generate release notes“ für die Änderungsliste).
-3. Der Workflow `.github/workflows/release.yml` prüft, dass Tag und `package.json` übereinstimmen, baut das Image für `linux/amd64` und `linux/arm64` und legt es unter `ghcr.io/adriannoss/risilanko` als `0.2.0`, `0.2` und `latest` ab. Vorabversionen wie `v0.3.0-rc.1` bekommen nur ihr eigenes Tag. Ein vorhandenes Release lässt sich unter Actions → Release → „Run workflow“ neu bauen.
+1. Auf GitHub **Actions → Release → Run workflow** öffnen und die Art der Version wählen: `patch` für Fehlerbehebungen, `minor` für neue Funktionen, `major` für einen großen Umbruch. Auf „Run workflow“ klicken.
+2. Der Workflow erhöht die Version in `client/package.json`, committet sie auf `main`, setzt das Tag (etwa `v0.2.0`), veröffentlicht das Release mit automatisch erzeugten Release-Notes und baut danach das Image für `linux/amd64` und `linux/arm64`. Es landet unter `ghcr.io/adriannoss/risilanko` als `0.2.0`, `0.2` und `latest`.
+
+Ein von Hand veröffentlichtes Release bekommt ebenfalls ein Image, sofern sein Tag zur Version in `client/package.json` passt. Ein vorhandenes Release lässt sich neu bauen, indem man beim Starten des Workflows sein Tag (etwa `v0.1.0`) ins Feld „tag“ einträgt.
 
 Builds ohne Versionsangabe (lokales `docker compose up --build`, `go build`) melden im Server-Log `dev`.
 
