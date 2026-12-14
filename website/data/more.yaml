@@ -1,0 +1,25 @@
+# Kleinere Funktionen als Karten ohne Bild.
+- icon: flag
+  title: { de: "Spielvarianten", en: "Game variants" }
+  text: { de: "Weltherrschaft, Rundenlimit mit Punkten, geheime Missionen, Teams.", en: "World domination, round limit with points, secret missions, teams." }
+- icon: cards
+  title: { de: "Nachschubkarten", en: "Reinforcement cards" }
+  text: { de: "Soldat, Reiter, Kanone und Joker. Sätze bringen 4, 6, 8 oder 10 Armeen.", en: "Soldier, rider, cannon and joker. Sets bring 4, 6, 8 or 10 armies." }
+- icon: letter
+  title: { de: "Feldpost", en: "Field post" }
+  text: { de: "Chat an alle, ans Team oder privat, als einfahrbares Fenster.", en: "Chat to everyone, your team or privately, in a slide-in panel." }
+- icon: horn
+  title: { de: "Sprecher und Klang", en: "Narrator and sound" }
+  text: { de: "Ein rauer Sprecher, Schlachtlärm, Marschmusik oder eigene Musik. Alles abschaltbar.", en: "A gruff narrator, battle noise, march music or your own tracks. All of it can be switched off." }
+- icon: lock
+  title: { de: "Sessions mit Passwort", en: "Sessions with passwords" }
+  text: { de: "Mehrere Tische gleichzeitig, auf Wunsch mit Passwort, dazu ein interner Modus.", en: "Several tables at once, optionally with a password, plus an internal mode." }
+- icon: plug
+  title: { de: "Wiedereinstieg", en: "Rejoin" }
+  text: { de: "Browser neu geladen oder WLAN weg? Zurück auf den eigenen Platz, die Partie läuft weiter.", en: "Browser reloaded or Wi-Fi dropped? Back on your own seat, the game goes on." }
+- icon: language
+  title: { de: "Deutsch und Englisch", en: "German and English" }
+  text: { de: "Jeder am Tisch wählt seine Sprache, samt Gebietsnamen und Missionen.", en: "Everyone at the table picks their language, territory names and missions included." }
+- icon: box
+  title: { de: "Ein Container, keine Cloud", en: "One container, no cloud" }
+  text: { de: "Schriften, Grafiken und Töne kommen vom eigenen Server. Läuft komplett offline.", en: "Fonts, graphics and sounds come from your own server. Runs fully offline." }

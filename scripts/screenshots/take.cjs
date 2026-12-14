@@ -13,12 +13,30 @@
 //
 // Braucht Playwright mit Chromium. Nach jeder Änderung an der Oberfläche
 // neu ausführen und die Bilder mit committen.
+const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 
 const BASE = process.env.RISILANKO_URL || 'http://localhost:8080';
 const ADMIN = process.env.RISILANKO_ADMIN_PASSWORD || 'test';
-const OUT = path.join(__dirname, '..', '..', 'docs', 'screenshots');
+// SHOT_LANG=en erzeugt dieselben Bilder mit englischer Oberfläche in docs/screenshots/en/
+// (für README.md und die Projektseite); ohne Angabe Deutsch in docs/screenshots/.
+const LANG = process.env.SHOT_LANG === 'en' ? 'en' : 'de';
+const OUT = path.join(__dirname, '..', '..', 'docs', 'screenshots', ...(LANG === 'en' ? ['en'] : []));
+
+// Texte der Oberfläche für Selektoren: deutscher Schlüssel, englisch über client/src/i18n-en.ts.
+const EN = (() => {
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'client', 'src', 'i18n-en.ts'), 'utf8');
+  // Objektliteral mit Kommentaren: als JavaScript auswerten (eigene Datei aus dem Repo).
+  return new Function(`return ${src.slice(src.indexOf('= {') + 2, src.lastIndexOf('}') + 1)}`)();
+})();
+const L = (de, vars = {}) => {
+  let s = LANG === 'en' ? (EN[de] ?? de) : de;
+  for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
+  return s;
+};
+// Inhalte, die Spieler eintippen (Session-Namen, Feldpost), passend zur Sprache.
+const X = (de, en) => (LANG === 'en' ? en : de);
 const VIEW = { width: 1600, height: 950 };
 
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}.jpg`), type: 'jpeg', quality: 82 });
@@ -103,14 +121,14 @@ async function autopilot(page) {
 (async () => {
   const browser = await chromium.launch();
   const newPage = async () => {
-    const p = await (await browser.newContext({ viewport: VIEW, locale: 'de-DE' })).newPage();
+    const p = await (await browser.newContext({ viewport: VIEW, locale: LANG === 'en' ? 'en-US' : 'de-DE' })).newPage();
     p.on('pageerror', (e) => console.log('Seitenfehler:', e.message));
     return p;
   };
 
   // Startseite mit zwei Sessions
-  const freitag = await api('/api/sessions', { name: 'Freitagsrunde', password: 'pferd' });
-  const turnier = await api('/api/sessions', { name: 'Turnier Tisch 2' });
+  const freitag = await api('/api/sessions', { name: X('Freitagsrunde', 'Friday night'), password: 'pferd' });
+  const turnier = await api('/api/sessions', { name: X('Turnier Tisch 2', 'Tournament table 2') });
 
   // Drei Spieler in der Freitagsrunde
   const names = ['Anna', 'Ben', 'Clara'];
@@ -120,7 +138,7 @@ async function autopilot(page) {
     await p.goto(BASE);
     await p.evaluate(([id, access]) => localStorage.setItem(`risilanko.access.${id}`, access), [freitag.id, freitag.access]);
     await p.goto(`${BASE}/s/${freitag.id}`);
-    await p.waitForSelector('text=Dem Feldherrentisch beitreten');
+    await p.waitForSelector(`text=${L('Dem Feldherrentisch beitreten')}`);
     await p.fill('input', name);
     await p.click('button[type=submit]');
     await p.waitForSelector('#seats');
@@ -138,18 +156,18 @@ async function autopilot(page) {
     await pages[i].waitForTimeout(200);
   }
   for (const p of [ben, clara]) {
-    await p.click('button:has-text("Bereit")');
+    await p.click(`button:has-text("${L('Bereit')}")`);
     await p.waitForTimeout(200);
   }
   await anna.waitForTimeout(400);
   await shot(anna, 'lobby');
-  await anna.click('button:has-text("Bereit")');
+  await anna.click(`button:has-text("${L('Bereit')}")`);
   await anna.waitForTimeout(200);
-  await anna.click('button:has-text("Partie starten")');
+  await anna.click(`button:has-text("${L('Partie starten')}")`);
   for (const p of pages) await p.waitForSelector('.game .army-count');
 
   // Aufstellung überspringen: danach blinken die gesetzten Armeen, alle bestätigen.
-  for (const p of pages) await p.click('button:has-text("Befehle abgeben")');
+  for (const p of pages) await p.click(`button:has-text("${L('Befehle abgeben')}")`);
   for (const p of pages) await p.waitForSelector('.gate-card:not([hidden]) .confirm-button');
   await confirmAll([ben, clara]);
   await anna.waitForSelector('.gate-players .ready-chip.yes');
@@ -158,8 +176,8 @@ async function autopilot(page) {
   await confirmAll([anna]);
 
   // Verstärkungsphase: Anna setzt ihren Nachschub, alle geben ab und bestätigen.
-  await anna.waitForSelector('#g-phase:has-text("Verstärken")');
-  await anna.waitForSelector('button:has-text("Befehle abgeben")');
+  await anna.waitForSelector(`#g-phase:has-text("${L('Verstärken')}")`);
+  await anna.waitForSelector(`button:has-text("${L('Befehle abgeben')}")`);
   await clickTerritory(anna, '.map-territory.mine', true);
   await anna.waitForTimeout(300);
   await shot(anna, 'verstaerkung');
@@ -170,13 +188,13 @@ async function autopilot(page) {
     await p.keyboard.press('b');
     await p.selectOption('.pact-form select >> nth=0', { label: to });
     await p.selectOption('.pact-form select >> nth=1', String(rounds));
-    await p.click('button:has-text("Pakt anbieten")');
+    await p.click(`button:has-text("${L('Pakt anbieten')}")`);
     await p.waitForTimeout(300);
     await p.keyboard.press('b');
   };
   await offerPact(anna, 'Ben', 3);
   await ben.keyboard.press('b');
-  await ben.click('.pact-offer button:has-text("Annehmen")');
+  await ben.click(`.pact-offer button:has-text("${L('Annehmen')}")`);
   await ben.keyboard.press('b');
   await offerPact(clara, 'Anna', 2);
   await anna.keyboard.press('b');
@@ -184,11 +202,11 @@ async function autopilot(page) {
   await anna.waitForTimeout(400);
   await shot(anna, 'buendnisse');
   await anna.keyboard.press('b');
-  for (const p of pages) await p.click('button:has-text("Befehle abgeben")');
+  for (const p of pages) await p.click(`button:has-text("${L('Befehle abgeben')}")`);
   for (const p of pages) await p.waitForSelector('.gate-card:not([hidden]) .confirm-button');
   await confirmAll(pages);
-  await anna.waitForSelector('#g-phase:has-text("Planung")');
-  await anna.waitForSelector('button:has-text("Befehle abgeben")');
+  await anna.waitForSelector(`#g-phase:has-text("${L('Planung')}")`);
+  await anna.waitForSelector(`button:has-text("${L('Befehle abgeben')}")`);
   await anna.waitForTimeout(600);
 
   // Planung: angreifen, dann per erneutem Klick aufs Ziel einen Vorstoß planen
@@ -197,30 +215,31 @@ async function autopilot(page) {
     await anna.click('.amount-dialog button[type=submit]');
   }
   // Clara meldet sich bereit, damit die Feldherrenliste beide Zustände zeigt.
-  await pages[2].click('button:has-text("Befehle abgeben")');
+  await pages[2].click(`button:has-text("${L('Befehle abgeben')}")`);
   await anna.waitForSelector('.g-player .ready-chip.yes');
   await anna.waitForTimeout(300);
   await shot(anna, 'planung');
 
-  // Dieselbe Planung auf Englisch: Ben stellt die Sprache kurz um.
-  await ben.evaluate(() => localStorage.setItem('risilanko.lang', 'en'));
+  // Dieselbe Planung in der anderen Sprache: Ben stellt die Sprache kurz um.
+  const other = LANG === 'en' ? 'de' : 'en';
+  await ben.evaluate((l) => localStorage.setItem('risilanko.lang', l), other);
   await ben.reload();
   await ben.waitForSelector('.game .army-count');
-  await ben.waitForSelector('text=Submit orders');
+  await ben.waitForSelector(`text=${other === 'en' ? EN['Befehle abgeben'] : 'Befehle abgeben'}`);
   await ben.waitForTimeout(600);
   await shot(ben, 'englisch');
-  await ben.evaluate(() => localStorage.setItem('risilanko.lang', 'de'));
+  await ben.evaluate((l) => localStorage.setItem('risilanko.lang', l), LANG);
   await ben.reload();
-  await ben.waitForSelector('text=Befehle abgeben');
+  await ben.waitForSelector(`text=${L('Befehle abgeben')}`);
 
   // Feldpost
   await anna.keyboard.press('c');
   await anna.waitForTimeout(300);
-  await anna.selectOption('.chat-form select', { label: 'an Ben' });
-  await anna.fill('.chat-form input', 'Wollen wir gemeinsam gegen Clara?');
+  await anna.selectOption('.chat-form select', { label: L('an {name}', { name: 'Ben' }) });
+  await anna.fill('.chat-form input', X('Wollen wir gemeinsam gegen Clara?', 'Shall we team up against Clara?'));
   await anna.press('.chat-form input', 'Enter');
   await anna.selectOption('.chat-form select', 'all');
-  await anna.fill('.chat-form input', 'Viel Glück allen!');
+  await anna.fill('.chat-form input', X('Viel Glück allen!', 'Good luck, everyone!'));
   await anna.press('.chat-form input', 'Enter');
   await ben.waitForTimeout(400);
   await ben.click('.chat-toggle');
@@ -234,22 +253,22 @@ async function autopilot(page) {
   await clara.waitForSelector('.settings-dialog[open]');
   await clara.waitForTimeout(300);
   await shot(clara, 'einstellungen');
-  await clara.click('button:has-text("Fertig")');
+  await clara.click(`button:has-text("${L('Fertig')}")`);
 
   // Info-Dialog mit Version, Autor und GitHub-Link
   await clara.click('.info-btn');
   await clara.waitForSelector('.info-dialog[open]');
   await clara.waitForTimeout(300);
   await shot(clara, 'info');
-  await clara.click('.info-dialog button:has-text("Schließen")');
+  await clara.click(`.info-dialog button:has-text("${L('Schließen')}")`);
 
   // Kampf: Ben greift auch an, und zwar seine Paktpartnerin Anna. Damit
   // bricht er den Pakt, und alle sehen es.
   if (!(await planAttack(ben, '.map-territory.target.pact-target'))) await planAttack(ben);
   // Clara ist schon bereit; Anna und Ben geben ab.
-  for (const p of [anna, ben]) await p.click('button:has-text("Befehle abgeben")');
+  for (const p of [anna, ben]) await p.click(`button:has-text("${L('Befehle abgeben')}")`);
   // Erst sehen alle die geplanten Angriffe und bestätigen.
-  await clara.waitForSelector('.gate-card:not([hidden]):has-text("Die Angriffe stehen fest")', { timeout: 20000 });
+  await clara.waitForSelector(`.gate-card:not([hidden]):has-text("${L('Die Angriffe stehen fest')}")`, { timeout: 20000 });
   await clara.waitForTimeout(1200);
   await shot(clara, 'angriffe');
   for (const p of pages) await p.waitForSelector('.gate-card:not([hidden]) .confirm-button');
@@ -268,15 +287,15 @@ async function autopilot(page) {
   for (const p of pages) await autopilot(p);
 
   // Bewegungsphase nach allen Kämpfen: Anna verschiebt einmal Truppen.
-  await anna.waitForSelector('#g-phase:has-text("Truppen verschieben")', { timeout: 180000 });
-  await anna.waitForSelector('button:has-text("Befehle abgeben")');
+  await anna.waitForSelector(`#g-phase:has-text("${L('Truppen verschieben')}")`, { timeout: 180000 });
+  await anna.waitForSelector(`button:has-text("${L('Befehle abgeben')}")`);
   if (await pickSource(anna)) {
     await anna.waitForTimeout(300);
     await shot(anna, 'bewegung');
     await clickTerritory(anna, '.map-territory.target');
     await anna.click('.amount-dialog button[type=submit]');
   }
-  for (const p of pages) await p.click('button:has-text("Befehle abgeben")');
+  for (const p of pages) await p.click(`button:has-text("${L('Befehle abgeben')}")`);
 
   // Admin-Panel
   const admin = await newPage();
@@ -289,8 +308,8 @@ async function autopilot(page) {
   // Spielregeln und Karten als eigene Ausschnitte; die feste Kopfleiste
   // würde sonst über dem Ausschnitt liegen.
   await admin.addStyleTag({ content: '.topbar { position: static !important; }' });
-  await admin.locator('section.panel:has(h2:text-is("Spielregeln"))').screenshot({ path: path.join(OUT, 'admin-regeln.jpg'), type: 'jpeg', quality: 82 });
-  await admin.locator('section.panel:has(h2:text-is("Spielvarianten"))').screenshot({ path: path.join(OUT, 'admin-varianten.jpg'), type: 'jpeg', quality: 82 });
+  await admin.locator(`section.panel:has(h2:text-is("${L('Spielregeln')}"))`).screenshot({ path: path.join(OUT, 'admin-regeln.jpg'), type: 'jpeg', quality: 82 });
+  await admin.locator(`section.panel:has(h2:text-is("${L('Spielvarianten')}"))`).screenshot({ path: path.join(OUT, 'admin-varianten.jpg'), type: 'jpeg', quality: 82 });
   await admin.locator('.maps-admin').scrollIntoViewIfNeeded();
   await admin.waitForFunction(() => [...document.querySelectorAll('.map-thumb')].every((i) => i.complete && i.naturalWidth > 0));
   await admin.locator('.maps-admin').screenshot({ path: path.join(OUT, 'admin-karten.jpg'), type: 'jpeg', quality: 82 });
@@ -304,7 +323,7 @@ async function autopilot(page) {
   await editor.goto(`${BASE}/admin/editor?map=erde`);
   await editor.waitForSelector('.ed-canvas svg');
   await editor.evaluate(() => document.querySelector('#t-skandinavien path, #t-skandinavien').dispatchEvent(new MouseEvent('click', { bubbles: true })));
-  await editor.click('button:has-text("Nachbarn")');
+  await editor.click(`button:has-text("${L('Nachbarn')}")`);
   await editor.waitForTimeout(300);
   await shot(editor, 'karteneditor');
   await editor.evaluate(() => localStorage.removeItem('risilanko.editor.draft'));
@@ -374,8 +393,8 @@ async function autopilot(page) {
   await cardsPage.waitForSelector('.game .army-count');
   await autopilot(cardsPage);
   // Eingetauscht wird in der Verstärkung zu Beginn der nächsten Runde.
-  await cardsPage.waitForSelector('#g-phase:has-text("Verstärken")', { timeout: 120000 });
-  await cardsPage.waitForSelector('button:has-text("Befehle abgeben")', { timeout: 60000 });
+  await cardsPage.waitForSelector(`#g-phase:has-text("${L('Verstärken')}")`, { timeout: 120000 });
+  await cardsPage.waitForSelector(`button:has-text("${L('Befehle abgeben')}")`, { timeout: 60000 });
   await cardsPage.waitForSelector('.card-joker');
   for (const sel of ['.card-kanone >> nth=0', '.card-kanone >> nth=1', '.card-joker']) await cardsPage.click(sel);
   await cardsPage.click('.card-rules summary');
@@ -409,7 +428,7 @@ async function autopilot(page) {
       });
     }
     await p.goto(`${BASE}/s/${turnier.id}`);
-    await p.waitForSelector('text=Dem Feldherrentisch beitreten');
+    await p.waitForSelector(`text=${L('Dem Feldherrentisch beitreten')}`);
     await p.fill('input', name);
     await p.click('button[type=submit]');
     await p.waitForSelector('#seats');
@@ -424,31 +443,31 @@ async function autopilot(page) {
   await dora.press('.round-limit', 'Enter');
   await dora.locator('.round-limit').blur();
   await dora.waitForTimeout(300);
-  for (const p of players) await p.click('button:has-text("Bereit")');
+  for (const p of players) await p.click(`button:has-text("${L('Bereit')}")`);
   await dora.waitForTimeout(300);
-  await dora.click('button:has-text("Partie starten")');
+  await dora.click(`button:has-text("${L('Partie starten')}")`);
   for (const p of players) await p.waitForSelector('.game .army-count');
   for (const p of players) await autopilot(p);
-  for (const p of players) await p.click('button:has-text("Befehle abgeben")');
+  for (const p of players) await p.click(`button:has-text("${L('Befehle abgeben')}")`);
   for (let round = 1; round <= 3; round++) {
-    await dora.waitForSelector(`#g-round:has-text("Runde ${round} ")`, { timeout: 120000 });
-    await dora.waitForSelector('#g-phase:has-text("Verstärken")', { timeout: 60000 });
-    for (const p of players) await p.waitForSelector('button:has-text("Befehle abgeben")', { timeout: 60000 });
+    await dora.waitForSelector(`#g-round:has-text("${L('Runde {n}', { n: round })} ")`, { timeout: 120000 });
+    await dora.waitForSelector(`#g-phase:has-text("${L('Verstärken')}")`, { timeout: 60000 });
+    for (const p of players) await p.waitForSelector(`button:has-text("${L('Befehle abgeben')}")`, { timeout: 60000 });
     for (const p of players) {
       await clickTerritory(p, '.map-territory.mine', true);
-      await p.click('button:has-text("Befehle abgeben")');
+      await p.click(`button:has-text("${L('Befehle abgeben')}")`);
     }
-    await dora.waitForSelector('#g-phase:has-text("Planung")', { timeout: 60000 });
-    for (const p of players) await p.waitForSelector('button:has-text("Befehle abgeben")', { timeout: 60000 });
+    await dora.waitForSelector(`#g-phase:has-text("${L('Planung')}")`, { timeout: 60000 });
+    for (const p of players) await p.waitForSelector(`button:has-text("${L('Befehle abgeben')}")`, { timeout: 60000 });
     for (const p of players) {
       await planAttack(p);
-      await p.click('button:has-text("Befehle abgeben")');
+      await p.click(`button:has-text("${L('Befehle abgeben')}")`);
     }
     if (round === 3) break;
     // Bewegungsphase: niemand verschiebt.
-    await dora.waitForSelector('#g-phase:has-text("Truppen verschieben")', { timeout: 300000 });
-    for (const p of players) await p.waitForSelector('button:has-text("Befehle abgeben")', { timeout: 60000 });
-    for (const p of players) await p.click('button:has-text("Befehle abgeben")');
+    await dora.waitForSelector(`#g-phase:has-text("${L('Truppen verschieben')}")`, { timeout: 300000 });
+    for (const p of players) await p.waitForSelector(`button:has-text("${L('Befehle abgeben')}")`, { timeout: 60000 });
+    for (const p of players) await p.click(`button:has-text("${L('Befehle abgeben')}")`);
   }
   // Siegesfeier: Konfetti und Banner, bevor die Auswertung aufgeht
   await dora.waitForSelector('.victory-banner', { timeout: 300000 });
@@ -465,7 +484,7 @@ async function autopilot(page) {
   await dora.locator('.sum-rambos').screenshot({ path: path.join(OUT, 'rambos.jpg'), type: 'jpeg', quality: 82 });
 
   // Rangliste des Abends aus der Auswertung heraus
-  await dora.click('.summary-dialog button:has-text("Rangliste des Abends")');
+  await dora.click(`.summary-dialog button:has-text("${L('Rangliste des Abends')}")`);
   await dora.waitForSelector('.lb-dialog[open] .lb-table');
   await dora.waitForTimeout(300);
   await shot(dora, 'rangliste');
@@ -478,10 +497,10 @@ async function autopilot(page) {
     headers: { 'X-Admin-Password': ADMIN, 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...overview.settings, allowBots: true }),
   });
-  const kiTisch = await api('/api/sessions', { name: 'Gegen die KI' });
+  const kiTisch = await api('/api/sessions', { name: X('Gegen die KI', 'Against the AI') });
   const gustav = await newPage();
   await gustav.goto(`${BASE}/s/${kiTisch.id}`);
-  await gustav.waitForSelector('text=Dem Feldherrentisch beitreten');
+  await gustav.waitForSelector(`text=${L('Dem Feldherrentisch beitreten')}`);
   await gustav.fill('input', 'Gustav');
   await gustav.click('button[type=submit]');
   await gustav.waitForSelector('#seats');
@@ -491,22 +510,22 @@ async function autopilot(page) {
     await gustav.selectOption(`#seats li:nth-child(${i}) select.bot-select`, level);
     await gustav.waitForSelector(`#seats li:nth-child(${i}).bot`);
   }
-  await gustav.click('button:has-text("Bereit")');
+  await gustav.click(`button:has-text("${L('Bereit')}")`);
   await gustav.waitForTimeout(400);
   await shot(gustav, 'ki-lobby');
-  await gustav.click('button:has-text("Partie starten")');
+  await gustav.click(`button:has-text("${L('Partie starten')}")`);
   await gustav.waitForSelector('.game .army-count');
-  await gustav.click('button:has-text("Befehle abgeben")');
+  await gustav.click(`button:has-text("${L('Befehle abgeben')}")`);
   await gustav.waitForSelector('.gate-card:not([hidden]) .confirm-button');
   await confirmAll([gustav]);
-  await gustav.waitForSelector('#g-phase:has-text("Verstärken")');
-  await gustav.waitForSelector('button:has-text("Befehle abgeben")');
+  await gustav.waitForSelector(`#g-phase:has-text("${L('Verstärken')}")`);
+  await gustav.waitForSelector(`button:has-text("${L('Befehle abgeben')}")`);
   await clickTerritory(gustav, '.map-territory.mine', true);
-  await gustav.click('button:has-text("Befehle abgeben")');
+  await gustav.click(`button:has-text("${L('Befehle abgeben')}")`);
   await gustav.waitForSelector('.gate-card:not([hidden]) .confirm-button');
   await confirmAll([gustav]);
-  await gustav.waitForSelector('#g-phase:has-text("Planung")');
-  await gustav.waitForSelector('button:has-text("Befehle abgeben")');
+  await gustav.waitForSelector(`#g-phase:has-text("${L('Planung')}")`);
+  await gustav.waitForSelector(`button:has-text("${L('Befehle abgeben')}")`);
   await planAttack(gustav);
   await gustav.waitForTimeout(400);
   await shot(gustav, 'ki-partie');

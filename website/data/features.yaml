@@ -1,0 +1,88 @@
+# Große Funktionen auf der Startseite, je mit Screenshot (shot = Dateiname in docs/screenshots ohne .jpg;
+# englisch aus docs/screenshots/en). Felder je Sprache {de, en}.
+- id: simultaneous
+  icon: hourglass
+  shot: planung
+  title: { de: "Gleichzug statt Warten", en: "Simultaneous turns, no waiting" }
+  text:
+    de: "Alle planen gleichzeitig und verdeckt. Dann löst der Server die Runde in vier Kampfstufen auf. Keiner sitzt eine halbe Stunde daneben, während einer grübelt."
+    en: "Everyone plans at the same time and in secret. Then the server resolves the round in four battle stages. Nobody sits around for half an hour while someone else ponders."
+  points:
+    de:
+      - "Verstärken, Befehle planen, Kämpfe, Truppen verschieben"
+      - "Vorstöße bleiben bis zum Losschlagen geheim"
+      - "Zeitlimit je Phase, im Admin-Panel einstellbar"
+      - "Pergamentkarte „Erde“: 60 Gebiete, 7 Kontinente, Zoom und Verschieben"
+    en:
+      - "Reinforce, plan orders, battles, move troops"
+      - "Surges stay secret until they strike"
+      - "Time limit per phase, set in the admin panel"
+      - "Parchment map “Earth”: 60 territories, 7 continents, zoom and pan"
+  alt: { de: "Planungsphase auf der Pergamentkarte Erde", en: "Planning phase on the parchment map Earth" }
+- id: battle
+  icon: swords
+  shot: kampf
+  title: { de: "Jeder Kampf auf großer Bühne", en: "Every battle on the big stage" }
+  text:
+    de: "Alle sehen jeden Kampf in einem kleinen 3D-Diorama mit Holzfiguren: Fußsoldat, Reiter, Kanone. Angreifer und Verteidiger würfeln mit Farbwürfeln per Knopf oder Leertaste."
+    en: "Everyone watches every battle in a small 3D diorama with wooden figures: foot soldier, rider, cannon. Attacker and defender roll colour dice with a button or the space bar."
+  points:
+    de:
+      - "Grenzgefechte, Mehrfrontenangriffe, Angriffe und Vorstöße"
+      - "Der Sprecher ruft „Border clash!“ oder „Surge attack!“"
+      - "Rückzug oder Durchkämpfen jederzeit"
+      - "Salven, Rauch, Kampflärm, Schreie und Jubel"
+    en:
+      - "Border clashes, multi-front attacks, attacks and surges"
+      - "The narrator shouts “Border clash!” or “Surge attack!”"
+      - "Retreat or fight it out at any time"
+      - "Volleys, smoke, battle noise, screams and cheers"
+  alt: { de: "Kampfansicht mit Holzfiguren und Farbwürfeln", en: "Battle view with wooden figures and colour dice" }
+- id: overview
+  icon: arrows
+  shot: angriffe
+  title: { de: "Alle sehen, was kommt", en: "Everyone sees what's coming" }
+  text:
+    de: "Vor der Kampfphase stehen sämtliche Angriffe als Pfeile auf der Karte. Weiter geht es erst, wenn alle bestätigt haben, damit am Tisch niemand den Faden verliert."
+    en: "Before the battle phase every attack appears as an arrow on the map. The game only moves on once everyone has confirmed, so nobody at the table loses track."
+  alt: { de: "Alle geplanten Angriffe als Pfeile auf der Karte", en: "All planned attacks as arrows on the map" }
+- id: alliances
+  icon: chain
+  shot: buendnisse
+  title: { de: "Bündnisse und Verrat", en: "Alliances and treachery" }
+  text:
+    de: "Ein Waffenstillstand für ein paar Runden, öffentlich oder geheim. Gesperrt ist nichts: Wer seinen Partner trotzdem angreift, wird vor allen als Paktbrecher entlarvt."
+    en: "A ceasefire for a few rounds, public or secret. Nothing is locked: whoever attacks their partner anyway is exposed to everyone as a pact breaker."
+  alt: { de: "Fenster Bündnisse mit Pakt und Angebot", en: "Alliances panel with a pact and an offer" }
+- id: ai
+  icon: robot
+  shot: ki-lobby
+  title: { de: "KI-Gegner für freie Plätze", en: "AI opponents for empty seats" }
+  text:
+    de: "Fehlt jemand, setzt der Gastgeber KI-Feldherren in drei Stufen auf freie Plätze. Sie sehen nur, was alle sehen, und halten niemanden auf."
+    en: "If someone is missing, the host puts AI generals on free seats, in three levels. They only see what everyone sees and never hold anyone up."
+  alt: { de: "Lobby mit drei KI-Gegnern", en: "Lobby with three AI opponents" }
+- id: summary
+  icon: chart
+  shot: auswertung
+  title: { de: "Auswertung und Rambos", en: "Summary and Rambos" }
+  text:
+    de: "Nach der Partie: Rangliste und Grafen über Gebiete, Armeen und Nachschub. Ein Rambo ist eine einzelne Armee, die mindestens drei Gegner besiegt, bevor sie fällt."
+    en: "After the game: ranking and charts of territories, armies and reinforcements. A Rambo is a single army that defeats at least three enemies before it falls."
+  alt: { de: "Auswertung mit Rangliste und Verlaufsgrafen", en: "Summary with ranking and charts" }
+- id: leaderboard
+  icon: trophy
+  shot: rangliste
+  title: { de: "Rangliste des Abends", en: "Tonight's leaderboard" }
+  text:
+    de: "Siege, Eroberungen und Titel über alle Partien der Nacht: Rambo des Abends, Feldherr des Abends, Scharfrichter und Pechvogel."
+    en: "Wins, conquests and titles across every game of the night: Rambo of the night, General of the night, Executioner and Hard luck."
+  alt: { de: "Rangliste des Abends mit Titeln", en: "Tonight's leaderboard with titles" }
+- id: admin
+  icon: gear
+  shot: admin
+  title: { de: "Admin-Panel und Karteneditor", en: "Admin panel and map editor" }
+  text:
+    de: "Voreinstellungen, Spielvarianten, Regelwerte, Würfeltabelle, eigene Musik und Landkarten. Neue Karten zeichnest du in Inkscape und verknüpfst sie im Karteneditor."
+    en: "Presets, game variants, rule values, dice table, your own music and maps. Draw new maps in Inkscape and wire them up in the map editor."
+  alt: { de: "Admin-Panel", en: "Admin panel" }
