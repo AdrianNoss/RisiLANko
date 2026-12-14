@@ -1,376 +1,380 @@
 <p align="center">
-  <img src="docs/banner.jpg" alt="RisiLANko – Lazarus sterb! Edition – Jeder braucht einen Rambo!" width="100%">
+  <img src="docs/banner-en.jpg" alt="RisiLANko – Lazarus sterb! Edition – Everybody needs a Rambo!" width="100%">
 </p>
 
 <p align="center">
   <i>Lazarus sterb! Edition</i><br><br>
-  <b>Rundenbasiertes Eroberungsspiel für LAN-Partys.</b><br>
-  Alle spielen im Browser, ein Server im Docker-Container führt die Partie.<br>
-  Linux und Windows gemischt, bis zu 10 Feldherren je Tisch, komplett offline im LAN.
+  <b>Turn-based conquest game for LAN parties.</b><br>
+  Everyone plays in the browser, one server in a Docker container runs the match.<br>
+  Linux and Windows side by side, up to 10 generals per table, fully offline on your LAN.
 </p>
 
 <p align="center">
   <a href="#installation">Installation</a> ·
-  <a href="#erste-partie">Erste Partie</a> ·
-  <a href="#spielregeln">Spielregeln</a> ·
-  <a href="#konfiguration">Konfiguration</a> ·
-  <a href="#entwickeln">Entwickeln</a>
+  <a href="#your-first-match">First match</a> ·
+  <a href="#rules">Rules</a> ·
+  <a href="#configuration">Configuration</a> ·
+  <a href="#development">Development</a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/planung.jpg" alt="Planungsphase auf der Pergamentkarte Erde" width="90%">
+  <a href="https://adriannoss.github.io/RisiLANko/">Project website</a> · <b>English</b> · <a href="README.de.md">Deutsch</a>
 </p>
 
-## Was RisiLANko kann
+<p align="center">
+  <img src="docs/screenshots/en/planung.jpg" alt="Planning phase on the parchment map Earth" width="90%">
+</p>
 
-- **Gleichzug statt Warten:** Alle planen gleichzeitig und verdeckt, dann löst der Server die Runde in vier Kampfstufen auf. Keiner sitzt eine halbe Stunde daneben.
-- **Bis zu 10 Feldherren** pro Partie, beliebig viele Partien gleichzeitig auf einem Server
-- **Drei Pergamentkarten:** „Erde“ mit 60 Gebieten in 7 Kontinenten, „Deutschland“ mit 64 Gebieten in 9 Regionen und „Saarland“ mit 50 Gemeinden in 6 Kreisen, jeweils mit Regionsbonus, eigenen geheimen Missionen, Zoom und Verschieben
-- **Kampfansicht für alle:** ein kleines 3D-Diorama mit Holzfiguren, Farbwürfeln, Würfeln-Knopf und Rückzug
-- **Spielvarianten:** Weltherrschaft, Rundenlimit mit Punkten, geheime Missionen, Teams
-- **KI-Gegner in drei Stufen:** „Spaziergang“, „Herausfordernd“ und „Amok“ füllen freie Plätze, im Admin-Panel freizugeben
-- **Auswertung nach der Partie:** Rangliste und Grafen über Gebiete, Armeen, Nachschub, Verluste und Eroberungen für alle
-- **Rangliste des Abends:** Siege, Eroberungen und Titel wie „Rambo des Abends“ über alle Partien, bleibt über Neustarts erhalten
-- **Feldpost:** Chat an alle, ans Team oder privat, als einfahrbares Fenster
-- **Bündnisse:** Waffenstillstand zwischen zwei Feldherren für ein paar Runden, öffentlich oder geheim; wer ihn bricht, steht für alle sichtbar als Paktbrecher da
-- **Sprecher und Klang:** Ansagen eines englischen Sprechers (Text auch auf Deutsch), Kampflärm und Marschmusik oder eigene Musik per Upload im Admin-Panel, alles abschaltbar
-- **Sessions mit Passwort** und ein **interner Modus**, in dem nur Eingeladene den Server sehen
-- **Admin-Panel** für Sessions, Voreinstellungen, Spielvarianten, Spielregeln, Würfeltabelle, Landkarten (mit Hochladen und Karteneditor) und Musik; alles übersteht Neustarts
-- **Deutsch und Englisch:** Die Oberfläche folgt der Browsersprache und lässt sich im Einstellungsdialog umstellen
-- **Ein Container, keine Cloud:** Schriften, Grafiken und Töne kommen vom eigenen Server
+## What RisiLANko does
+
+- **Simultaneous turns instead of waiting:** Everyone plans at the same time and in secret, then the server resolves the round in four battle stages. Nobody sits around for half an hour.
+- **Up to 10 generals** per match, any number of matches at once on one server
+- **Three parchment maps:** "Earth" with 60 territories on 7 continents, plus as a bonus "Germany" with 64 territories in 9 regions and "Saarland" with 50 municipalities in 6 districts, each with region bonuses, its own secret missions, zoom and pan
+- **Battle view for everyone:** a small 3D diorama with wooden figures, colour dice, a roll button and retreat
+- **Game variants:** world domination, round limit with points, secret missions, teams
+- **AI opponents in three levels:** "Stroll", "Challenging" and "Rampage" fill empty seats, enabled in the admin panel
+- **Match summary:** ranking and charts of territories, armies, reinforcements, losses and conquests for everyone
+- **Tonight's leaderboard:** wins, conquests and titles like "Rambo of the night" across all matches, kept across restarts
+- **Field post:** chat to everyone, to your team or privately, as a slide-in panel
+- **Alliances:** a ceasefire between two generals for a few rounds, public or secret; whoever breaks it is branded a pact breaker for all to see
+- **Narrator and sound:** announcements by an English narrator (text also in German), battle noise and march music or your own music uploaded in the admin panel, all of it can be switched off
+- **Sessions with passwords** and an **internal mode** in which only invited players can see the server
+- **Admin panel** for sessions, presets, game variants, rules, dice table, maps (with upload and map editor) and music; everything survives restarts
+- **German and English:** the interface follows the browser language and can be switched in the settings dialog
+- **One container, no cloud:** fonts, graphics and sounds come from your own server
 
 ## Installation
 
-### Mit Docker (empfohlen)
+### With Docker (recommended)
 
-Voraussetzung ist ein Rechner im LAN mit Docker und Docker Compose, zum Beispiel ein Linux-Server, ein NAS oder ein Windows-PC mit Docker Desktop. Die Mitspieler brauchen nur einen aktuellen Browser.
+You need a computer on your LAN with Docker and Docker Compose, for example a Linux server, a NAS or a Windows PC with Docker Desktop. The players only need a current browser.
 
 ```sh
 git clone https://github.com/AdrianNoss/RisiLANko.git
 cd RisiLANko
-cp .env.example .env        # Admin-Passwort und Wunschwerte eintragen
+cp .env.example .env        # set the admin password and any values you want
 docker compose up -d --build
 ```
 
-Danach öffnen alle im Browser `http://<ip-des-servers>:8080`. Das Admin-Panel liegt unter `http://<ip-des-servers>:8080/admin`.
+Then everyone opens `http://<server-ip>:8080` in the browser. The admin panel is at `http://<server-ip>:8080/admin`.
 
-- **Admin-Passwort:** steht in der `.env` unter `RISILANKO_ADMIN_PASSWORD`. Ohne Eintrag erzeugt der Server beim Start eins und schreibt es ins Log: `docker compose logs risilanko`.
-- **Anderer Port:** `RISILANKO_PORT` in der `.env` ändern.
-- **Firewall:** Den Port (Standard 8080, TCP) auf dem Server freigeben, unter Linux etwa `sudo ufw allow 8080/tcp`, unter Windows in der Windows-Firewall eine eingehende Regel anlegen.
-- **Aktualisieren:** `git pull && docker compose up -d --build`
-- **Stoppen:** `docker compose down`
+- **Admin password:** set in `.env` as `RISILANKO_ADMIN_PASSWORD`. Without it, the server generates one at startup and writes it to the log: `docker compose logs risilanko`.
+- **Different port:** change `RISILANKO_PORT` in `.env`.
+- **Firewall:** open the port (default 8080, TCP) on the server, on Linux for example `sudo ufw allow 8080/tcp`, on Windows with an inbound rule in Windows Firewall.
+- **Update:** `git pull && docker compose up -d --build`
+- **Stop:** `docker compose down`
 
-Eigene Karten lassen sich einhängen, ohne das Image neu zu bauen: siehe die auskommentierten `volumes` in `docker-compose.yml`.
+You can mount your own maps without rebuilding the image: see the commented-out `volumes` in `docker-compose.yml`.
 
-### Ohne Docker
+### Without Docker
 
-Mit Go 1.26 und Node.js 22 lässt sich RisiLANko auch direkt bauen, unter Linux wie unter Windows:
+With Go 1.26 and Node.js 22 you can also build RisiLANko directly, on Linux as well as on Windows:
 
 ```sh
 cd client && npm ci && npm run build && cd ..
 cd server && go build -o risilanko ./cmd/risilanko && cd ..
-RISILANKO_MAPS_DIR=maps RISILANKO_CLIENT_DIR=client/dist RISILANKO_ADMIN_PASSWORD=geheim ./server/risilanko
+RISILANKO_MAPS_DIR=maps RISILANKO_CLIENT_DIR=client/dist RISILANKO_ADMIN_PASSWORD=secret ./server/risilanko
 ```
 
-Unter Windows (PowerShell) die Variablen vorher mit `$env:RISILANKO_ADMIN_PASSWORD="geheim"` usw. setzen und `go build -o risilanko.exe ./cmd/risilanko` verwenden.
+On Windows (PowerShell), set the variables first with `$env:RISILANKO_ADMIN_PASSWORD="secret"` and so on, and use `go build -o risilanko.exe ./cmd/risilanko`.
 
-## Erste Partie
+## Your first match
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/startseite.jpg" alt="Startseite mit Sessions"></td>
-    <td width="50%"><img src="docs/screenshots/lobby.jpg" alt="Lobby mit Plätzen, Farben und Spielvariante"></td>
+    <td width="50%"><img src="docs/screenshots/en/startseite.jpg" alt="Home page with sessions"></td>
+    <td width="50%"><img src="docs/screenshots/en/lobby.jpg" alt="Lobby with seats, colours and game variant"></td>
   </tr>
   <tr>
-    <td><b>Startseite:</b> offene Sessions, ein Schloss zeigt Passwortschutz. Rechts legt man eine neue an.</td>
-    <td><b>Lobby:</b> Platz nehmen, Farbe wählen, „Bereit“. Der Gastgeber wählt Karte und Variante und startet.</td>
+    <td><b>Home page:</b> open sessions, a lock means password protection. Create a new one on the right.</td>
+    <td><b>Lobby:</b> take a seat, pick a colour, click "Ready". The host picks map and variant and starts.</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/kampf.jpg" alt="Kampfansicht mit Holzfiguren"></td>
-    <td><img src="docs/screenshots/feldpost.jpg" alt="Feldpost als einfahrbares Fenster"></td>
+    <td><img src="docs/screenshots/en/kampf.jpg" alt="Battle view with wooden figures"></td>
+    <td><img src="docs/screenshots/en/feldpost.jpg" alt="Field post as a slide-in panel"></td>
   </tr>
   <tr>
-    <td><b>Kampf:</b> Alle sehen jeden Kampf. Angreifer und Verteidiger würfeln per Knopf oder Leertaste.</td>
-    <td><b>Feldpost:</b> Nachrichten an alle, ans Team oder privat. Taste C klappt sie ein und aus.</td>
+    <td><b>Battle:</b> everyone watches every battle. Attacker and defender roll with the button or the space bar.</td>
+    <td><b>Field post:</b> messages to everyone, to your team or privately. The C key opens and closes it.</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/verstaerkung.jpg" alt="Verstärkungsphase mit Nachschub und Karten"></td>
-    <td><img src="docs/screenshots/bestaetigen.jpg" alt="Neue Armeen blinken, alle bestätigen"></td>
+    <td><img src="docs/screenshots/en/verstaerkung.jpg" alt="Reinforcement phase with new armies and cards"></td>
+    <td><img src="docs/screenshots/en/bestaetigen.jpg" alt="New armies flash, everyone confirms"></td>
   </tr>
   <tr>
-    <td><b>Verstärkung:</b> Jede Runde beginnt mit einer eigenen Phase für Nachschub und Kartentausch.</td>
-    <td><b>Lage ansehen:</b> Danach blinken alle neuen Armeen auf der Karte, und es geht erst weiter, wenn alle bestätigt haben.</td>
+    <td><b>Reinforcement:</b> every round starts with its own phase for new armies and trading in cards.</td>
+    <td><b>Review the situation:</b> afterwards all new armies flash on the map, and the game only continues once everyone has confirmed.</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/angriffe.jpg" alt="Alle geplanten Angriffe als Pfeile auf der Karte, alle bestätigen"></td>
-    <td><img src="docs/screenshots/kampfansage.jpg" alt="Kampfansage, beide Kontrahenten nehmen den Kampf an"></td>
+    <td><img src="docs/screenshots/en/angriffe.jpg" alt="All planned attacks as arrows on the map, everyone confirms"></td>
+    <td><img src="docs/screenshots/en/kampfansage.jpg" alt="Battle announcement, both opponents accept the fight"></td>
   </tr>
   <tr>
-    <td><b>Angriffe im Überblick:</b> Vor der Kampfphase sehen alle sämtliche geplanten Angriffe, die Fenster klappen ein. Die Kämpfe beginnen, wenn jeder bestätigt hat.</td>
-    <td><b>Kampfansage:</b> Die beteiligten Gebiete blinken, der Sprecher nennt die Angriffsart. Die Kampfansicht öffnet sich erst, wenn beide Kontrahenten bereit sind. Am Ende klickt der Sieger OK.</td>
+    <td><b>Attacks at a glance:</b> before the battle phase everyone sees all planned attacks and the panels fold away. The battles start once everyone has confirmed.</td>
+    <td><b>Battle announcement:</b> the territories involved flash and the narrator names the type of attack. The battle view only opens when both opponents are ready. At the end the winner clicks OK.</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/bewegung.jpg" alt="Bewegungsphase: Truppen verschieben nach den Kämpfen"></td>
+    <td><img src="docs/screenshots/en/bewegung.jpg" alt="Movement phase: moving troops after the battles"></td>
     <td></td>
   </tr>
   <tr>
-    <td><b>Bewegungsphase:</b> Nach allen Kämpfen verschiebt jeder einmal Truppen über eigene, verbundene Gebiete. Danach endet die Runde.</td>
+    <td><b>Movement phase:</b> after all battles, everyone moves troops once across their own connected territories. Then the round ends.</td>
     <td></td>
   </tr>
 </table>
 
-1. Einer legt auf der Startseite eine Session an, auf Wunsch mit Passwort. Den Direktlink `/s/<code>` zeigt die App-Leiste oben, ein Klick kopiert ihn.
-2. Alle anderen klicken die Session in der Liste an oder öffnen den Link, geben einen Namen ein und nehmen einen Platz.
-3. Sind alle bereit, startet der Gastgeber. Wer zwischendurch den Browser neu lädt oder kurz die Verbindung verliert, landet automatisch wieder auf seinem Platz (der Browser merkt sich dafür je Session ein Token). Wer ohne dieses Token zurückkommt, etwa von einem anderen Gerät oder aus einem privaten Fenster, sieht die Partie zunächst als Zuschauer und wählt über „Platz zurückholen“ den eigenen getrennten Feldherrn; in der Lobby reicht dafür derselbe Name. Solange ein Spieler verbunden ist, kann niemand seinen Platz übernehmen.
+1. One player creates a session on the home page, with a password if they like. The app bar at the top shows the direct link `/s/<code>`; a click copies it.
+2. Everyone else clicks the session in the list or opens the link, enters a name and takes a seat.
+3. When everyone is ready, the host starts. Anyone who reloads the browser or briefly loses the connection lands back on their seat automatically (the browser keeps a token per session for that). Anyone returning without that token, for example from another device or a private window, first sees the match as a spectator and picks their own disconnected general with "Reclaim seat"; in the lobby the same name is enough. As long as a player is connected, nobody can take over their seat.
 
-   <p align="center"><img src="docs/screenshots/wiedereinstieg.jpg" alt="Zuschauer holt den Platz eines getrennten Feldherrn zurück" width="80%"></p>
+   <p align="center"><img src="docs/screenshots/en/wiedereinstieg.jpg" alt="A spectator reclaims the seat of a disconnected general" width="80%"></p>
 
-Während der Partie gehört der ganze Bildschirm der Karte. Im Streifen über der Karte stehen links die Feldherren und rechts die Befehle als feste Leisten neben der Rundenanzeige; sie verdecken keine Gebiete und müssen nicht aufgeklappt werden. Bei jedem Feldherrn steht während der Planung, ob er noch plant (…) oder bereit ist (✓), vorne zählt die Leiste mit, wie viele schon bereit sind; Gebiete, Armeen, Nachschub und Karten zeigt der Tooltip. Sitzen viele am Tisch, kürzt die Leiste zuerst die Namen und zeigt bei bis zu 10 Feldherren nur noch die Wappen mit den Anfangsbuchstaben und einem Punkt für die Bereitschaft. Auf schmalen Bildschirmen (unter 1400 px) steht die Rundenanzeige in einer eigenen Zeile darüber. Die Befehlsleiste zeigt, was als Nächstes zu tun ist, wie viele Befehle geplant sind (Klick klappt die Liste darunter auf) und den Knopf zum Abgeben; die Armeenwahl für einen Angriff erscheint kurz darunter. Unten neben den Nachschubkarten (Taste K) liegen der Bericht der Runde (Taste R) und die Bündnisse (Taste B), beide standardmäßig zugeklappt. Die Feldpost (Taste C) fährt rechts ein.
+During the match the whole screen belongs to the map. In the strip above the map, the generals sit on the left and the orders on the right as fixed bars next to the round display; they don't cover any territories and don't need to be opened. During planning each general shows whether they are still planning (…) or ready (✓), and the bar counts how many are ready; territories, armies, reinforcements and cards are in the tooltip. With many players at the table the bar first shortens the names and, with up to 10 generals, shows only the crests with initials and a dot for readiness. On narrow screens (below 1400 px) the round display gets its own line above. The order bar shows what to do next, how many orders are planned (a click opens the list below) and the button to submit; the army picker for an attack appears just below it. At the bottom, next to the reinforcement cards (K key), are the round report (R key) and alliances (B key), both folded by default. The field post (C key) slides in from the right.
 
-## Spielregeln
+## Rules
 
-1. Auf der Startseite eine Session anlegen oder einer beitreten. In der Lobby nehmen alle einen Platz und klicken „Bereit“. Der Gastgeber (wer zuerst beigetreten ist) startet.
-2. Die Gebiete werden zufällig verteilt. Alle setzen gleichzeitig ihre Startarmeen (Klick auf ein eigenes Gebiet, Umschalt-Klick setzt fünf, Rechtsklick nimmt eine zurück). Dafür gibt es 3 Minuten. Danach blinken alle gesetzten Armeen auf der Karte auf, und erst wenn alle „Weiter“ geklickt haben, beginnt die erste Runde.
-3. Jede Runde beginnt mit der Verstärkung: Alle setzen gleichzeitig ihren Nachschub und tauschen Karten ein. Pro Gebiet dürfen dabei höchstens 5 neue Armeen stehen; reichen die eigenen Gebiete dafür nicht, steigt die Grenze entsprechend (etwa 7 pro Gebiet bei 13 Armeen und 2 Gebieten). Nicht gesetzte Armeen landen zufällig auf eigenen Gebieten, ebenfalls innerhalb dieser Grenze. Danach blinken die neuen Armeen bei allen auf, alle bestätigen, und die Befehlsphase beginnt: Alle planen gleichzeitig und verdeckt ihre Angriffe und Vorstöße. Gesteuert wird per Klickfolge: erst das eigene Gebiet, aus dem man angreift, dann das Ziel, dann die Zahl der Armeen bestätigen. Ein erneuter Klick auf ein schon angegriffenes Gebiet plant von dort einen Vorstoß (Ziel anklicken, Armeen wählen; eine Armee bleibt nach der Eroberung stehen). Jede Phase endet, wenn alle abgegeben haben oder die Zeit abläuft (Standard je 3 Minuten).
-4. Der Server löst die Runde auf: Ausmarsch, Grenzgefechte, Mehrfrontenangriffe, normale Angriffe, Vorstöße. Jeder Kampf öffnet bei allen die Kampfansicht: ein kleines 3D-Diorama mit Holzfiguren (Fußsoldat 1, Reiter 10, Kanone 20), Salven, Rauch, umfallenden Verlusten, Kampflärm, Schreien und Jubel. Gewürfelt wird mit Farbwürfeln: Jede angreifende Armee wirft einen eigenen 12-seitigen Würfel (Augen 1 bis 6, je nach Farbe unterschiedlich oft) gegen den einen Würfel des Verteidigers, auch wenn ein Spieler aus mehreren Gebieten angreift (jedes Startgebiet ist eine eigene Armee); Gleichstand gewinnt der Angreifer. Je größer die Armee, desto stärker die Farbe (Weiß, Gelb, Orange, Rot, Schwarz). Wer einen Vergleich verliert, büßt an dieser Front so viele Armeen ein, wie der schwächste Würfel des Wurfs angibt; gewinnt der Verteidiger gegen alle, verliert jede angreifende Armee (Weiß 1 bis Schwarz 5); schrumpft ein Heer unter eine Schwelle, würfelt es ab dem nächsten Wurf mit der schwächeren Farbe. Greifen mehrere Spieler dasselbe Gebiet an, kämpfen sie gemeinsam gegen den Verteidiger, jede Armee mit eigenem Würfel; fällt das Gebiet, würfeln die überlebenden Angreifer untereinander um die Kriegsbeute. Die Tabelle lässt sich im Admin-Panel ändern. Angreifer und Verteidiger drücken für jeden Wurf „Würfeln“ (oder die Leertaste); gewürfelt wird, wenn beide bereit sind. Wer nicht rechtzeitig drückt oder getrennt ist, würfelt automatisch (Standard nach 8 Sekunden). Der Angreifer kann jederzeit „Durchkämpfen“ (im Admin-Panel abschaltbar) oder „Rückzug“ wählen; beim Rückzug kehren die übrigen Armeen ins Startgebiet zurück.
+1. Create or join a session on the home page. In the lobby everyone takes a seat and clicks "Ready". The host (whoever joined first) starts.
+2. Territories are dealt at random. Everyone places their starting armies at the same time (click an own territory, Shift-click places five, right-click takes one back). You have 3 minutes. Then all placed armies flash on the map, and the first round starts only when everyone has clicked "Continue".
+3. Every round starts with reinforcement: everyone places their new armies and trades in cards at the same time. At most 5 new armies may go on one territory; if your territories are not enough for that, the limit rises accordingly (about 7 per territory with 13 armies and 2 territories). Armies you don't place land on random own territories, also within that limit. Then the new armies flash for everyone, everyone confirms, and the orders phase begins: everyone plans attacks and surges at the same time and in secret. You give orders with a click sequence: first your own territory you attack from, then the target, then confirm the number of armies. Clicking a territory you are already attacking again plans a surge from there (click the target, pick armies; one army stays behind after the conquest). Every phase ends when everyone has submitted or time runs out (3 minutes each by default).
+4. The server resolves the round: march out, border clashes, multi-front attacks, standard attacks, surges. Each battle opens the battle view for everyone: a small 3D diorama with wooden figures (foot soldier 1, rider 10, cannon 20), volleys, smoke, falling casualties, battle noise, screams and cheers. The dice are colour dice: every attacking army throws its own 12-sided die (pips 1 to 6, with different frequencies per colour) against the defender's one die, even when a player attacks from several territories (each starting territory is a separate army); ties go to the attacker. The bigger the army, the stronger the colour (white, yellow, orange, red, black). Whoever loses a comparison loses as many armies on that front as the weakest die of the throw shows; if the defender beats everyone, every attacking army loses (white 1 to black 5); when an army shrinks below a threshold it rolls the weaker colour from the next throw on. If several players attack the same territory, they fight the defender together, each army with its own die; if the territory falls, the surviving attackers roll among themselves for the spoils of war. The table can be changed in the admin panel. Attacker and defender press "Roll" (or the space bar) for every throw; the dice roll when both are ready. Anyone who doesn't press in time or is disconnected rolls automatically (after 8 seconds by default). The attacker can choose "Fight it out" (can be switched off in the admin panel) or "Retreat" at any time; on retreat the remaining armies return to their starting territory.
 
-   Zwischen den Schritten hält die Auflösung an, damit alle mitkommen: Zuerst sehen alle sämtliche geplanten Angriffe als Pfeile auf der Karte, und die Kämpfe beginnen erst, wenn jeder bestätigt hat. Dann sagt der Sprecher die Kampfstufe an, kurze Pause. Vor jedem Kampf blinken Angreifer- und Zielgebiet, der Sprecher nennt die Art des Angriffs wie im Vorbild („Standard attack!“, „Border clash!“, „Mass invasion!“, „Spoils of war!“, „Surge attack!“), und erst wenn beide Kontrahenten „Zum Kampf“ geklickt haben, öffnet sich die Kampfansicht. Bei einer Masseninvasion steht jede angreifende Front in ihrer Farbe mit Namensschild im Kreis um den Verteidiger. Nach jedem Wurf fliegt ein großer Pfeil in der Farbe des Gewinners zum Verlierer, erst beim Einschlag fällt der Soldat; mehrere Fronten schießen nacheinander. Ansagen wie „Europe has fallen!“ kommen erst, wenn das Kampffenster zu ist. Bei jedem dieser Überblicke klappen die Fenster (Karten, Bericht) ein, damit alle die ganze Karte sehen; ein Klick oder die Taste öffnet sie wieder. Die Würfel drehen vor jedem Ergebnis gut eine Sekunde. Ist der Kampf entschieden, bleibt das Fenster offen, bis der Sieger „OK“ klickt. Wer getrennt ist, hält nichts auf; nach spätestens 60 Sekunden geht es von selbst weiter (`RISILANKO_CONFIRM_SECONDS`, im Admin-Panel änderbar).
-5. Wer ein Gebiet erobert hat, zieht eine Nachschubkarte (siehe unten). Wer alle Gebiete hält, gewinnt.
-6. Nach allen Kämpfen kommt die Bewegungsphase (Standard 3 Minuten): Jeder darf einmal Truppen von einem eigenen Gebiet in ein eigenes Gebiet verschieben, das über eine Kette eigener Gebiete verbunden ist. Im Ausgangsgebiet bleibt mindestens eine Armee. Danach blinken die verschobenen Truppen, alle bestätigen, und die Runde ist zu Ende.
+   The resolution pauses between steps so that everyone can keep up: first everyone sees all planned attacks as arrows on the map, and the battles only start once everyone has confirmed. Then the narrator announces the battle stage, short pause. Before each battle the attacking and target territories flash, the narrator names the type of attack ("Standard attack!", "Border clash!", "Mass invasion!", "Spoils of war!", "Surge attack!"), and the battle view opens only after both opponents have clicked "To battle". In a mass invasion every attacking front stands in its colour with a name tag in a circle around the defender. After each throw a large arrow in the winner's colour flies to the loser, and the soldier only falls on impact; several fronts fire one after another. Announcements such as "Europe has fallen!" come only after the battle window has closed. For each of these overviews the panels (cards, report) fold away so that everyone sees the whole map; a click or the key opens them again. The dice spin for a good second before each result. Once a battle is decided, the window stays open until the winner clicks "OK". Disconnected players hold nothing up; after 60 seconds at most the game moves on by itself (`RISILANKO_CONFIRM_SECONDS`, can be changed in the admin panel).
+5. Whoever conquered a territory draws a reinforcement card (see below). Whoever holds all territories wins.
+6. After all battles comes the movement phase (3 minutes by default): everyone may move troops once from an own territory to an own territory connected through a chain of own territories. At least one army stays behind. Then the moved troops flash, everyone confirms, and the round is over.
 
-Die Regeln stehen in `server/internal/game`. Kurzfassung der Auflösung:
+The rules live in `server/internal/game`. Resolution in short:
 
-| Stufe | Wann | Ablauf |
+| Stage | When | What happens |
 | --- | --- | --- |
-| Grenzgefecht | zwei Spieler greifen sich an derselben Grenze gegenseitig an | beide Angriffsarmeen werfen je einen Farbwürfel, bei Gleichstand verlieren beide; der Sieger zieht in einer späteren Stufe gegen die zurückgebliebenen Verteidiger weiter |
-| Mehrfrontenangriff | mehrere Spieler greifen dasselbe Gebiet an | alle Angreifer kämpfen gemeinsam gegen den Verteidiger, jede Armee mit eigenem Würfel; fällt das Gebiet, würfeln die Überlebenden um die Beute |
-| Angriff | ein Angreifer gegen ein Gebiet | Farbwürfel gegen Farbwürfel, Gleichstand gewinnt der Angreifer; gekämpft wird bis zum Ende oder bis zum Rückzug |
-| Vorstoß | Folgeangriff aus einem Gebiet, das man in dieser Runde erobern will | läuft nur nach erfolgreicher Eroberung, höchstens mit den dort angekommenen Armeen; vorher für andere unsichtbar |
+| Border clash | two players attack each other across the same border | both attacking armies throw one colour die each, on a tie both lose; the winner moves on in a later stage against the defenders left behind |
+| Multi-front attack | several players attack the same territory | all attackers fight the defender together, each army with its own die; if the territory falls, the survivors roll for the spoils |
+| Attack | one attacker against one territory | colour die against colour die, ties go to the attacker; fought to the end or until retreat |
+| Surge | follow-up attack from a territory you want to conquer this round | only runs after a successful conquest, with at most the armies that arrived there; hidden from others until then |
 
-Die Karte lässt sich mit dem Mausrad oder den Knöpfen unten rechts zoomen und mit gedrückter Maustaste verschieben.
+Zoom the map with the mouse wheel or the buttons at the bottom right, and pan it by dragging with the mouse button held down.
 
-Armeen in einem Angriffsbefehl verteidigen ihr Startgebiet nicht mehr. Angriffe eines Spielers aus mehreren Gebieten auf dasselbe Ziel kämpfen gemeinsam.
+Armies in an attack order no longer defend their starting territory. Attacks by one player from several territories on the same target fight together.
 
-### Nachschubkarten
+### Reinforcement cards
 
-Die Karten haben ihren eigenen Reiter „Karten“ (Taste K) unten in der Mitte. Jede Karte zeigt ein Gebiet und eine Einheit: Soldat, Reiter oder Kanone. Dazu kommen zwei Joker, die alle drei Einheiten zeigen. Wer in einer Runde mindestens ein Gebiet erobert, zieht am Ende der Runde eine Karte. Eingetauscht wird wie bei Risiko in der Verstärkung zu Beginn jeder Runde, indem man drei Karten anklickt und „Satz eintauschen“ wählt:
+The cards have their own tab "Cards" (K key) at the bottom centre. Each card shows a territory and a unit: soldier, rider or cannon. There are also two jokers that show all three units. Whoever conquers at least one territory in a round draws a card at the end of the round. You trade in during reinforcement at the start of each round by clicking three cards and choosing "Trade in set":
 
-| Satz | Armeen |
+| Set | Armies |
 | --- | --- |
-| 3 Soldaten | 4 |
-| 3 Reiter | 6 |
-| 3 Kanonen | 8 |
-| je ein Soldat, Reiter und eine Kanone | 10 |
+| 3 soldiers | 4 |
+| 3 riders | 6 |
+| 3 cannons | 8 |
+| one soldier, one rider and one cannon | 10 |
 
-Ein Joker ersetzt jede Einheit, es zählt der beste mögliche Satz. Zeigt eine eingetauschte Karte ein eigenes Gebiet, kommen dort 2 Armeen dazu; die Karte trägt dann ein grünes „+2“. Wer eine Runde mit 5 oder mehr Karten beginnt, tauscht automatisch den besten Satz ein. Wer einen Gegner ausschaltet, übernimmt dessen Karten. Der Fensterkopf zeigt, wie viele Karten man hat und ob ein Satz möglich ist.
+A joker stands in for any unit; the best possible set counts. If a traded card shows one of your territories, 2 armies are added there; the card then carries a green "+2". Whoever starts a round with 5 or more cards automatically trades in the best set. Whoever eliminates an opponent takes over their cards. The panel header shows how many cards you have and whether a set is possible.
 
-<p align="center"><img src="docs/screenshots/karten.jpg" alt="Reiter Karten mit Soldat, Reiter, Kanone und Joker" width="90%"></p>
+<p align="center"><img src="docs/screenshots/en/karten.jpg" alt="Cards tab with soldier, rider, cannon and joker" width="90%"></p>
 
-### Spielvarianten
+### Game variants
 
-Der Gastgeber wählt in der Lobby die Siegbedingung und ob in Teams gespielt wird. Welche Varianten zur Wahl stehen, legt das Admin-Panel fest.
+The host picks the victory condition in the lobby and whether to play in teams. The admin panel decides which variants are available.
 
-| Variante | Sieg |
+| Variant | Victory |
 | --- | --- |
-| Weltherrschaft | wer alle Gebiete hält (gilt auch in den anderen Varianten) |
-| Rundenlimit (3 bis 50 Runden) | nach der letzten Runde die höchste Punktzahl: 1 Punkt je Gebiet, gehaltene Kontinente zählen ihren Bonus doppelt; bei Gleichstand entscheiden die Armeen |
-| Geheime Mission | wer sein geheimes Ziel zuerst erfüllt (Gebiete halten, starke Gebiete halten, zwei Kontinente beherrschen, einen Gegner besiegen oder eine Kartenmission wie „Die Hanse“ erfüllen); erfüllen es mehrere in derselben Runde, gewinnt, wer mehr Gebiete hat. Fällt der Gegner durch andere, gibt es ein Ersatzziel. Die Zielgrößen richten sich nach der Spielerzahl. |
-| Teams (zusätzlich, bis zu 5 Teams) | Teams gewinnen gemeinsam, greifen sich nicht an und dürfen Armeen ins Teamgebiet verschieben; beim Rundenlimit zählt die Summe der Teampunkte. Nicht mit geheimen Missionen kombinierbar. |
+| World domination | whoever holds all territories (also applies in the other variants) |
+| Round limit (3 to 50 rounds) | highest score after the last round: 1 point per territory, held continents count their bonus twice; armies break ties |
+| Secret mission | whoever completes their secret goal first (hold territories, hold strong territories, rule two continents, defeat an opponent or complete a map mission such as "The Hanseatic League"); if several complete it in the same round, the one with more territories wins. If the target opponent is eliminated by someone else, there is a replacement goal. Goal sizes depend on the number of players. |
+| Teams (in addition, up to 5 teams) | teams win together, don't attack each other and may move armies into team territory; with a round limit the team scores are added up. Cannot be combined with secret missions. |
 
-### Karten Deutschland und Saarland
+### Bonus maps: Germany and Saarland
 
-Neben der „Erde“ wählt der Gastgeber in der Lobby zwei weitere Karten. **Deutschland** teilt die 16 Länder in 64 Gebiete aus ganzen Landkreisen (Schleswig, Ruhrgebiet, Allgäu, …) und 9 Regionen mit Bonus. Das **Saarland** spielt sich auf 50 Gebieten, eines je Gemeinde (Ensdorf und Bous sowie Quierschied und Friedrichsthal sind zusammengelegt), die 6 Kreise sind die Regionen.
+Besides "Earth", the host can pick two more maps in the lobby. **Germany** splits the 16 states into 64 territories made of whole districts (Schleswig, Ruhr, Allgäu, …) and 9 regions with a bonus. **Saarland** is played on 50 territories, one per municipality (Ensdorf and Bous as well as Quierschied and Friedrichsthal are merged); its 6 districts are the regions.
 
-Jede der beiden Karten bringt 9 eigene geheime Missionen mit: alle genannten Gebiete gleichzeitig halten, etwa „Die Hanse“, „Entlang der Elbe“ oder „Die Weinbaugebiete“ in Deutschland, „Entlang der Saar“, „Kohle und Stahl“ oder „Der Saargau“ im Saarland. Kartenmissionen kommen doppelt so oft wie die anderen Arten und lassen sich im Admin-Panel abschalten. Wer seine Mission aufklappt, sieht die geforderten Gebiete auf der Karte golden umrandet.
+Each of the two maps brings 9 secret missions of its own: hold all named territories at the same time, e.g. "The Hanseatic League", "Along the Elbe" or "The wine regions" in Germany, "Along the Saar", "Coal and steel" or "The Saargau" in Saarland. Map missions come up twice as often as the other kinds and can be switched off in the admin panel. When you open your mission, the territories it asks for are outlined in gold on the map.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/karte-deutschland.jpg" alt="Karte Deutschland mit der Kartenmission Entlang der Elbe"></td>
-    <td width="50%"><img src="docs/screenshots/karte-saarland.jpg" alt="Karte Saarland mit der Kartenmission Entlang der Blies"></td>
+    <td width="50%"><img src="docs/screenshots/en/karte-deutschland.jpg" alt="Germany map with an open map mission"></td>
+    <td width="50%"><img src="docs/screenshots/en/karte-saarland.jpg" alt="Saarland map with an open map mission"></td>
   </tr>
 </table>
 
-### KI-Gegner
+### AI opponents
 
-Fehlen Mitspieler, setzt der Gastgeber KI-Feldherren auf freie Plätze. Erst muss das Admin-Panel sie freigeben (Häkchen „KI-Gegner“ bei den Spielvarianten, Standard aus). Dann steht bei jedem freien Platz die Auswahl „+ KI“ mit drei Stufen:
+If players are missing, the host puts AI generals on free seats. First the admin panel has to allow them (checkbox "AI opponents" under game variants, off by default). Then every free seat offers "+ AI" with three levels:
 
-| Stufe | So spielt sie |
+| Level | How it plays |
 | --- | --- |
-| Spaziergang | setzt ihren Nachschub zufällig an die Grenzen, greift höchstens einmal pro Runde und nur mit doppelter Übermacht an, setzt manche Runde ganz aus und verschiebt nie |
-| Herausfordernd | baut Fronten auf, holt sich Kontinente, lässt an gefährdeten Grenzen Verteidiger stehen, tauscht Karten früh ein und zieht Armeen aus dem Hinterland nach |
-| Amok | ballt den Nachschub, greift überall an, wo es sich lohnt, auch gemeinsam aus mehreren Gebieten, nutzt Vorstöße, bricht fremde Kontinente auf und jagt schwache Feldherren |
+| Stroll | places reinforcements randomly on borders, attacks at most once per round and only with double superiority, sits out some rounds entirely and never moves troops |
+| Challenging | builds fronts, takes continents, leaves defenders on threatened borders, trades in cards early and pulls armies forward from the hinterland |
+| Rampage | concentrates reinforcements, attacks wherever it pays off, also jointly from several territories, uses surges, breaks up other players' continents and hunts weak generals |
 
-KI-Gegner sehen nur, was alle sehen, plus ihre eigenen Karten. Sie geben ihre Befehle sofort ab, würfeln automatisch und halten keine Bestätigung auf. Einen Waffenstillstand nimmt „Spaziergang“ immer an, „Herausfordernd“ nur, wenn der Anbieter nicht der Stärkste ist, „Amok“ nie; einen geschlossenen Pakt bricht keine KI. Stufe und Team lassen sich in der Lobby ändern, das ✕ räumt den Platz. Mindestens ein Mensch muss mitspielen, allein gegen eine oder mehrere KI reicht. Der Gastgeber muss dafür nicht eigens „Bereit“ drücken, „Partie starten“ genügt. In die Rangliste des Abends kommen KI-Gegner nicht.
+AI opponents only see what everyone sees, plus their own cards. They submit their orders immediately, roll automatically and never hold up a confirmation. "Stroll" always accepts a ceasefire, "Challenging" only if the one offering is not the strongest, "Rampage" never; no AI breaks a pact it has made. Level and team can be changed in the lobby, the ✕ clears the seat. At least one human has to play; one human against one or more AIs is enough. The host doesn't need to press "Ready" for that, "Start game" is enough. AI opponents don't appear in the tonight's leaderboard.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/ki-lobby.jpg" alt="Lobby mit drei KI-Gegnern in den Stufen Amok, Herausfordernd und Spaziergang"></td>
-    <td width="50%"><img src="docs/screenshots/ki-partie.jpg" alt="Planungsphase gegen drei KI-Gegner"></td>
+    <td width="50%"><img src="docs/screenshots/en/ki-lobby.jpg" alt="Lobby with three AI opponents at the levels Rampage, Challenging and Stroll"></td>
+    <td width="50%"><img src="docs/screenshots/en/ki-partie.jpg" alt="Planning phase against three AI opponents"></td>
   </tr>
 </table>
 
-### Bündnisse und Waffenstillstand
+### Alliances and ceasefire
 
-Zwei Feldherren können einen Waffenstillstand schließen. Im Fenster „Bündnisse“ (Taste B, unten neben dem Bericht) wählt man einen Gegner und eine Laufzeit von 1 bis 10 Runden (Standard 3) und klickt „Pakt anbieten“. Der andere sieht das Angebot im selben Fenster und als Hinweis in der Rundenanzeige und kann annehmen oder ablehnen; ein eigenes Angebot lässt sich zurückziehen. Bieten sich zwei gegenseitig einen Pakt an, gilt er sofort mit der kürzeren Laufzeit. Angebote sehen nur die beiden Beteiligten, geschlossene Pakte sehen alle: im Fenster mit ihrer Laufzeit, in der Feldherrenleiste als Kettenglied beim eigenen Partner.
+Two generals can agree on a ceasefire. In the "Alliances" panel (B key, at the bottom next to the report) you pick an opponent and a duration of 1 to 10 rounds (3 by default) and click "Offer pact". The other player sees the offer in the same panel and as a notice in the round display and can accept or decline; you can withdraw your own offer. If two players offer each other a pact, it takes effect at once with the shorter duration. Only the two parties see offers; everyone sees agreed pacts: in the panel with their duration, and in the general bar as a chain link next to your partner.
 
-Ein Pakt, der in der Aufstellung oder Verstärkung geschlossen wird, gilt ab dieser Runde, sonst ab der nächsten. So kann niemand annehmen, während der andere schon einen Angriff auf ihn geplant hat. Gesperrt ist im Pakt nichts: Wer seinen Partner trotzdem angreift (auch per Vorstoß), bricht den Pakt. Der Bruch wird beim Ausmarsch für alle aufgedeckt, bei einem verdeckten Vorstoß erst, wenn er losläuft: Die Leiste „Die Angriffe stehen fest“ nennt ihn, der Sprecher ruft „Verrat!“, der Bericht vermerkt ihn, und der Paktbrecher trägt für den Rest der Partie ein gesprengtes Kettenglied in der Feldherrenleiste. Alle Brüche stehen im Fenster unter „Gebrochene Pakte“. Wer beim Planen einen Paktpartner angreifen will, sieht die Ziele rot gestrichelt und bekommt eine Warnung. Greifen sich beide Partner an, sind beide Paktbrecher. In Teampartien gibt es Pakte nur zwischen verschiedenen Teams.
+A pact agreed during placement or reinforcement applies from that round, otherwise from the next. That way nobody can accept while the other has already planned an attack on them. Nothing is locked during a pact: whoever attacks their partner anyway (also with a surge) breaks the pact. The breach is revealed to everyone when the armies march out, for a hidden surge only when it starts: the bar "The attacks are set" names it, the narrator shouts "Treachery!", the report records it, and the pact breaker carries a broken chain link in the general bar for the rest of the match. All breaches are listed in the panel under "Broken pacts". Anyone planning an attack on a pact partner sees the targets with a red dashed outline and gets a warning. If both partners attack each other, both are pact breakers. In team matches pacts are only possible between different teams.
 
-Im Admin-Panel lassen sich die Bündnisse auf **geheim** stellen (Spielvarianten, „Bündnisse geheim“, gilt ab der nächsten Partie). Dann sehen einen Pakt nur die beiden Partner: im Fenster und als Kettenglied in der Feldherrenleiste. Alle anderen merken nichts davon, bis einer der beiden den Pakt bricht; der Verrat wird genauso aufgedeckt wie bei öffentlichen Bündnissen. Zum Partieende werden alle Pakte offengelegt.
+In the admin panel alliances can be set to **secret** (game variants, "Secret pacts", applies from the next match). Then only the two partners see a pact: in the panel and as a chain link in the general bar. Everyone else notices nothing until one of them breaks the pact; the treachery is revealed just like with public alliances. At the end of the match all pacts are disclosed.
 
-<p align="center"><img src="docs/screenshots/admin-varianten.jpg" alt="Admin-Panel, Spielvarianten mit dem Schalter Bündnisse geheim" width="40%"></p>
+<p align="center"><img src="docs/screenshots/en/admin-varianten.jpg" alt="Admin panel, game variants with the switch Secret alliances" width="40%"></p>
 
-<p align="center"><img src="docs/screenshots/buendnisse.jpg" alt="Fenster Bündnisse mit einem geschlossenen Pakt und einem Angebot" width="90%"></p>
+<p align="center"><img src="docs/screenshots/en/buendnisse.jpg" alt="Alliances panel with an agreed pact and an offer" width="90%"></p>
 
-### Siegesfeier
+### Victory celebration
 
-Steht der Sieger fest, regnet nach dem letzten Kampf Konfetti in den Farben der Sieger und in Gold über den Bildschirm. Mitten über der Karte erscheint ein Banner mit dem Namen des Siegers (oder des Teams) und dem Grund für den Sieg: die ganze Welt erobert, nach dem Rundenlimit mit den meisten Punkten vorn oder die geheime Mission erfüllt, samt Missionstext. Dazu spielt eine kurze eigene Fanfare aus Blechbläsern und Pauken, die mit Web Audio im Browser entsteht; sie läuft, wenn Schlachtlärm oder Musik eingeschaltet ist, und die Musik wird währenddessen leiser. Danach folgt die Siegesmusik aus dem Admin-Panel. Ein Klick schließt das Banner, nach etwa sieben Sekunden geht die Auswertung auf. Wer im System „Bewegung reduzieren“ eingestellt hat, bekommt das Banner ohne Konfetti und Animation.
+Once the winner is certain, confetti in the winners' colours and gold rains down the screen after the last battle. In the middle of the map a banner shows the name of the winner (or team) and the reason for the victory: the whole world conquered, ahead on points after the round limit, or the secret mission completed, including the mission text. A short fanfare of brass and timpani plays, made with Web Audio in the browser; it plays when battle noise or music is on, and the music gets quieter meanwhile. Then the victory music from the admin panel follows. A click closes the banner; after about seven seconds the summary opens. Anyone who has "reduce motion" set in their system gets the banner without confetti and animation.
 
-<p align="center"><img src="docs/screenshots/siegesfeier.jpg" alt="Siegesbanner mit Konfettiregen über der Karte" width="90%"></p>
+<p align="center"><img src="docs/screenshots/en/siegesfeier.jpg" alt="Victory banner with confetti raining over the map" width="90%"></p>
 
-### Auswertung
+### Summary
 
-Ist die Partie entschieden, öffnet sich bei allen die Auswertung über die gesamte Partie, auch bei Zuschauern. Oben steht die Rangliste mit Gebieten und Armeen am Ende, dem Höchststand, vernichteten und verlorenen Armeen sowie eroberten und verlorenen Gebieten. Darunter zeigen Linien den Verlauf von Gebieten, Armeen und Nachschub Runde für Runde; beim Überfahren erscheinen die Werte aller Feldherren für diese Runde, ein Klick auf einen Namen hebt dessen Linien hervor. Balken vergleichen vernichtete und verlorene Armeen und eroberte Gebiete. Über „Auswertung anzeigen“ im Siegfenster lässt sie sich erneut öffnen.
+When the match is decided, the summary of the whole match opens for everyone, spectators included. At the top is the ranking with territories and armies at the end, the peak, destroyed and lost armies and conquered and lost territories. Below, lines show territories, armies and reinforcements round by round; hovering shows all generals' values for that round, and a click on a name highlights their lines. Bars compare destroyed and lost armies and conquered territories. "Show summary" in the victory window opens it again.
 
-<p align="center"><img src="docs/screenshots/auswertung.jpg" alt="Auswertung nach Partieende mit Rangliste und Verlaufsgrafen" width="90%"></p>
+<p align="center"><img src="docs/screenshots/en/auswertung.jpg" alt="Summary after the match with ranking and charts" width="90%"></p>
 
-**Rambos:** Ein Rambo ist eine einzelne Armee, die mindestens drei Gegner besiegt, bevor sie selbst fällt. Gezählt wird ab dem Moment, in dem eine Seite nur noch eine Armee hat: als Verteidiger über mehrere Angriffe und Runden hinweg, solange niemand dazukommt, als einzelner Angreifer auch über die Eroberung hinaus, wenn er das Gebiet danach allein hält. In gemeinsamen Angriffen mehrerer Feldherren zählt nur der Verteidiger. Die Auswertung listet die Rambos der Partie mit Gebiet und Runde, der beste ist der „Rambo der Partie“.
+**Rambos:** a Rambo is a single army that defeats at least three opponents before it falls. Counting starts the moment one side is down to one army: as a defender across several attacks and rounds, as long as nobody joins; as a lone attacker also beyond the conquest, if it then holds the territory alone. In joint attacks by several generals only the defender counts. The summary lists the match's Rambos with territory and round; the best one is the "Rambo of the game".
 
-<p align="center"><img src="docs/screenshots/rambos.jpg" alt="Rambos der Partie in der Auswertung" width="80%"></p>
+<p align="center"><img src="docs/screenshots/en/rambos.jpg" alt="Rambos of the match in the summary" width="80%"></p>
 
-### Rangliste des Abends
+### Tonight's leaderboard
 
-Jede entschiedene Partie aus allen Sessions landet in der Rangliste des Abends: Partien, Siege, eroberte Gebiete, vernichtete und verlorene Armeen, ausgeschaltete Feldherren und Rambos. Feldherren werden am Namen erkannt (Groß- und Kleinschreibung egal), also am besten den ganzen Abend denselben Namen nehmen. Abgebrochene Partien zählen nicht. Dazu gibt es Titel: **Rambo des Abends** (die Armee, die allein die meisten Gegner besiegt hat), **Feldherr des Abends** (meiste Siege), **Eroberer des Abends**, **Scharfrichter des Abends** (meiste ausgeschaltete Feldherren) und **Pechvogel des Abends** (meiste verlorene Armeen). Bei Gleichstand teilen sich mehrere einen Titel.
+Every decided match from all sessions goes into the tonight's leaderboard: matches, wins, conquered territories, destroyed and lost armies, eliminated generals and Rambos. Generals are recognised by name (case doesn't matter), so it's best to keep the same name all night. Aborted matches don't count. There are titles too: **Rambo of the night** (the army that defeated the most opponents on its own), **General of the night** (most wins), **Conqueror of the night**, **Executioner of the night** (most eliminated generals) and **Hard luck of the night** (most lost armies). Ties share a title.
 
-Die Rangliste steht auf der Startseite und öffnet sich nach jeder Partie über „Rangliste des Abends“ in der Auswertung; die Mitspieler der Partie sind darin hervorgehoben. Sie liegt im Datenordner des Servers (`RISILANKO_DATA_DIR`, im Container das Volume `data` unter `/app/data`) und übersteht Neustarts. Im Admin-Panel beginnt „Neuer Abend: Rangliste leeren“ von vorn.
+The leaderboard is on the home page and opens after each match via "Tonight's leaderboard" in the summary; that match's players are highlighted. It lives in the server's data folder (`RISILANKO_DATA_DIR`, in the container the volume `data` at `/app/data`) and survives restarts. In the admin panel "New night: clear leaderboard" starts over.
 
-<p align="center"><img src="docs/screenshots/rangliste.jpg" alt="Rangliste des Abends mit Titeln wie Rambo des Abends" width="90%"></p>
+<p align="center"><img src="docs/screenshots/en/rangliste.jpg" alt="Tonight's leaderboard with titles such as Rambo of the night" width="90%"></p>
 
-### Feldpost, Sprecher und Klang
+### Field post, narrator and sound
 
-Die Feldpost (Chat) fährt per Klick auf den Reiter am rechten Rand oder mit der Taste C aus, ohne die Karte zu verdecken. Nachrichten gehen an alle, ans eigene Team oder an einen einzelnen Spieler; ein Klick auf den Absender antwortet direkt. Bei geschlossener Feldpost zählt ein Abzeichen die ungelesenen Nachrichten.
+The field post (chat) slides out with a click on the tab at the right edge or with the C key, without covering the map. Messages go to everyone, to your own team or to a single player; a click on the sender replies directly. While the field post is closed, a badge counts unread messages.
 
-Ein Sprecher sagt Phasen, Kampfstufen, eroberte Kontinente, ausgeschiedene Spieler und den Sieg an.
+A narrator announces phases, battle stages, conquered continents, eliminated players and the victory.
 
-Dazu kommen Schlachtlärm (Schwertklirren, vereinzelte Musketen und ab und zu eine Kanone, kein Dauerrauschen) und Musik (ein leiser Marsch für Pfeife und Trommeln, eigene Komposition). Alles zum Ton steckt im Einstellungsdialog hinter dem Zahnrad oben rechts: ein Gesamtschalter „Ton“ mit Gesamtlautstärke, dazu Sprecher, Schlachtlärm und Musik, je mit eigenem Schalter und eigener Lautstärke. Die Einstellungen gelten pro Browser und bleiben gespeichert.
+On top of that there is battle noise (clashing swords, occasional muskets and now and then a cannon, no constant hiss) and music (a quiet march for fife and drums, an original composition). All sound settings are in the settings dialog behind the gear at the top right: a master "Sound" switch with master volume, plus narrator, battle noise and music, each with its own switch and volume. The settings apply per browser and are saved.
 
-<p align="center"><img src="docs/screenshots/einstellungen.jpg" alt="Einstellungsdialog für Ton, Sprecher, Schlachtlärm und Musik" width="70%"></p>
+<p align="center"><img src="docs/screenshots/en/einstellungen.jpg" alt="Settings dialog for sound, narrator, battle noise and music" width="70%"></p>
 
-Gleich daneben zeigt der Info-Knopf (ⓘ) die Version, den Autor und einen Link zur Projektseite auf GitHub. Die Versionsnummer kommt aus `client/package.json`.
+Right next to it, the info button (ⓘ) shows the version, the author and a link to the project page on GitHub. The version number comes from `client/package.json`.
 
-<p align="center"><img src="docs/screenshots/info.jpg" alt="Info-Dialog mit Version, Autor und Link zu GitHub" width="70%"></p>
+<p align="center"><img src="docs/screenshots/en/info.jpg" alt="Info dialog with version, author and link to GitHub" width="70%"></p>
 
-**Eigene Musik:** Im Admin-Panel unter „Musik“ lädt der Admin eigene Stücke hoch (MP3, OGG, Opus, M4A, AAC, FLAC, WAV oder WebM, bis 100 MB je Datei, per Dateiauswahl oder Ziehen und Ablegen). Dort lassen sie sich anhören, umbenennen und löschen. Ein Stück lässt sich als **Siegesmusik** wählen: Es läuft einmal am Ende der Partie, sobald der Sieger feststeht, und nicht in der normalen Wiedergabeliste. Während der Partie spielt jeder Browser die Stücke in zufälliger Reihenfolge, auf Wunsch abwechselnd mit dem eingebauten Marsch; im Einstellungsdialog steht, was gerade läuft, und ein Knopf springt zum nächsten Stück. Die Dateien liegen im Musikordner des Servers (`RISILANKO_MUSIC_DIR`, im Container das Volume `music` unter `/app/music`) und überstehen Neustarts und Updates. Dateien, die man von Hand in den Ordner legt, nimmt der Server beim nächsten Start auf.
+**Your own music:** in the admin panel under "Music" the admin uploads their own tracks (MP3, OGG, Opus, M4A, AAC, FLAC, WAV or WebM, up to 100 MB per file, by file picker or drag and drop). There they can be played, renamed and deleted. One track can be chosen as **victory music**: it plays once at the end of the match as soon as the winner is certain, and not in the normal playlist. During the match each browser plays the tracks in random order, optionally alternating with the built-in march; the settings dialog shows what is playing and a button skips to the next track. The files live in the server's music folder (`RISILANKO_MUSIC_DIR`, in the container the volume `music` at `/app/music`) and survive restarts and updates. Files you put into the folder by hand are picked up at the next start.
 
-<p align="center"><img src="docs/screenshots/admin-musik.jpg" alt="Admin-Panel mit hochgeladenen Musikstücken" width="80%"></p>
+<p align="center"><img src="docs/screenshots/en/admin-musik.jpg" alt="Admin panel with uploaded music tracks" width="80%"></p>
 
-### Sprache
+### Language
 
-Die Oberfläche gibt es auf Deutsch und Englisch, samt Gebiets- und Kontinentnamen auf der Karte, Meldungen des Servers und geheimen Missionen. Beim ersten Besuch entscheidet die Browsersprache: Deutsch für deutsche Browser, sonst Englisch. Im Einstellungsdialog unter „Sprache“ lässt sie sich umstellen; die Wahl gilt pro Browser. Mitspieler mit verschiedenen Sprachen können am selben Tisch sitzen. Der Sprecher spricht immer Englisch; sein eingeblendeter Text folgt der Oberfläche.
+The interface is available in German and English, including territory and continent names on the map, server messages and secret missions. On the first visit the browser language decides: German for German browsers, English otherwise. It can be switched in the settings dialog under "Language"; the choice applies per browser. Players with different languages can sit at the same table. The narrator always speaks English; his on-screen text follows the interface.
 
-<p align="center"><img src="docs/screenshots/englisch.jpg" alt="Planungsphase mit englischer Oberfläche" width="90%"></p>
+<p align="center"><img src="docs/screenshots/en/englisch.jpg" alt="Planning phase with the German interface" width="90%"></p>
 
-Schlachtlärm, Musketen, Kanonen und Musik entstehen im Browser; Schreie und Jubel sind CC0-Aufnahmen von Freesound (Herkunft in `client/public/audio/sfx/CREDITS.md`, Werkzeug in `scripts/sfx/`).
+Battle noise, muskets, cannons and music are generated in the browser; screams and cheers are CC0 recordings from Freesound (sources in `client/public/audio/sfx/CREDITS.md`, tooling in `scripts/sfx/`).
 
-## Sessions und Zugang
+## Sessions and access
 
-- **Sessions:** Jede Session ist eine eigene Partie mit eigener Lobby und eigener Feldpost, so laufen mehrere Tische gleichzeitig. Ist niemand mehr in der Lobby, schließt der Server die Session nach einer Minute. Läuft gerade eine Partie, wartet er 30 Minuten, damit getrennte Spieler wieder einsteigen können. Das Admin-Panel kann Sessions schließen und Partien beenden.
-- **Session-Passwort:** Wer eine Session anlegt, kann ein Passwort vergeben. Die Seite fragt es vor dem Betreten ab, auch für Zuschauer. Der Server speichert nur einen Hash.
-- **Interner Modus:** Mit einem Server-Passwort (`RISILANKO_SERVER_PASSWORD` oder im Admin-Panel) ist schon die Startseite gesperrt. Wer es nicht kennt, sieht keine Sessions und kommt auch per Direktlink nicht hinein. Angemeldete Browser bleiben 30 Tage angemeldet, ein neues Passwort meldet alle Geräte ab.
-- **Admin-Panel:** geschützt mit `RISILANKO_ADMIN_PASSWORD`. Falsche Server-, Session- und Admin-Passwörter werden gebremst.
-- **Internet:** RisiLANko ist fürs LAN gebaut. Wer es ins Internet stellt, sollte einen Reverse-Proxy mit HTTPS davorsetzen, sonst gehen Passwörter im Klartext über die Leitung.
+- **Sessions:** each session is a separate match with its own lobby and field post, so several tables can play at once. When nobody is left in the lobby, the server closes the session after one minute. While a match is running it waits 30 minutes so that disconnected players can rejoin. The admin panel can close sessions and end matches.
+- **Session password:** whoever creates a session can set a password. The page asks for it before entering, spectators included. The server only stores a hash.
+- **Internal mode:** with a server password (`RISILANKO_SERVER_PASSWORD` or in the admin panel) even the home page is locked. Anyone who doesn't know it sees no sessions and can't get in through a direct link either. Signed-in browsers stay signed in for 30 days; a new password signs out all devices.
+- **Admin panel:** protected with `RISILANKO_ADMIN_PASSWORD`. Wrong server, session and admin passwords are throttled.
+- **Internet:** RisiLANko is built for the LAN. If you put it on the internet, put a reverse proxy with HTTPS in front of it, otherwise passwords travel in plain text.
 
-## Admin-Panel
+## Admin panel
 
-Unter `/admin` stellt der Admin alles für den Abend ein. Jeder Block hat einen eigenen Speichern-Knopf. Alles Gespeicherte liegt in `einstellungen.json` im Datenordner (`RISILANKO_DATA_DIR`) und übersteht Neustarts.
+At `/admin` the admin sets up everything for the night. Every block has its own save button. Everything saved goes into `einstellungen.json` in the data folder (`RISILANKO_DATA_DIR`) and survives restarts.
 
-- **Voreinstellungen:** eingebaut sind „Standard“, „Schnelle Runde“ (90 s je Phase, Auto-Würfeln nach 5 s, kleine Kämpfe unter 5 Armeen ohne Knopf, Rundenlimit 8) und „Langer Abend“ (300 s je Phase, keine Grenze für Bestätigungen, Rundenlimit 20). Den aktuellen Stand kann man als eigene Voreinstellung speichern, später laden, überschreiben, umbenennen oder löschen.
-- **Spielvarianten:** Rundenlimit, Geheime Missionen, Teams, KI-Gegner und Bündnisse an oder aus, Bündnisse öffentlich oder geheim; Spanne und Startwert des Rundenlimits; welche Missionsarten verteilt werden (auch die Kartenmissionen von Deutschland und Saarland) und wie groß die Ziele sind.
-- **Spielregeln:** Armeen je Kartensatz, Gebietsbonus, Zwangstausch, Mindestnachschub, Verstärkungsgrenze, Vorstöße pro Runde und Startarmeen je Spielerzahl. Gilt ab der nächsten Partie.
-- **Zeiten und Kampfablauf:** Phasenzeiten, Auto-Würfeln, kleine Kämpfe, Bestätigungen, Durchkämpfen; unter „Erweitert“ Rückblick, Blinkzeit und Pause nach Kampfansagen.
-- **Farbwürfel:** Seiten je Auge, Armeegrenzen und Verluste je Farbe.
-- **Landkarten:** Karten freigeben oder sperren, die Standardkarte für neue Sessions wählen und neue Karten als ZIP mit `map.json` und `map.svg` hochladen (höchstens 10 MB). Der Server prüft die Karte und lehnt Grafiken mit Skripten ab. Hochgeladene Karten liegen in `data/maps/` und lassen sich wieder löschen, eingebaute nur sperren. Neue Karten entstehen auch im Karteneditor (siehe unten).
-- **Server:** Höchstzahl der Sessions und wie lange leere Sessions und Lobbys offen bleiben.
+- **Presets:** built in are "Standard", "Quick game" (90 s per phase, auto-roll after 5 s, small battles under 5 armies without a button, round limit 8) and "Long evening" (300 s per phase, no limit for confirmations, round limit 20). You can save the current state as your own preset, then load, overwrite, rename or delete it.
+- **Game variants:** round limit, secret missions, teams, AI opponents and alliances on or off, alliances public or secret; range and default of the round limit; which mission types are dealt (including the map missions of Germany and Saarland) and how big the goals are.
+- **Game rules:** armies per card set, territory bonus, forced trade-in, minimum reinforcements, reinforcement limit, surges per round and starting armies per number of players. Applies from the next match.
+- **Times and battle flow:** phase times, auto-roll, small battles, confirmations, fight it out; under "Advanced" replay, flash time and pause after battle announcements.
+- **Colour dice:** sides per pip, army thresholds and losses per colour.
+- **Maps:** enable or lock maps, choose the default map for new sessions and upload new maps as a ZIP with `map.json` and `map.svg` (10 MB at most). The server checks the map and rejects graphics with scripts. Uploaded maps live in `data/maps/` and can be deleted again; built-in ones can only be locked. New maps can also be made in the map editor (see below).
+- **Server:** maximum number of sessions and how long empty sessions and lobbies stay open.
 
-<p align="center"><img src="docs/screenshots/admin.jpg" alt="Admin-Panel mit Sessions, Voreinstellungen, Spielvarianten und Spielregeln" width="80%"></p>
+<p align="center"><img src="docs/screenshots/en/admin.jpg" alt="Admin panel with sessions, presets, game variants and rules" width="80%"></p>
 
-<p align="center"><img src="docs/screenshots/admin-regeln.jpg" alt="Spielregeln im Admin-Panel" width="30%"> <img src="docs/screenshots/admin-karten.jpg" alt="Landkarten im Admin-Panel mit Vorschau und Hochladen" width="55%"></p>
+<p align="center"><img src="docs/screenshots/en/admin-regeln.jpg" alt="Rules in the admin panel" width="30%"> <img src="docs/screenshots/en/admin-karten.jpg" alt="Maps in the admin panel with preview and upload" width="55%"></p>
 
-### Karteneditor
+### Map editor
 
-Unter „Landkarten“ öffnet „Karteneditor öffnen“ (oder „Bearbeiten“ bei einer Karte) den Editor unter `/admin/editor`. Die Grafik zeichnet man in einem Grafikprogramm wie Inkscape: jedes Gebiet ein eigener Pfad oder eine Gruppe mit eigener id. Der Editor macht daraus die Karte:
+Under "Maps", "Open map editor" (or "Edit" on a map) opens the editor at `/admin/editor`. You draw the graphic in a drawing program such as Inkscape: each territory its own path or group with its own id. The editor turns it into a map:
 
-- **Auswählen:** Klick auf ein Element legt es als Gebiet an oder öffnet es. „Alle freien Elemente als Gebiete anlegen“ erledigt das für die ganze Grafik. Noch freie Elemente haben einen gestrichelten Rand.
-- **Gebiet:** Name, englischer Name, id und Kontinent.
-- **Kontinente:** Name, Bonus und Farbe. Die Farbe färbt die Gebiete in der Grafik.
-- **Nachbarn:** Gebiet wählen, dann angrenzende Gebiete anklicken, als Landgrenze oder Seeweg. Seewege kann der Editor als gestrichelte Linien in die Grafik zeichnen.
-- **Beschriftung:** Klick setzt die Stelle für Armeezahl und Namen.
-- **Prüfen und speichern:** Der Server prüft die Karte (alle Gebiete erreichbar, jede id vorhanden). Gespeichert wird als neue Karte oder als Ersatz für eine hochgeladene; eingebaute Karten öffnet der Editor als Kopie. Der Entwurf bleibt im Browser, bis man neu beginnt.
+- **Select:** a click on an element creates it as a territory or opens it. "Create territories from all unassigned elements" does that for the whole graphic. Elements still free have a dashed outline.
+- **Territory:** name, English name, id and continent.
+- **Continents:** name, bonus and colour. The colour fills the territories in the graphic.
+- **Neighbours:** pick a territory, then click adjacent territories, as a land border or sea route. The editor can draw sea routes as dashed lines into the graphic.
+- **Label:** a click sets the position for the army count and name.
+- **Check and save:** the server checks the map (all territories reachable, every id present). It is saved as a new map or as a replacement for an uploaded one; the editor opens built-in maps as a copy. The draft stays in the browser until you start over.
 
-<p align="center"><img src="docs/screenshots/karteneditor.jpg" alt="Karteneditor mit der Erde als Vorlage, Skandinavien und seine Nachbarn gewählt" width="80%"></p>
+<p align="center"><img src="docs/screenshots/en/karteneditor.jpg" alt="Map editor with Earth as a template, Scandinavia and its neighbours selected" width="80%"></p>
 
+## Configuration
 
-## Konfiguration
+All settings come as environment variables, with Docker Compose from `.env`. The rule and time values are only starting values: as soon as something is saved in the admin panel, `einstellungen.json` in the data folder applies.
 
-Alle Einstellungen kommen als Umgebungsvariablen, mit Docker Compose aus der `.env`. Die Regel- und Zeitwerte sind nur Startwerte: Sobald im Admin-Panel etwas gespeichert ist, gilt `einstellungen.json` im Datenordner.
-
-| Variable | Standard | Bedeutung |
+| Variable | Default | Meaning |
 | --- | --- | --- |
-| `RISILANKO_ADDR` | `:8080` | Adresse und Port |
-| `RISILANKO_MAPS_DIR` | `maps` | Kartenordner |
-| `RISILANKO_CLIENT_DIR` | `client/dist` | Gebauter Browser-Client |
-| `RISILANKO_ADMIN_PASSWORD` | zufällig | Passwort fürs Admin-Panel |
-| `RISILANKO_DEV_ORIGINS` | leer | Zusätzlich erlaubte WebSocket-Origins, kommagetrennt |
-| `RISILANKO_PLAN_SECONDS` | `180` | Planungszeit pro Runde |
-| `RISILANKO_PLACE_SECONDS` | `180` | Zeit zum Verteilen der Startarmeen |
-| `RISILANKO_REINFORCE_SECONDS` | `180` | Zeit für die Verstärkungsphase jeder Runde (Nachschub setzen, Karten tauschen) |
-| `RISILANKO_MOVE_SECONDS` | `180` | Zeit für die Bewegungsphase am Ende jeder Runde (einmal Truppen verschieben) |
-| `RISILANKO_DICE_SECONDS` | `8` | Wartezeit auf den Würfeln-Knopf, danach wird automatisch gewürfelt; `0` = kein Auto-Würfeln |
-| `RISILANKO_SMALL_BATTLE` | `0` | Kämpfe, in denen beide Seiten weniger Armeen haben, laufen ohne Knopf; `0` = aus |
-| `RISILANKO_ALLOW_BLITZ` | `1` | `0` schaltet „Durchkämpfen“ in der Kampfansicht ab; dann braucht jeder Wurf den Würfeln-Knopf. Im Admin-Panel änderbar |
-| `RISILANKO_CONFIRM_SECONDS` | `60` | Höchste Wartezeit auf Bestätigungen zwischen den Phasen und vor und nach jedem Kampf, danach geht es von selbst weiter; `0` = ohne Grenze |
-| `RISILANKO_MAX_SESSIONS` | `20` | Höchstzahl gleichzeitiger Sessions (Partien) |
-| `RISILANKO_SESSION_IDLE` | `30` | Minuten, nach denen eine leere Session verschwindet, wenn eine Partie läuft (Zeit für den Wiedereinstieg) oder noch niemand drin war |
-| `RISILANKO_LOBBY_GRACE` | `60` | Sekunden, nach denen eine Session geschlossen wird, wenn niemand mehr in der Lobby ist und keine Partie läuft |
-| `RISILANKO_MUSIC_DIR` | `music` | Ordner für eigene Musik aus dem Admin-Panel (im Container `/app/music`); `-` schaltet eigene Musik ab |
-| `RISILANKO_DATA_DIR` | `data` | Datenordner für Rangliste, Admin-Einstellungen und hochgeladene Karten (im Container `/app/data`); `-` hält alles nur im Speicher bis zum Neustart |
-| `RISILANKO_SERVER_PASSWORD` | leer | Interner Modus: Startseite und Sessions nur mit diesem Passwort; leer = offen. Im Admin-Panel änderbar (gilt bis zum Neustart) |
+| `RISILANKO_ADDR` | `:8080` | Address and port |
+| `RISILANKO_MAPS_DIR` | `maps` | Map folder |
+| `RISILANKO_CLIENT_DIR` | `client/dist` | Built browser client |
+| `RISILANKO_ADMIN_PASSWORD` | random | Password for the admin panel |
+| `RISILANKO_DEV_ORIGINS` | empty | Additional allowed WebSocket origins, comma-separated |
+| `RISILANKO_PLAN_SECONDS` | `180` | Planning time per round |
+| `RISILANKO_PLACE_SECONDS` | `180` | Time to place the starting armies |
+| `RISILANKO_REINFORCE_SECONDS` | `180` | Time for the reinforcement phase of each round (place armies, trade cards) |
+| `RISILANKO_MOVE_SECONDS` | `180` | Time for the movement phase at the end of each round (move troops once) |
+| `RISILANKO_DICE_SECONDS` | `8` | Wait for the roll button, then the dice roll automatically; `0` = no auto-roll |
+| `RISILANKO_SMALL_BATTLE` | `0` | Battles in which both sides have fewer armies than this run without a button; `0` = off |
+| `RISILANKO_ALLOW_BLITZ` | `1` | `0` switches off "Fight it out" in the battle view; then every throw needs the roll button. Can be changed in the admin panel |
+| `RISILANKO_CONFIRM_SECONDS` | `60` | Longest wait for confirmations between phases and before and after each battle, then the game moves on by itself; `0` = no limit |
+| `RISILANKO_MAX_SESSIONS` | `20` | Maximum number of simultaneous sessions (matches) |
+| `RISILANKO_SESSION_IDLE` | `30` | Minutes after which an empty session disappears if a match is running (time to rejoin) or nobody has entered yet |
+| `RISILANKO_LOBBY_GRACE` | `60` | Seconds after which a session closes when nobody is left in the lobby and no match is running |
+| `RISILANKO_MUSIC_DIR` | `music` | Folder for your own music from the admin panel (in the container `/app/music`); `-` switches own music off |
+| `RISILANKO_DATA_DIR` | `data` | Data folder for leaderboard, admin settings and uploaded maps (in the container `/app/data`); `-` keeps everything in memory until restart |
+| `RISILANKO_SERVER_PASSWORD` | empty | Internal mode: home page and sessions only with this password; empty = open. Can be changed in the admin panel (applies until restart) |
 
-Zeiten, Varianten, Regeln und Session-Grenzen lassen sich außerdem im Admin-Panel ändern (siehe oben). Nur das Server-Passwort aus dem Admin-Panel gilt weiterhin bis zum Neustart.
+Times, variants, rules and session limits can also be changed in the admin panel (see above). Only the server password from the admin panel still applies just until restart.
 
-## Entwickeln
+## Development
 
-Voraussetzungen: Go 1.26 und Node.js 22.
+Requirements: Go 1.26 and Node.js 22.
 
 ```sh
-# Server (Port 8080)
+# Server (port 8080)
 cd server && RISILANKO_MAPS_DIR=../maps RISILANKO_ADMIN_PASSWORD=test go run ./cmd/risilanko
 
-# Client mit Hot Reload (Port 5173, leitet /ws, /api und /maps an den Server weiter)
+# Client with hot reload (port 5173, forwards /ws, /api and /maps to the server)
 cd client && npm install && npm run dev
 ```
 
-Tests und Prüfungen:
+Tests and checks:
 
 ```sh
 cd server && go vet ./... && go test ./...
 cd client && npm run build
 ```
 
-### Aufbau
+### Layout
 
-| Ordner | Inhalt |
+| Folder | Contents |
 | --- | --- |
-| `server/` | Autoritativer Spielserver in Go: HTTP, WebSocket (`/ws`), Lobby, Kartenprüfung |
-| `client/` | Browser-Client in TypeScript mit Vite, ohne Framework |
-| `maps/` | Karten, je Ordner eine `map.json` (Spiellogik) und `map.svg` (Grafik) |
+| `server/` | Authoritative game server in Go: HTTP, WebSocket (`/ws`), lobby, map validation |
+| `client/` | Browser client in TypeScript with Vite, no framework |
+| `maps/` | Maps, one folder each with `map.json` (game logic) and `map.svg` (graphic) |
+| `website/` | Project website (Hugo), see `website/README.md` |
 
-Alle Schriften, Skripte und Grafiken kommen vom Server, es gibt keine Abhängigkeit zu einem CDN.
+All fonts, scripts and graphics come from the server; there is no dependency on a CDN.
 
-Texte stehen auf Deutsch direkt im Code und laufen durch `t()` aus `client/src/i18n.ts`; die englische Fassung steht in `client/src/i18n-en.ts`, Schlüssel ist der deutsche Text. Der Server meldet Fehler auf Deutsch, der Client übersetzt sie über dieselbe Tabelle (`{}` steht dort für einen eingesetzten Wert).
+UI texts are written in German directly in the code and go through `t()` from `client/src/i18n.ts`; the English version is in `client/src/i18n-en.ts`, keyed by the German text. The server reports errors in German, and the client translates them through the same table (`{}` stands for an inserted value there).
 
-### Kartenformat
+### Map format
 
-Eine Karte ist ein Ordner mit `map.json` und `map.svg`. Jedes Gebiet in `map.json` verweist mit `svgId` auf ein Element der Grafik:
+A map is a folder with `map.json` and `map.svg`. Each territory in `map.json` points to an element of the graphic with `svgId`:
 
 ```json
 {
@@ -386,65 +390,71 @@ Eine Karte ist ein Ordner mit `map.json` und `map.svg`. Jedes Gebiet in `map.jso
 }
 ```
 
-`names` ist freiwillig und enthält Übersetzungen je Sprachcode; die Oberfläche zeigt sie statt `name` an und ersetzt auch die Beschriftung in der Grafik.
+`names` is optional and holds translations per language code; the interface shows them instead of `name` and also replaces the label in the graphic.
 
-Beim Start prüft der Server jede Karte: Pflichtfelder, eindeutige ids, jede Verbindung gilt beidseitig und kommt nur einmal vor, jeder Kontinent hat Gebiete, jedes Gebiet ist erreichbar, jede `svgId` steht in der Grafik. Fehlerhafte Karten werden mit Begründung im Log und im Admin-Panel gezeigt und nicht geladen.
+At startup the server checks every map: required fields, unique ids, every link applies both ways and appears only once, every continent has territories, every territory is reachable, every `svgId` exists in the graphic. Broken maps are shown with the reason in the log and in the admin panel and are not loaded.
 
-Die Standardkarte „Erde“ hat 60 Gebiete in 7 Kontinenten. Ihre `map.svg` ist eine Pergamentkarte, die `scripts/map/build_erde.py` aus den gemeinfreien Küsten- und Grenzdaten von [Natural Earth](https://www.naturalearthdata.com) zeichnet. Welche Länder und Provinzen zu welchem Gebiet gehören, steht oben im Skript. Es prüft auch, dass Gebiete mit gemeinsamer Grenze in `map.json` verbunden sind, zeichnet Verbindungen ohne gemeinsame Grenze als gestrichelte Seewege und setzt `labelPos` (Position der Armee-Marke) ins Innere des Gebiets:
+The default map "Earth" has 60 territories on 7 continents. Its `map.svg` is a parchment map that `scripts/map/build_erde.py` draws from the public-domain coastline and border data of [Natural Earth](https://www.naturalearthdata.com). Which countries and provinces belong to which territory is listed at the top of the script. It also checks that territories sharing a border are linked in `map.json`, draws links without a shared border as dashed sea routes and puts `labelPos` (position of the army marker) inside the territory:
 
 ```sh
 pip install shapely numpy pillow
 python3 scripts/map/build_erde.py
 ```
 
-„Deutschland“ und „Saarland“ zeichnet `scripts/map/build_regional.py`. Die Einteilung (welche Landkreise oder Gemeinden ein Gebiet bilden, Regionen, Missionen) steht in `scripts/map/regional_data.py`. Das Skript berechnet Nachbarschaften aus den gemeinsamen Grenzen, den Regionsbonus aus Größe und Zahl der Grenzgebiete und schreibt `map.json` samt Missionen und die Grafik. Kreis- und Gemeindegrenzen, Flüsse und Seen im Saarland stammen aus den [Overture Maps](https://overturemaps.org) (Daten von OpenStreetMap, © OpenStreetMap-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/)), Nachbarländer, Flüsse und Seen rund um Deutschland von Natural Earth:
+"Germany" and "Saarland" are drawn by `scripts/map/build_regional.py`. The layout (which districts or municipalities form a territory, regions, missions) lives in `scripts/map/regional_data.py`. The script derives adjacency from shared borders and the region bonus from size and number of border territories, and writes `map.json` with missions plus the graphic. District and municipal borders, and rivers and lakes in Saarland, come from [Overture Maps](https://overturemaps.org) (OpenStreetMap data, © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/)); neighbouring countries, rivers and lakes around Germany from Natural Earth:
 
 ```sh
 pip install shapely numpy pillow pyarrow fsspec aiohttp
-python3 scripts/map/build_regional.py            # beide Karten, oder nur: deutschland / saarland
+python3 scripts/map/build_regional.py            # both maps, or only: deutschland / saarland
 ```
 
-Kartenmissionen stehen optional in `map.json`; `text` ist der Auftrag auf Deutsch, `texts` enthält Übersetzungen:
+Map missions are optional in `map.json`; `text` is the German order, `texts` holds translations:
 
 ```json
 "missions": [{ "id": "hanse", "name": "Die Hanse", "names": { "en": "The Hanseatic League" },
   "territories": ["hamburg", "bremen", "holstein"], "text": "Die Hanse: Halte …", "texts": { "en": "The Hanseatic League: hold …" } }]
 ```
 
-Beschriftungen in der Grafik, die keinen Eintrag in `map.json` haben (Nachbarländer, Meere, Titel), tragen ihre englische Fassung im Attribut `data-en`; `|` trennt Zeilen.
+Labels in the graphic that have no entry in `map.json` (neighbouring countries, seas, title) carry their English version in the `data-en` attribute; `|` separates lines.
 
-Für eigene Karten erzeugt `cd server && go run ./cmd/mapsvg ../maps/<id>` eine schematische Platzhaltergrafik aus `map.json` (Kreise statt Flächen), mit der sich eine Karte schon spielen lässt, bevor sie gezeichnet ist.
+For your own maps, `cd server && go run ./cmd/mapsvg ../maps/<id>` creates a schematic placeholder graphic from `map.json` (circles instead of areas), so a map can be played before it is drawn.
 
-### Sprecher
+### Narrator
 
-Die Ansagetexte stehen in `client/src/narrator-lines.json`: pro Sprache und Moment mehrere Varianten. `text` ist der angezeigte Text, `speak` (optional) der gesprochene, falls der Anzeigetext Spielernamen enthält. Die Audiodateien liegen fertig in `client/public/audio/narrator/` und werden mit eingecheckt, damit der Docker-Build keine Sprachsynthese braucht. Nach einer Textänderung neu erzeugen.
+The announcement texts are in `client/src/narrator-lines.json`: several variants per language and moment. `text` is the displayed text, `speak` (optional) the spoken one, in case the displayed text contains player names. The audio files are ready-made in `client/public/audio/narrator/` and are checked in so the Docker build needs no speech synthesis. Regenerate them after changing a text.
 
-Einmalig einrichten (Python 3.11 und ffmpeg nötig; beim ersten Lauf werden die Modelle von Hugging Face geladen, danach läuft alles offline):
+One-time setup (Python 3.11 and ffmpeg required; the first run downloads the models from Hugging Face, after that everything runs offline):
 
 ```sh
 sudo apt install ffmpeg
 python3.11 -m venv .venv-narrator
 .venv-narrator/bin/pip install -r scripts/narrator/requirements.txt
-.venv-narrator/bin/python scripts/narrator/generate.py            # alle Ansagen
-.venv-narrator/bin/python scripts/narrator/generate.py --only stage3-1.mp3  # einzelne Ansage neu
+.venv-narrator/bin/python scripts/narrator/generate.py            # all announcements
+.venv-narrator/bin/python scripts/narrator/generate.py --only stage3-1.mp3  # regenerate a single one
 ```
 
-Gesprochen wird nur Englisch, auch bei deutscher Oberfläche; die deutschen Texte in `narrator-lines.json` sind reine Anzeigetexte und werden nicht vertont.
+Only English is spoken, also with the German interface; the German texts in `narrator-lines.json` are display texts only and are not voiced.
 
-Stimme: [Chatterbox Multilingual](https://github.com/resemble-ai/chatterbox) (MIT-Lizenz). Als Klangvorlage dient `scripts/narrator/ref-onyx.flac`, selbst eine Synthesestimme (Kokoro, Stimme `am_onyx`, Apache 2.0). Chatterbox würfelt etwas, deshalb erzeugt der Generator jede englische Ansage bis zu dreimal und behält per Spracherkennung (faster-whisper) den saubersten Take. Ohne Grafikkarte dauert das etwa 10 bis 30 Sekunden pro Ansage. Chatterbox legt ein unhörbares Wasserzeichen in die Aufnahmen.
+Voice: [Chatterbox Multilingual](https://github.com/resemble-ai/chatterbox) (MIT licence). The reference sound is `scripts/narrator/ref-onyx.flac`, itself a synthetic voice (Kokoro, voice `am_onyx`, Apache 2.0). Chatterbox is a bit random, so the generator creates each English announcement up to three times and keeps the cleanest take using speech recognition (faster-whisper). Without a graphics card that takes about 10 to 30 seconds per announcement. Chatterbox adds an inaudible watermark to the recordings.
 
-Das ist eine generische, frei lizenzierte Synthesestimme und ahmt weder bekannte Sprecher noch das Originalspiel nach.
+This is a generic, freely licensed synthetic voice and imitates neither well-known voice actors nor any other game.
 
 ### Banner
 
-Das Banner oben ist eine HTML-Seite aus einem Ausschnitt der eigenen Karte und wird mit Playwright gerendert: `node scripts/banner/render.cjs`.
+The banner at the top is an HTML page built from a section of our own map and rendered with Playwright: `node scripts/banner/render.cjs` writes `docs/banner.jpg` (German) and `docs/banner-en.jpg` (English).
 
-Das Logo (Säbel und Muskete auf dem Sechseck) liegt als `docs/logo.png` (512 px, transparent) bei. Kopfzeile, Favicon (`favicon.ico`, `favicon-32.png`) und `apple-touch-icon.png` liegen in `client/public/` und werden mit dem Client ausgeliefert.
+The logo (sabre and musket on the hexagon) is included as `docs/logo.png` (512 px, transparent). Header, favicon (`favicon.ico`, `favicon-32.png`) and `apple-touch-icon.png` live in `client/public/` and are served with the client.
 
 ### Screenshots
 
-Die Bilder in dieser README entstehen mit `node scripts/screenshots/take.cjs` gegen einen frisch gestarteten Server (Admin-Passwort `test`, `RISILANKO_DICE_SECONDS=4`). Nach jeder Änderung an der Oberfläche werden sie neu erzeugt.
+The images in this README are made with `node scripts/screenshots/take.cjs` against a freshly started server (admin password `test`, `RISILANKO_DICE_SECONDS=4`). `SHOT_LANG=en node scripts/screenshots/take.cjs` makes the English set in `docs/screenshots/en/`. They are regenerated after every change to the interface, in both languages.
 
-## Eigenständigkeit
+## Originality
 
-RisiLANko ist ein eigenständiges Spiel. Namen, Karte, Gebietsaufteilung, Grafiken, Banner und Töne sind eigene Entwürfe oder frei lizenziert (Küstendaten von Natural Earth, gemeinfrei; Kreis- und Gemeindegrenzen der Karten Deutschland und Saarland © OpenStreetMap-Mitwirkende, ODbL; Schreie und Jubel CC0, siehe `client/public/audio/sfx/CREDITS.md`). Aus anderen Spielen wird nichts übernommen.
+RisiLANko is a game of its own. Names, map, territory layout, graphics, banner and sounds are original designs or freely licensed (coastline data from Natural Earth, public domain; district and municipal borders of the Germany and Saarland maps © OpenStreetMap contributors, ODbL; screams and cheers CC0, see `client/public/audio/sfx/CREDITS.md`). Nothing is taken from other games.
+
+## License
+
+RisiLANko is free software under the [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later). You may use, change and share the game. If you share a modified version or run it as a server for others, you have to make the source code of your changes available under the same licence.
+
+Bundled third-party parts keep their own licences: coastline data from Natural Earth (public domain), screams and cheers from Freesound (CC0 1.0), three.js (MIT).

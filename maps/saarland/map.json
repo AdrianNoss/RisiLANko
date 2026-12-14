@@ -125,7 +125,7 @@
       "id": "quierschied",
       "name": "Quierschied und Friedrichsthal",
       "names": {
-        "en": "Quierschied; Friedrichsthal"
+        "en": "Quierschied and Friedrichsthal"
       },
       "continent": "saarbruecken",
       "svgId": "t-quierschied",
@@ -138,7 +138,7 @@
       "id": "sulzbach",
       "name": "Sulzbach",
       "names": {
-        "en": "Sulzbach/Saar"
+        "en": "Sulzbach"
       },
       "continent": "saarbruecken",
       "svgId": "t-sulzbach",
@@ -190,7 +190,7 @@
       "id": "dillingen",
       "name": "Dillingen",
       "names": {
-        "en": "Dillingen/Saar"
+        "en": "Dillingen"
       },
       "continent": "saarlouis",
       "svgId": "t-dillingen",
@@ -203,7 +203,7 @@
       "id": "ensdorf-bous",
       "name": "Ensdorf und Bous",
       "names": {
-        "en": "Ensdorf/Saar; Bous"
+        "en": "Ensdorf and Bous"
       },
       "continent": "saarlouis",
       "svgId": "t-ensdorf-bous",
@@ -554,7 +554,7 @@
       "id": "st-ingbert",
       "name": "St. Ingbert",
       "names": {
-        "en": "Sankt Ingbert"
+        "en": "St. Ingbert"
       },
       "continent": "saarpfalz",
       "svgId": "t-st-ingbert",
@@ -606,7 +606,7 @@
       "id": "st-wendel",
       "name": "St. Wendel",
       "names": {
-        "en": "Sankt Wendel"
+        "en": "St. Wendel"
       },
       "continent": "st-wendel",
       "svgId": "t-st-wendel",
@@ -1333,7 +1333,7 @@
       ],
       "text": "Entlang der Saar: Halte Saarbrücken, Völklingen, Ensdorf und Bous, Saarlouis, Dillingen, Beckingen, Merzig und Mettlach gleichzeitig.",
       "texts": {
-        "en": "Along the Saar: hold Saarbrücken, Völklingen, Ensdorf/Saar; Bous, Saarlouis, Dillingen/Saar, Beckingen, Merzig and Mettlach at the same time."
+        "en": "Along the Saar: hold Saarbrücken, Völklingen, Ensdorf and Bous, Saarlouis, Dillingen, Beckingen, Merzig and Mettlach at the same time."
       }
     },
     {
@@ -1353,7 +1353,7 @@
       ],
       "text": "Entlang der Blies: Halte St. Wendel, Ottweiler, Neunkirchen, Kirkel, Homburg, Blieskastel und Gersheim gleichzeitig.",
       "texts": {
-        "en": "Along the Blies: hold Sankt Wendel, Ottweiler, Neunkirchen, Kirkel, Homburg, Blieskastel and Gersheim at the same time."
+        "en": "Along the Blies: hold St. Wendel, Ottweiler, Neunkirchen, Kirkel, Homburg, Blieskastel and Gersheim at the same time."
       }
     },
     {
@@ -1374,7 +1374,7 @@
       ],
       "text": "Kohle und Stahl: Halte Völklingen, Neunkirchen, Dillingen, Püttlingen, Quierschied und Friedrichsthal, Sulzbach, Ensdorf und Bous und Schiffweiler gleichzeitig.",
       "texts": {
-        "en": "Coal and steel: hold Völklingen, Neunkirchen, Dillingen/Saar, Püttlingen, Quierschied; Friedrichsthal, Sulzbach/Saar, Ensdorf/Saar; Bous and Schiffweiler at the same time."
+        "en": "Coal and steel: hold Völklingen, Neunkirchen, Dillingen, Püttlingen, Quierschied and Friedrichsthal, Sulzbach, Ensdorf and Bous and Schiffweiler at the same time."
       }
     },
     {
@@ -1434,7 +1434,7 @@
       ],
       "text": "Die Kreisstädte: Halte Saarbrücken, Saarlouis, Merzig, Neunkirchen, Homburg und St. Wendel gleichzeitig.",
       "texts": {
-        "en": "The district towns: hold Saarbrücken, Saarlouis, Merzig, Neunkirchen, Homburg and Sankt Wendel at the same time."
+        "en": "The district towns: hold Saarbrücken, Saarlouis, Merzig, Neunkirchen, Homburg and St. Wendel at the same time."
       }
     },
     {
@@ -1453,7 +1453,7 @@
       ],
       "text": "Biosphäre Bliesgau: Halte Kleinblittersdorf, Mandelbachtal, Gersheim, Blieskastel, Kirkel und St. Ingbert gleichzeitig.",
       "texts": {
-        "en": "Bliesgau biosphere: hold Kleinblittersdorf, Mandelbachtal, Gersheim, Blieskastel, Kirkel and Sankt Ingbert at the same time."
+        "en": "Bliesgau biosphere: hold Kleinblittersdorf, Mandelbachtal, Gersheim, Blieskastel, Kirkel and St. Ingbert at the same time."
       }
     },
     {

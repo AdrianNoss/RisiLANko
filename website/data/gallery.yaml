@@ -1,0 +1,19 @@
+# Weitere Screenshots in der Galerie (Name in docs/screenshots ohne .jpg).
+- shot: startseite
+  alt: { de: "Startseite mit Sessions", en: "Home page with sessions" }
+- shot: lobby
+  alt: { de: "Lobby mit Plätzen, Farben und Spielvariante", en: "Lobby with seats, colours and game variant" }
+- shot: verstaerkung
+  alt: { de: "Verstärkungsphase", en: "Reinforcement phase" }
+- shot: kampfansage
+  alt: { de: "Kampfansage, beide nehmen den Kampf an", en: "Battle announcement, both accept the fight" }
+- shot: karten
+  alt: { de: "Nachschubkarten mit Joker", en: "Reinforcement cards with a joker" }
+- shot: feldpost
+  alt: { de: "Feldpost", en: "Field post" }
+- shot: siegesfeier
+  alt: { de: "Siegesfeier mit Konfetti", en: "Victory celebration with confetti" }
+- shot: karteneditor
+  alt: { de: "Karteneditor", en: "Map editor" }
+- shot: einstellungen
+  alt: { de: "Einstellungen für Ton und Sprache", en: "Settings for sound and language" }

@@ -564,8 +564,9 @@ def build_deutschland(rows):
 
 
 def build_saarland(rows):
-    terrs = data.SL_TERRITORIES
-    pieces, _ = assign(rows, {t: v[2] for t, v in terrs.items()}, "locality")
+    # Gemeindenamen bleiben auf Englisch gleich, nur "und" wird "and"
+    terrs = {t: (c, name, name.replace(" und ", " and "), members) for t, (c, name, members) in data.SL_TERRITORIES.items()}
+    pieces, _ = assign(rows, {t: v[3] for t, v in terrs.items()}, "locality")
     sl = unary_union([r["geom"] for r in rows if r["subtype"] == "region" and r["region"] == "DE-SL"])
     gem = unary_union([g for ps in pieces.values() for g in ps])
     missing = sl.difference(gem.buffer(0.0005))

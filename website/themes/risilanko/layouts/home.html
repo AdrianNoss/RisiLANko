@@ -1,0 +1,159 @@
+{{ define "main" }}
+{{- $lang := site.Language.Lang }}
+{{- $gh := site.Params.github }}
+{{- $readme := cond (eq $lang "de") (printf "%s/blob/main/README.de.md" $gh) (printf "%s#readme" $gh) }}
+
+<section class="hero">
+  {{- /* Karte ohne Beschriftungen (die stehen auf Deutsch in der Grafik) */}}
+  {{- $map := resources.Get "img/erde.svg" }}
+  {{- $plain := replaceRE `(?s)<text\b[^>]*>.*?</text>` "" $map.Content | resources.FromString "img/erde-karte.svg" | fingerprint }}
+  <div class="hero-map" aria-hidden="true" style="background-image:url('{{ $plain.RelPermalink }}')"></div>
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <h1 class="wordmark">Risi<span class="lan">LAN</span>ko</h1>
+      <p class="edition">{{ T "edition" }}</p>
+      <div class="rule" aria-hidden="true"><span>✦</span></div>
+      <p class="tagline">{{ T "tagline" }}</p>
+      <p class="lead">{{ T "hero_lead" }}</p>
+      <ul class="chips">
+        <li class="chip seal-chip">{{ T "chip_players" }}</li>
+        <li class="chip">{{ T "chip_browser" }}</li>
+        <li class="chip">{{ T "chip_docker" }}</li>
+        <li class="chip">{{ T "chip_offline" }}</li>
+      </ul>
+      <div class="actions">
+        <a class="btn" href="#install">{{ partial "icon.html" "download" }}{{ T "btn_install" }}</a>
+        <a class="btn ghost" href="{{ $gh }}">{{ partial "icon.html" "github" }}{{ T "btn_github" }}</a>
+      </div>
+    </div>
+    <img class="hero-seal" src="{{ "img/logo.png" | relURL }}" alt="" width="220" height="220">
+  </div>
+  <div class="wrap">
+    <figure class="framed hero-shot">
+      {{ partial "shot.html" (dict "name" "planung" "alt" (T "hero_shot") "eager" true) }}
+    </figure>
+  </div>
+</section>
+
+<section class="sheet" id="round">
+  <div class="wrap">
+    {{ partial "head.html" (dict "eyebrow" (T "round_eyebrow") "title" (T "round_title") "lead" (T "round_lead")) }}
+    <ol class="round">
+    {{- range $i, $s := hugo.Data.round }}
+      <li class="step">
+        <span class="step-num" aria-hidden="true">{{ add $i 1 }}</span>
+        <h3>{{ partial "tr.html" .title }}</h3>
+        <p>{{ partial "tr.html" .text }}</p>
+      </li>
+    {{- end }}
+    </ol>
+  </div>
+</section>
+
+<section class="sheet alt" id="features">
+  <div class="wrap">
+    {{ partial "head.html" (dict "eyebrow" (T "features_eyebrow") "title" (T "features_title") "lead" (T "features_lead")) }}
+    <div class="features">
+    {{- range hugo.Data.features }}
+      <article class="feature" id="{{ .id }}">
+        <div class="feature-text">
+          <span class="medal">{{ partial "icon.html" .icon }}</span>
+          <h3>{{ partial "tr.html" .title }}</h3>
+          <p>{{ partial "tr.html" .text }}</p>
+          {{- with .points }}
+          <ul class="ticks">{{ range partial "tr.html" . }}<li>{{ . }}</li>{{ end }}</ul>
+          {{- end }}
+        </div>
+        <figure class="framed">{{ partial "shot.html" (dict "name" .shot "alt" (partial "tr.html" .alt)) }}</figure>
+      </article>
+    {{- end }}
+    </div>
+    <div class="more">
+    {{- range hugo.Data.more }}
+      <div class="card">
+        <h3><span class="medal small">{{ partial "icon.html" .icon }}</span>{{ partial "tr.html" .title }}</h3>
+        <p>{{ partial "tr.html" .text }}</p>
+      </div>
+    {{- end }}
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="ai">
+  <div class="wrap">
+    {{ partial "head.html" (dict "eyebrow" (T "ai_eyebrow") "title" (T "ai_title") "lead" (T "ai_lead")) }}
+    <div class="ai">
+    {{- range hugo.Data.ai }}
+      <div class="card ai-card level-{{ .level }}">
+        <span class="skulls" aria-hidden="true">{{ range seq .level }}✠{{ end }}</span>
+        <h3>{{ partial "tr.html" .name }}</h3>
+        <p>{{ partial "tr.html" .text }}</p>
+      </div>
+    {{- end }}
+    </div>
+  </div>
+</section>
+
+<section class="sheet alt" id="bonus">
+  <div class="wrap">
+    {{ partial "head.html" (dict "eyebrow" (T "bonus_eyebrow") "title" (T "bonus_title") "lead" (T "bonus_lead")) }}
+    <div class="bonus">
+    {{- range hugo.Data.bonus }}
+      <article class="card bonus-card">
+        <figure class="framed">{{ partial "shot.html" (dict "name" .shot "alt" (partial "tr.html" .alt)) }}</figure>
+        <h3>{{ partial "tr.html" .title }}</h3>
+        <p>{{ partial "tr.html" .text }}</p>
+        <p class="muted">{{ T "bonus_missions" }}</p>
+        <ul class="ticks">{{ range partial "tr.html" .missions }}<li>{{ . }}</li>{{ end }}</ul>
+      </article>
+    {{- end }}
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="gallery">
+  <div class="wrap">
+    {{ partial "head.html" (dict "eyebrow" (T "gallery_eyebrow") "title" (T "gallery_title") "lead" (T "gallery_lead")) }}
+    <div class="gallery">
+    {{- range hugo.Data.gallery }}
+      <figure class="framed small">{{ partial "shot.html" (dict "name" .shot "alt" (partial "tr.html" .alt) "caption" true) }}</figure>
+    {{- end }}
+    </div>
+  </div>
+</section>
+
+<section class="sheet alt" id="install">
+  <div class="wrap">
+    {{ partial "head.html" (dict "eyebrow" (T "install_eyebrow") "title" (T "install_title") "lead" (T "install_lead")) }}
+    <div class="steps">
+    {{- range hugo.Data.install }}
+      <div class="card">
+        <h3>{{ partial "tr.html" .title }}</h3>
+        <p>{{ partial "tr.html" .text }}</p>
+        <pre><code>{{ .code }}</code></pre>
+      </div>
+    {{- end }}
+    </div>
+    <p class="muted center">{{ T "install_nodocker" }}</p>
+    <div class="actions center">
+      <a class="btn" href="{{ $readme }}">{{ partial "icon.html" "book" }}{{ T "install_more" }}</a>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="free">
+  <div class="wrap free">
+    <img src="{{ "img/logo.png" | relURL }}" alt="" width="140" height="140" loading="lazy">
+    <div>
+      <span class="eyebrow">{{ T "free_eyebrow" }}</span>
+      <h2>{{ T "free_title" }}</h2>
+      <p>{{ T "free_text" }}</p>
+      <p class="muted">{{ T "free_own" }}</p>
+      <div class="actions">
+        <a class="btn" href="{{ $gh }}/blob/main/LICENSE">{{ partial "icon.html" "scroll" }}{{ T "free_license" }}</a>
+        <a class="btn ghost" href="{{ $gh }}/issues">{{ partial "icon.html" "github" }}{{ T "free_issues" }}</a>
+      </div>
+    </div>
+  </div>
+</section>
+{{ end }}
