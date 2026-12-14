@@ -1,0 +1,7 @@
+{{- /* Screenshot aus docs/screenshots, englisch aus docs/screenshots/en. Aufruf: dict name alt [eager] [caption] */ -}}
+{{- $dir := cond (eq site.Language.Lang "en") "img/shots/en/" "img/shots/" }}
+{{- $src := printf "%s%s.jpg" $dir .name | relURL }}
+<a class="shot" href="{{ $src }}" data-lightbox>
+  <img src="{{ $src }}" alt="{{ .alt }}" width="1600" height="950"{{ if not .eager }} loading="lazy"{{ end }} decoding="async">
+</a>
+{{- if .caption }}<figcaption>{{ .alt }}</figcaption>{{ end }}

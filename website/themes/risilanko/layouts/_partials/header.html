@@ -1,0 +1,14 @@
+{{- $home := site.Home.RelPermalink }}
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="{{ $home }}"><img src="{{ "img/logo.png" | relURL }}" alt="" width="36" height="36"><span>Risi<span class="lan">LAN</span>ko</span></a>
+    <nav class="topnav" aria-label="{{ T "nav_label" }}">
+      <a href="{{ $home }}#round">{{ T "nav_round" }}</a>
+      <a href="{{ $home }}#features">{{ T "nav_features" }}</a>
+      <a href="{{ $home }}#gallery">{{ T "nav_gallery" }}</a>
+      <a href="{{ $home }}#install">{{ T "nav_install" }}</a>
+      <a href="{{ site.Params.github }}">GitHub</a>
+      {{ partial "langswitch.html" . }}
+    </nav>
+  </div>
+</header>

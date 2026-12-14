@@ -1,0 +1,67 @@
+# Projektseite von RisiLANko (Hugo ohne Extended, eigenes Theme, kein Node).
+# Veröffentlicht über .github/workflows/pages.yml auf GitHub Pages.
+# Domain-Wechsel: baseURL anpassen (und static/CNAME anlegen).
+baseURL = "https://adriannoss.github.io/RisiLANko/"
+title = "RisiLANko"
+theme = "risilanko"
+defaultContentLanguage = "en"
+defaultContentLanguageInSubdir = false
+enableRobotsTXT = true
+disableKinds = ["taxonomy", "term", "section", "RSS"]
+
+[params]
+  github = "https://github.com/AdrianNoss/RisiLANko"
+  license = "AGPL-3.0-or-later"
+  author = "Adrian Noss"
+
+[languages]
+  [languages.en]
+    label = "English"
+    locale = "en"
+    weight = 1
+  [languages.de]
+    label = "Deutsch"
+    locale = "de"
+    weight = 2
+
+[markup.goldmark.renderer]
+  unsafe = false
+
+# Bilder kommen direkt aus dem Repo: Screenshots (docs/screenshots, englisch in docs/screenshots/en),
+# Banner, Logo, Favicons und die Pergamentkarte „Erde“. Mit eigenen Mounts müssen die Standard-Mounts mit aufgeführt werden.
+[[module.mounts]]
+  source = "content"
+  target = "content"
+[[module.mounts]]
+  source = "static"
+  target = "static"
+[[module.mounts]]
+  source = "../docs/screenshots"
+  target = "static/img/shots"
+[[module.mounts]]
+  source = "../docs/banner.jpg"
+  target = "static/img/banner-de.jpg"
+[[module.mounts]]
+  source = "../docs/banner-en.jpg"
+  target = "static/img/banner-en.jpg"
+[[module.mounts]]
+  source = "../docs/logo.png"
+  target = "static/img/logo.png"
+[[module.mounts]]
+  source = "../client/public/favicon-32.png"
+  target = "static/img/favicon-32.png"
+[[module.mounts]]
+  source = "../client/public/apple-touch-icon.png"
+  target = "static/img/apple-touch-icon.png"
+# Pergamentkarte als Hintergrund im Startbereich (Beschriftungen entfernt das Theme beim Bauen)
+[[module.mounts]]
+  source = "../maps/erde/map.svg"
+  target = "assets/img/erde.svg"
+
+[privacy]
+  [privacy.youTube]
+    disable = true
+  [privacy.vimeo]
+    disable = true
+  [privacy.x]
+    disable = true

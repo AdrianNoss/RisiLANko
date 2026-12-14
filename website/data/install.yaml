@@ -1,0 +1,13 @@
+- title: { de: "1. Holen", en: "1. Get it" }
+  text: { de: "Auf einem Rechner im LAN mit Docker: Linux-Server, NAS oder Windows mit Docker Desktop.", en: "On a computer on your LAN with Docker: Linux server, NAS or Windows with Docker Desktop." }
+  code: |-
+    git clone https://github.com/AdrianNoss/RisiLANko.git
+    cd RisiLANko
+- title: { de: "2. Einstellen", en: "2. Configure" }
+  text: { de: "Admin-Passwort und Wunschwerte in die .env schreiben.", en: "Put the admin password and any values you want into .env." }
+  code: |-
+    cp .env.example .env
+- title: { de: "3. Starten", en: "3. Start" }
+  text: { de: "Danach öffnen alle http://<ip-des-servers>:8080 im Browser.", en: "Then everyone opens http://<server-ip>:8080 in the browser." }
+  code: |-
+    docker compose up -d --build

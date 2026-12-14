@@ -1,0 +1,9 @@
+- name: { de: "Spaziergang", en: "Stroll" }
+  level: 1
+  text: { de: "Greift selten und nur mit doppelter Übermacht an, setzt manche Runde aus. Für Einsteiger.", en: "Attacks rarely and only with double superiority, sits out some rounds. For beginners." }
+- name: { de: "Herausfordernd", en: "Challenging" }
+  level: 2
+  text: { de: "Baut Fronten auf, holt sich Kontinente, hält gefährdete Grenzen und tauscht Karten früh.", en: "Builds fronts, takes continents, guards threatened borders and trades cards early." }
+- name: { de: "Amok", en: "Rampage" }
+  level: 3
+  text: { de: "Ballt den Nachschub, greift überall an, nutzt Vorstöße und jagt schwache Feldherren.", en: "Masses its armies, attacks everywhere it pays off, uses surges and hunts weak generals." }
