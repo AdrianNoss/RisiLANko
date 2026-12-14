@@ -30,6 +30,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -76,7 +77,14 @@ func intEnv(log *slog.Logger, key string, fallback, lo, hi int) int {
 	return n
 }
 
+// version setzt der Release-Build per -ldflags "-X main.version=1.2.3".
+var version = "dev"
+
 func main() {
+	if len(os.Args) > 1 && (os.Args[1] == "--version" || os.Args[1] == "-v") {
+		fmt.Println(version)
+		return
+	}
 	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
 
 	mapsDir := env("RISILANKO_MAPS_DIR", "maps")
@@ -160,7 +168,7 @@ func main() {
 		_ = httpServer.Shutdown(shutdownCtx)
 	}()
 
-	log.Info("RisiLANko läuft", "adresse", httpServer.Addr)
+	log.Info("RisiLANko läuft", "version", version, "adresse", httpServer.Addr)
 	if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Error("Server beendet", "err", err)
 		os.Exit(1)

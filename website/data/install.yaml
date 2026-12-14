@@ -1,13 +1,15 @@
 - title: { de: "1. Holen", en: "1. Get it" }
-  text: { de: "Auf einem Rechner im LAN mit Docker: Linux-Server, NAS oder Windows mit Docker Desktop.", en: "On a computer on your LAN with Docker: Linux server, NAS or Windows with Docker Desktop." }
+  text: { de: "Auf einem Rechner im LAN mit Docker: Linux-Server, NAS, Raspberry Pi oder Windows mit Docker Desktop. Zwei Dateien reichen, das fertige Image kommt von ghcr.io.", en: "On a computer on your LAN with Docker: Linux server, NAS, Raspberry Pi or Windows with Docker Desktop. Two files are enough, the ready-made image comes from ghcr.io." }
   code: |-
-    git clone https://github.com/AdrianNoss/RisiLANko.git
-    cd RisiLANko
+    mkdir risilanko && cd risilanko
+    curl -fsSLO https://raw.githubusercontent.com/AdrianNoss/RisiLANko/main/docker-compose.yml
+    curl -fsSL https://raw.githubusercontent.com/AdrianNoss/RisiLANko/main/.env.example -o .env
 - title: { de: "2. Einstellen", en: "2. Configure" }
-  text: { de: "Admin-Passwort und Wunschwerte in die .env schreiben.", en: "Put the admin password and any values you want into .env." }
+  text: { de: "Admin-Passwort und Wunschwerte in die .env schreiben, auf Wunsch auch eine feste Version.", en: "Put the admin password and any values you want into .env, a fixed version too if you like." }
   code: |-
-    cp .env.example .env
+    RISILANKO_ADMIN_PASSWORD=...
+    RISILANKO_IMAGE_TAG=
 - title: { de: "3. Starten", en: "3. Start" }
-  text: { de: "Danach öffnen alle http://<ip-des-servers>:8080 im Browser.", en: "Then everyone opens http://<server-ip>:8080 in the browser." }
+  text: { de: "Danach öffnen alle http://<ip-des-servers>:8080 im Browser. Aktualisieren: docker compose pull, dann wieder up -d.", en: "Then everyone opens http://<server-ip>:8080 in the browser. To update: docker compose pull, then up -d again." }
   code: |-
-    docker compose up -d --build
+    docker compose up -d
