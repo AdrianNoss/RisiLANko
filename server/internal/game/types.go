@@ -81,6 +81,10 @@ type Rules struct {
 	ReinforceCap int `json:"reinforceCap"`
 	// Bündnisse zwischen Feldherren abgeschaltet
 	NoPacts bool `json:"noPacts"`
+	// Geheime Bündnisse: Einen Pakt sehen nur die beiden Partner. Die anderen
+	// erfahren erst davon, wenn er gebrochen wird (Verrat), spätestens zum
+	// Partieende.
+	SecretPacts bool `json:"secretPacts"`
 	// Geheime Missionen: erlaubte Arten und Zielgrößen
 	Missions MissionRules `json:"missions"`
 	// Farbwürfel für alle Kämpfe (im Admin-Panel eigener Block).

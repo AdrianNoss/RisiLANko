@@ -56,7 +56,7 @@ func overview(t *testing.T, hs *httptest.Server) map[string]any {
 func TestSettingsSurviveRestart(t *testing.T) {
 	dir := t.TempDir()
 	_, hs := adminServer(t, dir)
-	body := `{"planSeconds":77,"roundDefault":9,"rules":{"startArmies":[0,0,41,40,30,30,25,20,20,18,18],"setSoldiers":5,"setRiders":6,"setCannons":8,"setMixed":12,"territoryBonus":3,"forcedTradeAt":5,"maxSurges":1,"minReinforcement":4,"reinforceCap":0,"noPacts":true,"missions":{"territories":true,"strong":false,"continents":false,"destroy":false,"territoryExtra":25,"strongExtra":10,"strongArmies":4}},"maxSessions":7}`
+	body := `{"planSeconds":77,"roundDefault":9,"rules":{"startArmies":[0,0,41,40,30,30,25,20,20,18,18],"setSoldiers":5,"setRiders":6,"setCannons":8,"setMixed":12,"territoryBonus":3,"forcedTradeAt":5,"maxSurges":1,"minReinforcement":4,"reinforceCap":0,"noPacts":true,"secretPacts":true,"missions":{"territories":true,"strong":false,"continents":false,"destroy":false,"territoryExtra":25,"strongExtra":10,"strongArmies":4}},"maxSessions":7}`
 	if code, out := adminDo(t, hs, "POST", "/api/admin/settings", body); code != http.StatusOK {
 		t.Fatalf("Speichern: %d %v", code, out)
 	}
@@ -64,7 +64,7 @@ func TestSettingsSurviveRestart(t *testing.T) {
 	o := overview(t, hs2)
 	st := o["settings"].(map[string]any)
 	rules := st["rules"].(map[string]any)
-	if st["planSeconds"] != 77.0 || st["roundDefault"] != 9.0 || st["maxSessions"] != 7.0 || rules["setMixed"] != 12.0 || rules["noPacts"] != true {
+	if st["planSeconds"] != 77.0 || st["roundDefault"] != 9.0 || st["maxSessions"] != 7.0 || rules["setMixed"] != 12.0 || rules["noPacts"] != true || rules["secretPacts"] != true {
 		t.Fatalf("nach Neustart nicht übernommen: %v", st)
 	}
 	// Unverändertes bleibt: Würfel und Freigaben

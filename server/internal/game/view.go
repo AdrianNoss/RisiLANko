@@ -70,6 +70,7 @@ type ClientRules struct {
 	ReinforceCap   int  `json:"reinforceCap"`
 	ForcedTradeAt  int  `json:"forcedTradeAt"`
 	NoPacts        bool `json:"noPacts,omitempty"`
+	SecretPacts    bool `json:"secretPacts,omitempty"`
 }
 
 // ViewFor baut die Ansicht für playerID (leer = Zuschauer). Befehle anderer
@@ -86,14 +87,14 @@ func (g *Game) ViewFor(playerID string) View {
 		Rules: ClientRules{
 			SetSoldiers: g.Rules.SetSoldiers, SetRiders: g.Rules.SetRiders, SetCannons: g.Rules.SetCannons,
 			SetMixed: g.Rules.SetMixed, TerritoryBonus: g.Rules.TerritoryBonus, MaxSurges: g.Rules.MaxSurges, ReinforceCap: g.Rules.ReinforceCap,
-			ForcedTradeAt: g.Rules.ForcedTradeAt, NoPacts: g.Rules.NoPacts,
+			ForcedTradeAt: g.Rules.ForcedTradeAt, NoPacts: g.Rules.NoPacts, SecretPacts: g.Rules.SecretPacts,
 		},
 	}
 	if g.Phase == PhaseFinished {
 		v.History = g.History
 		v.Rambos = g.Rambos
 	}
-	v.Pacts = append([]Pact{}, g.Pacts...)
+	v.Pacts = g.visiblePacts(playerID)
 	v.Breaches = append([]Breach{}, g.Breaches...)
 	if g.Phase == PhaseResolving || g.Phase == PhaseReview || g.Phase == PhaseMove || g.Phase == PhaseFinished {
 		v.Before, v.Events, v.Live = g.Before, g.Events, g.Live

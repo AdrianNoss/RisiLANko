@@ -290,6 +290,7 @@ async function autopilot(page) {
   // würde sonst über dem Ausschnitt liegen.
   await admin.addStyleTag({ content: '.topbar { position: static !important; }' });
   await admin.locator('section.panel:has(h2:text-is("Spielregeln"))').screenshot({ path: path.join(OUT, 'admin-regeln.jpg'), type: 'jpeg', quality: 82 });
+  await admin.locator('section.panel:has(h2:text-is("Spielvarianten"))').screenshot({ path: path.join(OUT, 'admin-varianten.jpg'), type: 'jpeg', quality: 82 });
   await admin.locator('.maps-admin').scrollIntoViewIfNeeded();
   await admin.waitForFunction(() => [...document.querySelectorAll('.map-thumb')].every((i) => i.complete && i.naturalWidth > 0));
   await admin.locator('.maps-admin').screenshot({ path: path.join(OUT, 'admin-karten.jpg'), type: 'jpeg', quality: 82 });
