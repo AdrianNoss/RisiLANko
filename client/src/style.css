@@ -617,6 +617,76 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .die.spinning { background: #fbf8f1; color: #2a1d10; animation: spin 0.36s linear infinite; }
 @keyframes spin { 0% { transform: rotate(0deg) translateY(0); } 25% { transform: rotate(90deg) translateY(-4px); } 50% { transform: rotate(180deg) translateY(0); } 75% { transform: rotate(270deg) translateY(-4px); } 100% { transform: rotate(360deg) translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .die.spinning { animation: none; } }
+
+/* Zwölfseitiger Farbwürfel (die3d.ts): echte 3D-Drehung um alle Achsen */
+.dice:has(.d12) { min-height: 3.5rem; gap: 0.55rem; align-items: center; }
+.d12 {
+  --die-bg: #fbf8f1;
+  --die-fg: #2a1d10;
+  position: relative;
+  display: inline-block;
+  width: 52px;
+  height: 52px;
+  perspective: 340px;
+  flex: none;
+  /* Umriss, damit auch der weiße Würfel sich vom hellen Pergament abhebt */
+  filter: drop-shadow(0 0 0.6px rgba(42, 29, 16, 0.75)) drop-shadow(0 2px 2px rgba(42, 29, 16, 0.3));
+}
+.d12-white { --die-bg: #fbf8f1; --die-fg: #2a1d10; }
+.d12-yellow { --die-bg: #e8c547; --die-fg: #2a1d10; }
+.d12-orange { --die-bg: #e0842e; --die-fg: #fff; }
+.d12-red { --die-bg: #b3352c; --die-fg: #fff; }
+.d12-black { --die-bg: #2a2420; --die-fg: #f3e9d6; }
+.d12::after {
+  /* Schatten auf dem Tisch */
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -3px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(42, 29, 16, 0.35), transparent);
+}
+.d12-tumble, .d12-body { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.d12-body { transform: var(--to); }
+.d12-face {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  backface-visibility: hidden;
+  background:
+    linear-gradient(var(--shade), var(--shade)),
+    radial-gradient(circle, transparent 52%, rgba(42, 29, 16, 0.3) 100%),
+    var(--die-bg);
+  color: var(--die-fg);
+  font: 700 13px/1 var(--font-display, serif);
+}
+/* Wie auf echten Würfeln: die 6 unterstrichen, damit sie kopfüber nicht als 9 gilt */
+.d12-six { text-decoration: underline; text-underline-offset: 1px; }
+.d12-tumble, .d12-body { animation-delay: var(--age, 0ms) !important; }
+.d12.spinning .d12-tumble { animation: d12-tumble 0.62s linear infinite; }
+.d12.spinning .d12-body { animation: d12-spin 0.47s linear infinite; }
+.d12.landing .d12-tumble { animation: d12-bounce 0.75s cubic-bezier(0.3, 0.7, 0.4, 1); }
+.d12.landing .d12-body { animation: d12-land 0.75s cubic-bezier(0.15, 0.75, 0.3, 1); }
+@keyframes d12-tumble {
+  0% { transform: translateY(0) rotateX(0deg) rotateZ(0deg); }
+  50% { transform: translateY(-6px) rotateX(180deg) rotateZ(180deg); }
+  100% { transform: translateY(0) rotateX(360deg) rotateZ(360deg); }
+}
+@keyframes d12-spin { from { transform: rotateY(0deg) rotateX(30deg); } to { transform: rotateY(360deg) rotateX(390deg); } }
+@keyframes d12-land { from { transform: var(--from); } to { transform: var(--to); } }
+@keyframes d12-bounce {
+  0% { transform: translateY(-10px); }
+  45% { transform: translateY(0); }
+  65% { transform: translateY(-3px); }
+  100% { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .d12.spinning .d12-tumble, .d12.spinning .d12-body, .d12.landing .d12-tumble, .d12.landing .d12-body { animation: none; }
+}
 .battle-controls { margin-top: 0.8rem; align-items: center; justify-content: center; }
 .dice-button { min-height: 48px; padding: 0 1.8rem; font-size: 1rem; box-shadow: var(--elev-1); }
 .ready { font-size: 0.8rem; color: var(--on-surface-variant); }
