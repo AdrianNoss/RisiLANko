@@ -280,7 +280,7 @@ async function autopilot(page) {
   for (const p of pages) if (await p.locator('.gate-card:not([hidden]) .confirm-button').count()) asked.push(p);
   await shot(asked[0] ?? clara, 'kampfansage');
   await confirmAll(pages);
-  await clara.waitForSelector('.battle .die:not(.spinning)', { timeout: 30000 });
+  await clara.waitForSelector('.battle .d12:not(.spinning)', { timeout: 30000 });
   await clara.waitForTimeout(800);
   await shot(clara, 'kampf');
   // Am Ende bleibt das Fenster offen, bis der Sieger OK klickt.

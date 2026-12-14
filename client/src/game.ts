@@ -3,7 +3,7 @@ import { BOT_NAMES, colorById, teamName } from './constants.ts';
 import type { Connection } from './connection.ts';
 import { $, h } from './dom.ts';
 import { BattleStage, type Force } from './battle3d.ts';
-import { diceClass } from './dice.ts';
+import { die3d } from './die3d.ts';
 import { figures } from './figures.ts';
 import { closeSummary, openSummary } from './summary.ts';
 import { floatWin, type FloatWin } from './floatwin.ts';
@@ -75,8 +75,8 @@ export class GameScreen {
   private liveRolls = -1;
   /** Würfel drehen bis zu diesem Zeitpunkt; erst dann zeigen sie Augen und Verluste. */
   private spinUntil = 0;
+  private spinStart = 0;
   private spinTimer = 0;
-  private spinFlicker = 0;
   private spinLanded = 0;
   private spinFinish: (() => void) | null = null;
   private liveStage = 0;
@@ -864,7 +864,7 @@ export class GameScreen {
         { class: 'battle-side', style: `--player: ${colorById(p?.color ?? '')?.hex ?? '#888'}` },
         h('div', { class: 'battle-name' }, label ?? p?.name ?? t('Neutral'), h('b', {}, ` ${n}`)),
         this.stage.ok ? '' : figures(n, colorById(p?.color ?? '')?.hex ?? '#888'),
-        h('div', { class: 'dice' }, ...dice.map((v, i) => h('span', { class: diceClass(colors[i]) }, String(v)))),
+        h('div', { class: 'dice' }, ...dice.map((v, i) => die3d(v, colors[i], 'landing', this.view?.rules.diceFaces, i))),
         loss > 0 ? h('div', { class: 'loss' }, `−${loss}`) : '',
       );
     const draw = (roll?: (typeof rolls)[number]) => {
@@ -1138,10 +1138,8 @@ export class GameScreen {
   /** Lässt die Würfel ms lang drehen und ruft dann settle auf. */
   private startSpin(ms: number, settle: () => void): void {
     this.stopSpin();
+    this.spinStart = Date.now();
     this.spinUntil = Date.now() + ms;
-    this.spinFlicker = window.setInterval(() => {
-      for (const die of document.querySelectorAll('#g-battle-ui .die.spinning')) die.textContent = String(1 + Math.floor(Math.random() * 6));
-    }, 90);
     this.spinFinish = () => {
       this.stopSpin();
       this.spinLanded = Date.now();
@@ -1155,7 +1153,6 @@ export class GameScreen {
 
   /** Beendet das Drehen, ohne das Ergebnis nachzureichen. */
   private stopSpin(): void {
-    window.clearInterval(this.spinFlicker);
     window.clearTimeout(this.spinTimer);
     this.spinFinish = null;
     this.spinUntil = 0;
@@ -1219,7 +1216,7 @@ export class GameScreen {
         { class: 'battle-side', style: `--player: ${hex}` },
         h('div', { class: 'battle-name' }, (p?.id === live.attacker ? this.jointLabel(live.joint ?? []) : undefined) ?? p?.name ?? t('Neutral'), h('b', {}, ` ${spinning ? n + loss : n}`)),
         this.stage.ok ? '' : figures(spinning ? n + loss : n, hex),
-        h('div', { class: 'dice' }, ...dice.map((v, i) => h('span', { class: spinning ? 'die spinning' : `${diceClass(colors[i])}${Date.now() - this.spinLanded < 400 ? '' : ' still'}` }, String(spinning ? 1 + Math.floor(Math.random() * 6) : v)))),
+        h('div', { class: 'dice' }, ...dice.map((v, i) => die3d(v, colors[i], spinning ? 'spinning' : Date.now() - this.spinLanded < 750 ? 'landing' : 'still', this.view?.rules.diceFaces, live.rolls.length * 16 + i, Date.now() - (spinning ? this.spinStart : this.spinLanded)))),
         loss > 0 && !spinning ? h('div', { class: 'loss' }, `−${loss}`) : '',
         live.waiting && !live.blitz ? h('div', { class: ready ? 'ready yes' : 'ready' }, ready ? t('bereit') : t('wartet …')) : '',
       );

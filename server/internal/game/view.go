@@ -71,6 +71,8 @@ type ClientRules struct {
 	ForcedTradeAt  int  `json:"forcedTradeAt"`
 	NoPacts        bool `json:"noPacts,omitempty"`
 	SecretPacts    bool `json:"secretPacts,omitempty"`
+	// Seiten je Auge je Würfelfarbe, damit der Client die Würfel beschriften kann
+	DiceFaces [DiceColors][6]int `json:"diceFaces"`
 }
 
 // ViewFor baut die Ansicht für playerID (leer = Zuschauer). Befehle anderer
@@ -88,6 +90,7 @@ func (g *Game) ViewFor(playerID string) View {
 			SetSoldiers: g.Rules.SetSoldiers, SetRiders: g.Rules.SetRiders, SetCannons: g.Rules.SetCannons,
 			SetMixed: g.Rules.SetMixed, TerritoryBonus: g.Rules.TerritoryBonus, MaxSurges: g.Rules.MaxSurges, ReinforceCap: g.Rules.ReinforceCap,
 			ForcedTradeAt: g.Rules.ForcedTradeAt, NoPacts: g.Rules.NoPacts, SecretPacts: g.Rules.SecretPacts,
+			DiceFaces: g.Rules.Dice.Faces,
 		},
 	}
 	if g.Phase == PhaseFinished {
