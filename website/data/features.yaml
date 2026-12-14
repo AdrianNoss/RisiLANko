@@ -67,8 +67,8 @@
   shot: auswertung
   title: { de: "Auswertung und Rambos", en: "Summary and Rambos" }
   text:
-    de: "Nach der Partie: Rangliste und Grafen über Gebiete, Armeen und Nachschub. Ein Rambo ist eine einzelne Armee, die mindestens drei Gegner besiegt, bevor sie fällt."
-    en: "After the game: ranking and charts of territories, armies and reinforcements. A Rambo is a single army that defeats at least three enemies before it falls."
+    de: "Nach der Partie: Rangliste und Grafen über Gebiete, Armeen und Nachschub. Ein Rambo ist eine einzelne Armee, die mindestens fünf Gegner besiegt, bevor sie fällt."
+    en: "After the game: ranking and charts of territories, armies and reinforcements. A Rambo is a single army that defeats at least five enemies before it falls."
   alt: { de: "Auswertung mit Rangliste und Verlaufsgrafen", en: "Summary with ranking and charts" }
 - id: leaderboard
   icon: trophy

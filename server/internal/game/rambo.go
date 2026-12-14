@@ -2,7 +2,7 @@ package game
 
 // RamboMin ist die Zahl gegnerischer Armeen, die eine einzelne Armee besiegen
 // muss, damit sie als Rambo gilt.
-const RamboMin = 3
+const RamboMin = 5
 
 // Rambo ist eine einzelne Armee, die mindestens RamboMin gegnerische Armeen
 // besiegt hat, bevor sie selbst gefallen ist (oder bis heute steht).

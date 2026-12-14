@@ -8,7 +8,7 @@ import type { Leaderboard, LeaderEntry } from './protocol.ts';
  * Abends“. Wird auf der Startseite und nach jeder Partie gezeigt.
  */
 
-export const RAMBO_EXPLAINED = (): string => t('Ein Rambo ist eine einzelne Armee, die mindestens drei Gegner besiegt, bevor sie selbst fällt.');
+export const RAMBO_EXPLAINED = (): string => t('Ein Rambo ist eine einzelne Armee, die mindestens fünf Gegner besiegt, bevor sie selbst fällt.');
 
 export interface Title {
   key: string;
