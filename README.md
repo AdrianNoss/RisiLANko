@@ -49,22 +49,34 @@
 
 You need a computer on your LAN with Docker and Docker Compose, for example a Linux server, a NAS or a Windows PC with Docker Desktop. The players only need a current browser.
 
+Every release comes as a ready-made image for `linux/amd64` and `linux/arm64` (for example a Raspberry Pi or an ARM NAS): `ghcr.io/adriannoss/risilanko`. You only need two files, no source code:
+
 ```sh
-git clone https://github.com/AdrianNoss/RisiLANko.git
-cd RisiLANko
-cp .env.example .env        # set the admin password and any values you want
-docker compose up -d --build
+mkdir risilanko && cd risilanko
+curl -fsSLO https://raw.githubusercontent.com/AdrianNoss/RisiLANko/main/docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/AdrianNoss/RisiLANko/main/.env.example -o .env
+# set the admin password and any values you want in .env
+docker compose up -d
 ```
 
-Then everyone opens `http://<server-ip>:8080` in the browser. The admin panel is at `http://<server-ip>:8080/admin`.
+On Windows, type `curl.exe` instead of `curl` in PowerShell.
+
+Then everyone opens `http://<server-ip>:8080` in the browser. The admin panel is at `http://<server-ip>:8080/admin`. The info button in the game shows the running version.
 
 - **Admin password:** set in `.env` as `RISILANKO_ADMIN_PASSWORD`. Without it, the server generates one at startup and writes it to the log: `docker compose logs risilanko`.
 - **Different port:** change `RISILANKO_PORT` in `.env`.
 - **Firewall:** open the port (default 8080, TCP) on the server, on Linux for example `sudo ufw allow 8080/tcp`, on Windows with an inbound rule in Windows Firewall.
-- **Update:** `git pull && docker compose up -d --build`
+- **Fixed version:** without anything set, `latest` is used. To stay on one version, set for example `RISILANKO_IMAGE_TAG=0.2.0` in `.env` (`0.2` follows the bug-fix releases of 0.2). All versions are listed under [Releases](https://github.com/AdrianNoss/RisiLANko/releases).
+- **Update:** `docker compose pull && docker compose up -d`. Rankings, admin settings, uploaded maps and music are kept in volumes.
 - **Stop:** `docker compose down`
 
+Just trying it out? `docker run -d -p 8080:8080 -e RISILANKO_ADMIN_PASSWORD=secret ghcr.io/adriannoss/risilanko` is enough, but without volumes nothing survives a restart.
+
 You can mount your own maps without rebuilding the image: see the commented-out `volumes` in `docker-compose.yml`.
+
+#### Building the image yourself
+
+From a clone of the repository, `docker compose up -d --build` builds the image from the source code instead of downloading it. Update with `git pull && docker compose up -d --build`.
 
 ### Without Docker
 
@@ -448,6 +460,16 @@ The logo (sabre and musket on the hexagon) is included as `docs/logo.png` (512 p
 ### Screenshots
 
 The images in this README are made with `node scripts/screenshots/take.cjs` against a freshly started server (admin password `test`, `RISILANKO_DICE_SECONDS=4`). `SHOT_LANG=en node scripts/screenshots/take.cjs` makes the English set in `docs/screenshots/en/`. They are regenerated after every change to the interface, in both languages.
+
+### Releases and versions
+
+Version numbers follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). The one source is `version` in `client/package.json`; the info button shows it, the server logs it at startup and prints it with `risilanko --version`. A new release works like this:
+
+1. `scripts/release.sh 0.2.0` sets the version in `client/package.json` and `package-lock.json`. Commit it and merge it into `main`.
+2. On GitHub, publish a release with the tag `v0.2.0` on `main` (with "Generate release notes" for the change list).
+3. The workflow `.github/workflows/release.yml` checks that the tag and `package.json` match, builds the image for `linux/amd64` and `linux/arm64` and pushes it to `ghcr.io/adriannoss/risilanko` as `0.2.0`, `0.2` and `latest`. Pre-releases such as `v0.3.0-rc.1` only get their own tag. An existing release can be rebuilt under Actions → Release → "Run workflow".
+
+Builds without a version (a local `docker compose up --build`, `go build`) report `dev` in the server log.
 
 ## Originality
 

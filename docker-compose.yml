@@ -1,7 +1,10 @@
 services:
   risilanko:
+    # Fertiges Image aus den Releases. Feste Version über RISILANKO_IMAGE_TAG in
+    # der .env (etwa 0.2.0), sonst die neueste. "docker compose up -d --build"
+    # baut stattdessen aus dem Quellcode.
+    image: ghcr.io/adriannoss/risilanko:${RISILANKO_IMAGE_TAG:-latest}
     build: .
-    image: risilanko:latest
     container_name: risilanko
     restart: unless-stopped
     ports:

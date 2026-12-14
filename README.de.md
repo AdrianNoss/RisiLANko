@@ -49,22 +49,34 @@
 
 Voraussetzung ist ein Rechner im LAN mit Docker und Docker Compose, zum Beispiel ein Linux-Server, ein NAS oder ein Windows-PC mit Docker Desktop. Die Mitspieler brauchen nur einen aktuellen Browser.
 
+Jedes Release gibt es als fertiges Image für `linux/amd64` und `linux/arm64` (etwa Raspberry Pi oder ARM-NAS): `ghcr.io/adriannoss/risilanko`. Dafür reichen zwei Dateien, der Quellcode wird nicht gebraucht:
+
 ```sh
-git clone https://github.com/AdrianNoss/RisiLANko.git
-cd RisiLANko
-cp .env.example .env        # Admin-Passwort und Wunschwerte eintragen
-docker compose up -d --build
+mkdir risilanko && cd risilanko
+curl -fsSLO https://raw.githubusercontent.com/AdrianNoss/RisiLANko/main/docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/AdrianNoss/RisiLANko/main/.env.example -o .env
+# Admin-Passwort und Wunschwerte in der .env eintragen
+docker compose up -d
 ```
 
-Danach öffnen alle im Browser `http://<ip-des-servers>:8080`. Das Admin-Panel liegt unter `http://<ip-des-servers>:8080/admin`.
+Unter Windows in der PowerShell `curl.exe` statt `curl` tippen.
+
+Danach öffnen alle im Browser `http://<ip-des-servers>:8080`. Das Admin-Panel liegt unter `http://<ip-des-servers>:8080/admin`. Der Info-Knopf im Spiel zeigt die laufende Version.
 
 - **Admin-Passwort:** steht in der `.env` unter `RISILANKO_ADMIN_PASSWORD`. Ohne Eintrag erzeugt der Server beim Start eins und schreibt es ins Log: `docker compose logs risilanko`.
 - **Anderer Port:** `RISILANKO_PORT` in der `.env` ändern.
 - **Firewall:** Den Port (Standard 8080, TCP) auf dem Server freigeben, unter Linux etwa `sudo ufw allow 8080/tcp`, unter Windows in der Windows-Firewall eine eingehende Regel anlegen.
-- **Aktualisieren:** `git pull && docker compose up -d --build`
+- **Feste Version:** Ohne Angabe gilt `latest`. Wer auf einer Version bleiben will, trägt in der `.env` etwa `RISILANKO_IMAGE_TAG=0.2.0` ein (`0.2` folgt den Fehlerbehebungen von 0.2). Alle Versionen stehen unter [Releases](https://github.com/AdrianNoss/RisiLANko/releases).
+- **Aktualisieren:** `docker compose pull && docker compose up -d`. Rangliste, Admin-Einstellungen, hochgeladene Karten und Musik bleiben in den Volumes erhalten.
 - **Stoppen:** `docker compose down`
 
+Nur mal ausprobieren? `docker run -d -p 8080:8080 -e RISILANKO_ADMIN_PASSWORD=geheim ghcr.io/adriannoss/risilanko` reicht, dann übersteht aber nichts einen Neustart.
+
 Eigene Karten lassen sich einhängen, ohne das Image neu zu bauen: siehe die auskommentierten `volumes` in `docker-compose.yml`.
+
+#### Image selbst bauen
+
+Aus einem Klon des Repositorys baut `docker compose up -d --build` das Image aus dem Quellcode, statt es herunterzuladen. Aktualisieren mit `git pull && docker compose up -d --build`.
 
 ### Ohne Docker
 
@@ -449,6 +461,16 @@ Das Logo (Säbel und Muskete auf dem Sechseck) liegt als `docs/logo.png` (512 px
 ### Screenshots
 
 Die Bilder in dieser README entstehen mit `node scripts/screenshots/take.cjs` gegen einen frisch gestarteten Server (Admin-Passwort `test`, `RISILANKO_DICE_SECONDS=4`). `SHOT_LANG=en node scripts/screenshots/take.cjs` erzeugt den englischen Satz in `docs/screenshots/en/` für die englische README und die Projektseite. Nach jeder Änderung an der Oberfläche werden beide Sätze neu erzeugt.
+
+### Releases und Versionen
+
+Die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/) (`MAJOR.MINOR.PATCH`). Einzige Quelle ist `version` in `client/package.json`; der Info-Knopf zeigt sie, der Server schreibt sie beim Start ins Log und gibt sie mit `risilanko --version` aus. Ein neues Release geht so:
+
+1. `scripts/release.sh 0.2.0` setzt die Version in `client/package.json` und `package-lock.json`. Committen und auf `main` mergen.
+2. Auf GitHub ein Release mit dem Tag `v0.2.0` auf `main` veröffentlichen (mit „Generate release notes“ für die Änderungsliste).
+3. Der Workflow `.github/workflows/release.yml` prüft, dass Tag und `package.json` übereinstimmen, baut das Image für `linux/amd64` und `linux/arm64` und legt es unter `ghcr.io/adriannoss/risilanko` als `0.2.0`, `0.2` und `latest` ab. Vorabversionen wie `v0.3.0-rc.1` bekommen nur ihr eigenes Tag. Ein vorhandenes Release lässt sich unter Actions → Release → „Run workflow“ neu bauen.
+
+Builds ohne Versionsangabe (lokales `docker compose up --build`, `go build`) melden im Server-Log `dev`.
 
 ## Eigenständigkeit
 

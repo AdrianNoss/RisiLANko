@@ -238,6 +238,8 @@ pre {
   margin: 0; padding: .9rem 1rem; border-radius: 8px; overflow-x: auto;
   background: var(--ink); color: #f4e7c8; font-size: .88rem; line-height: 1.5;
 }
+/* Lange Befehle (curl-Adressen) umbrechen statt abschneiden */
+.steps pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 860px) { .steps { grid-template-columns: minmax(0, 1fr); } }
 
 /* Freie Software */
