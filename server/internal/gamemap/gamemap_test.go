@@ -121,3 +121,33 @@ func TestBundledEarthMap(t *testing.T) {
 		}
 	}
 }
+
+func TestRejectsBadMission(t *testing.T) {
+	m := validMap()
+	m.Missions = []Mission{{ID: "x", Text: "Halte A und Z.", Territories: []string{"a", "z"}}}
+	expectProblem(t, m, nil, `Mission "x": unbekanntes Gebiet "z"`)
+	m.Missions = []Mission{{ID: "x", Text: "Halte A.", Territories: []string{"a"}}}
+	expectProblem(t, m, nil, `mindestens zwei Gebiete`)
+}
+
+// Die Karten Deutschland und Saarland: gültig, zusammenhängend, mit Missionen.
+func TestBundledRegionalMaps(t *testing.T) {
+	for id, n := range map[string]int{"deutschland": 64, "saarland": 50} {
+		l, err := LoadDir(filepath.Join("..", "..", "..", "maps", id))
+		if err != nil {
+			t.Fatalf("%s: %v", id, err)
+		}
+		m := l.Map
+		if len(m.Territories) != n || m.MaxPlayers != 10 {
+			t.Errorf("%s: %d Gebiete, %d Plätze", id, len(m.Territories), m.MaxPlayers)
+		}
+		if len(m.Missions) < 8 {
+			t.Errorf("%s: nur %d Kartenmissionen", id, len(m.Missions))
+		}
+		for _, ms := range m.Missions {
+			if ms.Texts["en"] == "" {
+				t.Errorf("%s: Mission %s ohne englischen Text", id, ms.ID)
+			}
+		}
+	}
+}

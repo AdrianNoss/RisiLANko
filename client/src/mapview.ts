@@ -1,4 +1,4 @@
-import { place, registerPlaceNames, t } from './i18n.ts';
+import { lang, place, registerPlaceNames, t } from './i18n.ts';
 import type { GameMap } from './map.ts';
 
 /**
@@ -24,6 +24,14 @@ export async function loadMapInto(container: HTMLElement, mapId: string): Promis
   svg.classList.add('map-svg');
 
   svg.querySelectorAll('text').forEach((el) => {
+    // Beschriftungen können ihre englische Fassung im Attribut data-en
+    // mitbringen (Nachbarländer, Meere, Titel); "|" trennt Zeilen.
+    const en = el.getAttribute('data-en');
+    if (en && lang() === 'en') {
+      setLines(el, en.split('|'));
+      return;
+    }
+    if (el.querySelector('tspan')) return;
     const text = el.textContent ?? '';
     const tr = el.classList.contains('legend-title') ? t(text) : place(text);
     if (tr !== text) el.textContent = tr;
@@ -41,4 +49,22 @@ export async function loadMapInto(container: HTMLElement, mapId: string): Promis
 
   container.replaceChildren(document.importNode(svg, true));
   return map;
+}
+
+/** Setzt den Text einer SVG-Beschriftung, mehrere Zeilen als tspan untereinander. */
+function setLines(el: Element, lines: string[]): void {
+  if (lines.length === 1) {
+    el.textContent = lines[0]!;
+    return;
+  }
+  const x = el.getAttribute('x') ?? '0';
+  el.replaceChildren(
+    ...lines.map((line, i) => {
+      const span = el.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+      span.setAttribute('x', x);
+      span.setAttribute('dy', i === 0 ? '0' : '14');
+      span.textContent = line;
+      return span;
+    }),
+  );
 }

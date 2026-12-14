@@ -64,13 +64,16 @@ func (v Variant) Validate() error {
 
 // Mission ist ein geheimes Ziel.
 type Mission struct {
-	// territories, strong, continents, destroy
-	Kind       string   `json:"kind"`
-	Count      int      `json:"count,omitempty"`
-	MinArmies  int      `json:"minArmies,omitempty"`
-	Continents []string `json:"continents,omitempty"`
-	Target     string   `json:"target,omitempty"`
-	Text       string   `json:"text"`
+	// territories, strong, continents, destroy, places (Kartenmission)
+	Kind        string   `json:"kind"`
+	Count       int      `json:"count,omitempty"`
+	MinArmies   int      `json:"minArmies,omitempty"`
+	Continents  []string `json:"continents,omitempty"`
+	Target      string   `json:"target,omitempty"`
+	Territories []string `json:"territories,omitempty"`
+	Text        string   `json:"text"`
+	// Texts: Übersetzungen des Auftrags je Sprachcode (nur Kartenmissionen)
+	Texts map[string]string `json:"texts,omitempty"`
 }
 
 // allied: gleicher Spieler oder im selben Team.
@@ -144,6 +147,13 @@ func (g *Game) assignMissions() {
 		}
 	}
 	g.rng.Shuffle(len(pairs), func(i, j int) { pairs[i], pairs[j] = pairs[j], pairs[i] })
+	// Kartenmissionen gemischt; jeder bekommt eine andere, solange es reicht.
+	places := make([]int, len(g.Map.Missions))
+	for i := range places {
+		places[i] = i
+	}
+	g.rng.Shuffle(len(places), func(i, j int) { places[i], places[j] = places[j], places[i] })
+	nextPlace := 0
 	for i, p := range g.Players {
 		mr := g.Rules.Missions
 		var kinds []string
@@ -159,6 +169,10 @@ func (g *Game) assignMissions() {
 		if mr.Continents && len(pairs) > 0 {
 			kinds = append(kinds, "continents", "continents")
 		}
+		if !mr.NoMap && len(places) > 0 {
+			// Kartenmissionen sind das Besondere einer Karte: doppelt so oft
+			kinds = append(kinds, "places", "places")
+		}
 		if len(kinds) == 0 {
 			// nur Kontinentpaare erlaubt, aber die Karte hat keine passenden
 			kinds = []string{"territories"}
@@ -171,6 +185,10 @@ func (g *Game) assignMissions() {
 			pair := pairs[i%len(pairs)]
 			m = Mission{Kind: "continents", Continents: pair[:]}
 			m.Text = fmt.Sprintf("Beherrsche %s und %s vollständig.", g.continentName(pair[0]), g.continentName(pair[1]))
+		case "places":
+			mm := g.Map.Missions[places[nextPlace%len(places)]]
+			nextPlace++
+			m = Mission{Kind: "places", Territories: append([]string(nil), mm.Territories...), Text: mm.Text, Texts: mm.Texts}
 		case "destroy":
 			others := make([]*Player, 0, len(g.Players)-1)
 			for _, o := range g.Players {
@@ -233,6 +251,13 @@ func (g *Game) missionDone(p *Player) bool {
 	case "destroy":
 		t := g.Player(m.Target)
 		return t != nil && t.Eliminated && t.EliminatedBy == p.ID
+	case "places":
+		for _, id := range m.Territories {
+			if t := g.Territories[id]; t == nil || t.Owner != p.ID {
+				return false
+			}
+		}
+		return len(m.Territories) > 0
 	}
 	return false
 }
