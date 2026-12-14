@@ -1,6 +1,12 @@
 package web
 
-import "testing"
+import (
+	"context"
+	"encoding/json"
+	"slices"
+	"testing"
+	"time"
+)
 
 func TestChatScopes(t *testing.T) {
 	ts := testServer(t)
@@ -78,5 +84,57 @@ func TestTeamChatInLobby(t *testing.T) {
 	anna.send(map[string]any{"t": "chat", "text": "Hallo alle"})
 	if got := others[0].next("chat"); got["text"] != "Hallo alle" {
 		t.Fatalf("Ben aus Team 2 darf die Teamnachricht nicht sehen, bekam %v", got)
+	}
+}
+
+func TestChatEasterEgg(t *testing.T) {
+	ts := testServer(t)
+	join := func(name string) *wsClient {
+		c := dial(t, ts, "")
+		c.next("welcome")
+		c.send(map[string]any{"t": "join", "name": name})
+		return c
+	}
+	anna := join("Anna")
+	ben := join("Ben")
+	waitLobby(t, ben, func(st map[string]any) bool { return len(st["spectators"].([]any)) == 2 })
+
+	// Auch privat an Ben geht der Sound an alle, die Eingabe bleibt unsichtbar.
+	anna.send(map[string]any{"t": "chat", "text": " /Aquaman ", "to": "x"})
+	anna.send(map[string]any{"t": "chat", "text": "/autobahn"}) // zu schnell, wird verschluckt
+	anna.send(map[string]any{"t": "chat", "text": "danach"})
+	for _, c := range []*wsClient{anna, ben} {
+		var eggs []any
+		for {
+			m := c.nextOf("easterEgg", "chat")
+			if m["t"] == "chat" {
+				if m["text"] != "danach" {
+					t.Fatalf("Befehl darf nicht im Chat stehen: %v", m)
+				}
+				break
+			}
+			eggs = append(eggs, m["name"])
+		}
+		if len(eggs) != 1 || eggs[0] != "aquaman" {
+			t.Fatalf("genau ein Sound erwartet, bekam %v", eggs)
+		}
+	}
+}
+
+// nextOf liefert die nächste Nachricht eines der genannten Typen.
+func (c *wsClient) nextOf(types ...string) map[string]any {
+	c.t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	for {
+		_, data, err := c.conn.Read(ctx)
+		if err != nil {
+			c.t.Fatalf("warte auf %v: %v", types, err)
+		}
+		var m map[string]any
+		_ = json.Unmarshal(data, &m)
+		if t, _ := m["t"].(string); slices.Contains(types, t) {
+			return m
+		}
 	}
 }

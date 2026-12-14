@@ -89,6 +89,8 @@ export type ServerMessage =
   | { t: 'denied'; reason: 'server' | 'missing' | 'password' | 'closed'; message?: string }
   | { t: 'lobby'; state: LobbyState }
   | ({ t: 'chat' } & ChatLine)
+  /** Chatbefehl /aquaman oder /autobahn: alle spielen den Sound ab */
+  | { t: 'easterEgg'; name: string }
   | { t: 'error'; message: string }
   /** view null = keine Partie (zurück in der Lobby). deadline in Unix-ms, 0 = ohne Zeitlimit */
   | { t: 'game'; view: GameView | null; deadline: number; gate?: Gate; noBlitz?: boolean };

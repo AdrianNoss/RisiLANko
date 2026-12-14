@@ -7,6 +7,7 @@ import { $, h } from './dom.ts';
 import { GameScreen } from './game.ts';
 import { infoButton } from './infodialog.ts';
 import { settingsButton } from './settingsdialog.ts';
+import { easterEgg } from './sound.ts';
 import { renderGone, renderPasswordGate, renderServerGate, sessionUrl, startHome } from './home.ts';
 import { loadMapInto } from './mapview.ts';
 import type { BotLevel, Gate, GameView, LobbyState, ServerMessage, SessionInfo, Variant, VictoryMode } from './protocol.ts';
@@ -61,6 +62,9 @@ function handleMessage(msg: ServerMessage): void {
       state.chatTotal++;
       if (state.chat.length > 200) state.chat.shift();
       break;
+    case 'easterEgg':
+      void easterEgg(msg.name);
+      return;
     case 'error':
       state.error = tServer(msg.message);
       if (screen) {
