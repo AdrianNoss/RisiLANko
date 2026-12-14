@@ -1,9 +1,14 @@
-# Fertiges Docker-Image für jedes Release bauen und auf ghcr.io veröffentlichen.
+# Neue Version veröffentlichen und das fertige Docker-Image bauen, alles auf GitHub.
 #
-# Ablauf: Version in client/package.json erhöhen (scripts/release.sh 1.2.3),
-# auf main mergen, dann auf GitHub ein Release mit dem Tag v1.2.3 veröffentlichen.
-# Das Image landet als ghcr.io/adriannoss/risilanko:1.2.3, :1.2 und :latest
-# (Vorabversionen wie v1.3.0-rc.1 bekommen nur ihr eigenes Tag, kein latest).
+# Normaler Weg: Actions → Release → „Run workflow“, Art der Version wählen
+# (patch = Fehlerbehebung, minor = neue Funktionen, major = großer Umbruch).
+# Der Workflow erhöht die Version in client/package.json, committet sie auf main,
+# setzt das Tag v1.2.3, legt das GitHub-Release mit automatischen Notizen an und
+# schiebt das Image als ghcr.io/adriannoss/risilanko:1.2.3, :1.2 und :latest.
+#
+# Ein von Hand veröffentlichtes Release baut ebenfalls ein Image, wenn sein Tag
+# zur Version in client/package.json passt. Mit „tag“ lässt sich ein vorhandenes
+# Release neu bauen, ohne die Version zu erhöhen.
 
 name: Release
 
@@ -12,24 +17,63 @@ on:
     types: [published]
   workflow_dispatch:
     inputs:
+      bump:
+        description: "Art der neuen Version"
+        type: choice
+        options: [patch, minor, major]
+        default: minor
       tag:
-        description: "Vorhandenes Release-Tag, etwa v0.1.0, neu bauen"
-        required: true
+        description: "Nur neu bauen: vorhandenes Tag, etwa v0.1.0 (leer = neue Version)"
+        required: false
+        default: ""
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 concurrency:
-  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  group: release
   cancel-in-progress: false
 
-env:
-  TAG: ${{ github.event.release.tag_name || inputs.tag }}
-
 jobs:
-  image:
+  version:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.out.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'workflow_dispatch' && inputs.tag == ''
+        with:
+          ref: main
+
+      - name: Version erhöhen, committen, Tag und Release anlegen
+        if: github.event_name == 'workflow_dispatch' && inputs.tag == ''
+        id: bump
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          cd client
+          version=$(npm version "$BUMP" --no-git-tag-version | sed 's/^v//')
+          cd ..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Version $version"
+          git tag "v$version"
+          git push origin HEAD:main "v$version"
+          gh release create "v$version" --title "RisiLANko $version" --generate-notes --verify-tag
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - id: out
+        env:
+          TAG: ${{ steps.bump.outputs.tag || inputs.tag || github.event.release.tag_name }}
+        run: echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  image:
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,7 +89,7 @@ jobs:
           fi
           pkg=$(jq -r .version client/package.json)
           if [ "$pkg" != "$version" ]; then
-            echo "::error::client/package.json sagt $pkg, das Tag sagt $version. Erst scripts/release.sh $version ausführen und mergen."
+            echo "::error::client/package.json sagt $pkg, das Tag sagt $version. Neue Versionen am besten über Actions → Release → Run workflow anlegen."
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"

@@ -465,11 +465,12 @@ The images in this README are made with `node scripts/screenshots/take.cjs` agai
 
 ### Releases and versions
 
-Version numbers follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). The one source is `version` in `client/package.json`; the info button shows it, the server logs it at startup and prints it with `risilanko --version`. A new release works like this:
+Version numbers follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). The one source is `version` in `client/package.json`; the info button shows it, the server logs it at startup and prints it with `risilanko --version`. A new release takes one click on GitHub, nothing needs to run locally:
 
-1. `scripts/release.sh 0.2.0` sets the version in `client/package.json` and `package-lock.json`. Commit it and merge it into `main`.
-2. On GitHub, publish a release with the tag `v0.2.0` on `main` (with "Generate release notes" for the change list).
-3. The workflow `.github/workflows/release.yml` checks that the tag and `package.json` match, builds the image for `linux/amd64` and `linux/arm64` and pushes it to `ghcr.io/adriannoss/risilanko` as `0.2.0`, `0.2` and `latest`. Pre-releases such as `v0.3.0-rc.1` only get their own tag. An existing release can be rebuilt under Actions → Release → "Run workflow".
+1. On GitHub, open **Actions → Release → Run workflow** and choose the kind of version: `patch` for bug fixes, `minor` for new features, `major` for a big change. Click "Run workflow".
+2. The workflow raises the version in `client/package.json`, commits it to `main`, sets the tag (for example `v0.2.0`), publishes the release with automatically generated release notes and then builds the image for `linux/amd64` and `linux/arm64`. It is pushed to `ghcr.io/adriannoss/risilanko` as `0.2.0`, `0.2` and `latest`.
+
+A release published by hand also gets an image, as long as its tag matches the version in `client/package.json`. To rebuild an existing release, enter its tag (for example `v0.1.0`) in the "tag" field when running the workflow.
 
 Builds without a version (a local `docker compose up --build`, `go build`) report `dev` in the server log.
 
