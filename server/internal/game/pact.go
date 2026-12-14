@@ -17,7 +17,8 @@ const (
 )
 
 // Pact ist ein geschlossener Waffenstillstand zwischen A und B. Er gilt von
-// Runde Since bis einschließlich Runde Until. Pakte sind öffentlich.
+// Runde Since bis einschließlich Runde Until. Pakte sind öffentlich, außer
+// das Admin-Panel stellt geheime Bündnisse ein (Rules.SecretPacts).
 type Pact struct {
 	A     string `json:"a"`
 	B     string `json:"b"`
@@ -68,6 +69,18 @@ func (g *Game) PactBetween(a, b string) *Pact {
 		}
 	}
 	return nil
+}
+
+// visiblePacts sind die Pakte, die playerID sehen darf: bei geheimen
+// Bündnissen bis zum Partieende nur die eigenen. Brüche bleiben öffentlich.
+func (g *Game) visiblePacts(playerID string) []Pact {
+	out := []Pact{}
+	for _, p := range g.Pacts {
+		if !g.Rules.SecretPacts || g.Phase == PhaseFinished || p.has(playerID) {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // pactActive: Gilt zwischen a und b in der laufenden Runde ein Pakt?

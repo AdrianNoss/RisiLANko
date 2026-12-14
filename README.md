@@ -32,7 +32,7 @@
 - **Auswertung nach der Partie:** Rangliste und Grafen über Gebiete, Armeen, Nachschub, Verluste und Eroberungen für alle
 - **Rangliste des Abends:** Siege, Eroberungen und Titel wie „Rambo des Abends“ über alle Partien, bleibt über Neustarts erhalten
 - **Feldpost:** Chat an alle, ans Team oder privat, als einfahrbares Fenster
-- **Bündnisse:** Waffenstillstand zwischen zwei Feldherren für ein paar Runden; wer ihn bricht, steht für alle sichtbar als Paktbrecher da
+- **Bündnisse:** Waffenstillstand zwischen zwei Feldherren für ein paar Runden, öffentlich oder geheim; wer ihn bricht, steht für alle sichtbar als Paktbrecher da
 - **Sprecher und Klang:** Ansagen eines englischen Sprechers (Text auch auf Deutsch), Kampflärm und Marschmusik oder eigene Musik per Upload im Admin-Panel, alles abschaltbar
 - **Sessions mit Passwort** und ein **interner Modus**, in dem nur Eingeladene den Server sehen
 - **Admin-Panel** für Sessions, Voreinstellungen, Spielvarianten, Spielregeln, Würfeltabelle, Landkarten (mit Hochladen und Karteneditor) und Musik; alles übersteht Neustarts
@@ -202,6 +202,10 @@ Zwei Feldherren können einen Waffenstillstand schließen. Im Fenster „Bündni
 
 Ein Pakt, der in der Aufstellung oder Verstärkung geschlossen wird, gilt ab dieser Runde, sonst ab der nächsten. So kann niemand annehmen, während der andere schon einen Angriff auf ihn geplant hat. Gesperrt ist im Pakt nichts: Wer seinen Partner trotzdem angreift (auch per Vorstoß), bricht den Pakt. Der Bruch wird beim Ausmarsch für alle aufgedeckt, bei einem verdeckten Vorstoß erst, wenn er losläuft: Die Leiste „Die Angriffe stehen fest“ nennt ihn, der Sprecher ruft „Verrat!“, der Bericht vermerkt ihn, und der Paktbrecher trägt für den Rest der Partie ein gesprengtes Kettenglied in der Feldherrenleiste. Alle Brüche stehen im Fenster unter „Gebrochene Pakte“. Wer beim Planen einen Paktpartner angreifen will, sieht die Ziele rot gestrichelt und bekommt eine Warnung. Greifen sich beide Partner an, sind beide Paktbrecher. In Teampartien gibt es Pakte nur zwischen verschiedenen Teams.
 
+Im Admin-Panel lassen sich die Bündnisse auf **geheim** stellen (Spielvarianten, „Bündnisse geheim“, gilt ab der nächsten Partie). Dann sehen einen Pakt nur die beiden Partner: im Fenster und als Kettenglied in der Feldherrenleiste. Alle anderen merken nichts davon, bis einer der beiden den Pakt bricht; der Verrat wird genauso aufgedeckt wie bei öffentlichen Bündnissen. Zum Partieende werden alle Pakte offengelegt.
+
+<p align="center"><img src="docs/screenshots/admin-varianten.jpg" alt="Admin-Panel, Spielvarianten mit dem Schalter Bündnisse geheim" width="40%"></p>
+
 <p align="center"><img src="docs/screenshots/buendnisse.jpg" alt="Fenster Bündnisse mit einem geschlossenen Pakt und einem Angebot" width="90%"></p>
 
 ### Siegesfeier
@@ -267,7 +271,7 @@ Schlachtlärm, Musketen, Kanonen und Musik entstehen im Browser; Schreie und Jub
 Unter `/admin` stellt der Admin alles für den Abend ein. Jeder Block hat einen eigenen Speichern-Knopf. Alles Gespeicherte liegt in `einstellungen.json` im Datenordner (`RISILANKO_DATA_DIR`) und übersteht Neustarts.
 
 - **Voreinstellungen:** eingebaut sind „Standard“, „Schnelle Runde“ (90 s je Phase, Auto-Würfeln nach 5 s, kleine Kämpfe unter 5 Armeen ohne Knopf, Rundenlimit 8) und „Langer Abend“ (300 s je Phase, keine Grenze für Bestätigungen, Rundenlimit 20). Den aktuellen Stand kann man als eigene Voreinstellung speichern, später laden, überschreiben, umbenennen oder löschen.
-- **Spielvarianten:** Rundenlimit, Geheime Missionen, Teams, KI-Gegner und Bündnisse an oder aus; Spanne und Startwert des Rundenlimits; welche Missionsarten verteilt werden und wie groß die Ziele sind.
+- **Spielvarianten:** Rundenlimit, Geheime Missionen, Teams, KI-Gegner und Bündnisse an oder aus, Bündnisse öffentlich oder geheim; Spanne und Startwert des Rundenlimits; welche Missionsarten verteilt werden und wie groß die Ziele sind.
 - **Spielregeln:** Armeen je Kartensatz, Gebietsbonus, Zwangstausch, Mindestnachschub, Verstärkungsgrenze, Vorstöße pro Runde und Startarmeen je Spielerzahl. Gilt ab der nächsten Partie.
 - **Zeiten und Kampfablauf:** Phasenzeiten, Auto-Würfeln, kleine Kämpfe, Bestätigungen, Durchkämpfen; unter „Erweitert“ Rückblick, Blinkzeit und Pause nach Kampfansagen.
 - **Farbwürfel:** Seiten je Auge, Armeegrenzen und Verluste je Farbe.

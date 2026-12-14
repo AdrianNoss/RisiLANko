@@ -72,6 +72,7 @@ interface Rules {
   minReinforcement: number;
   reinforceCap: number;
   noPacts: boolean;
+  secretPacts: boolean;
   missions: MissionRules;
 }
 
@@ -258,6 +259,7 @@ function variantsPanel(s: Settings): HTMLElement {
   const teams = checkField(t('Teampartien'), s.allowTeams);
   const bots = checkField(t('KI-Gegner (Spaziergang, Herausfordernd, Amok)'), s.allowBots, t('KI-Gegner setzt der Gastgeber auf freie Plätze.'));
   const pacts = checkField(t('Bündnisse zwischen Feldherren'), !s.rules.noPacts, t('Aus: Niemand kann in der Partie einen Pakt anbieten.'));
+  const secret = checkField(t('Bündnisse geheim'), s.rules.secretPacts, t('Einen Pakt sehen nur die beiden Partner. Die anderen erfahren erst bei einem Verrat davon, spätestens zum Partieende.'));
   const rMin = numField(t('Rundenlimit: kleinster Wert'), '', s.roundMin, 3, 50);
   const rMax = numField(t('Rundenlimit: größter Wert'), '', s.roundMax, 3, 50);
   const rDef = numField(t('Rundenlimit: Startwert in der Lobby'), t('Der Gastgeber kann den Wert in der Lobby innerhalb der Spanne ändern.'), s.roundDefault, 3, 50);
@@ -273,7 +275,7 @@ function variantsPanel(s: Settings): HTMLElement {
     t('Spielvarianten'),
     t('Weltherrschaft ist immer möglich. Was hier aus ist, kann der Gastgeber in der Lobby nicht wählen.'),
     [
-      h('fieldset', { class: 'setting' }, h('legend', {}, t('Erlaubt in der Lobby')), rounds.el, mission.el, teams.el, bots.el, pacts.el),
+      h('fieldset', { class: 'setting' }, h('legend', {}, t('Erlaubt in der Lobby')), rounds.el, mission.el, teams.el, bots.el, pacts.el, secret.el),
       h('fieldset', { class: 'setting grid3' }, h('legend', {}, t('Rundenlimit')), rMin.el, rMax.el, rDef.el),
       h('fieldset', { class: 'setting' }, h('legend', {}, t('Geheime Missionen: erlaubte Arten')), mTerr.el, mStrong.el, mCont.el, mDestroy.el, tExtra.el, sExtra.el, sArmies.el),
     ],
@@ -289,6 +291,7 @@ function variantsPanel(s: Settings): HTMLElement {
           roundDefault: Number(rDef.input.value),
           rules: {
             noPacts: !pacts.input.checked,
+            secretPacts: secret.input.checked,
             missions: {
               territories: mTerr.input.checked,
               strong: mStrong.input.checked,

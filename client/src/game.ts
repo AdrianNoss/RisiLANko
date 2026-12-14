@@ -1798,6 +1798,7 @@ export class GameScreen {
     const canAct = !!you && !this.me()?.eliminated && this.view.phase !== 'finished';
     const candidates = canAct ? this.view.players.filter((p) => p.id !== me && !p.eliminated && !this.allied(p.id) && !this.pactWith(p.id) && !outgoing.some((o) => o.to === p.id)) : [];
     if (!candidates.some((p) => p.id === this.pactTo)) this.pactTo = candidates[0]?.id ?? '';
+    const secret = !!this.view.rules.secretPacts;
     const mine = pacts.filter((p) => p.a === me || p.b === me).length;
     win.setBadge(incoming.length ? tn(incoming.length, '{n} Angebot', '{n} Angebote') : mine ? String(mine) : '', incoming.length > 0);
 
@@ -1831,8 +1832,9 @@ export class GameScreen {
         ),
       );
     } else {
-      parts.push(h('p', { class: 'hint' }, t('Noch keine Pakte.')));
+      parts.push(h('p', { class: 'hint' }, secret ? t('Du hast keine Pakte.') : t('Noch keine Pakte.')));
     }
+    if (secret && this.view.phase !== 'finished') parts.push(h('p', { class: 'hint pact-secret' }, t('Geheime Bündnisse: Pakte anderer Feldherren siehst du erst, wenn einer gebrochen wird.')));
     for (const o of outgoing) {
       parts.push(h('div', { class: 'row pact-out' }, h('span', {}, ...tNodes('Angebot an {name}: {n} Runden, wartet …', { name: name(o.to), n: o.rounds })), h('button', { onclick: () => send('withdraw', o.to) }, t('Zurückziehen'))));
     }
@@ -1853,7 +1855,17 @@ export class GameScreen {
         ),
       );
     }
-    if (canAct) parts.push(h('p', { class: 'hint pact-rule' }, this.view.phase === 'placement' || this.view.phase === 'reinforce' ? t('Ein Pakt gilt ab dieser Runde. Wer den Partner angreift, bricht ihn, und alle sehen es.') : t('Ein Pakt gilt ab der nächsten Runde. Wer den Partner angreift, bricht ihn, und alle sehen es.')));
+    if (canAct) {
+      const now = this.view.phase === 'placement' || this.view.phase === 'reinforce';
+      const rule = secret
+        ? now
+          ? t('Ein Pakt gilt ab dieser Runde und bleibt geheim. Wer den Partner angreift, bricht ihn, und dann sehen es alle.')
+          : t('Ein Pakt gilt ab der nächsten Runde und bleibt geheim. Wer den Partner angreift, bricht ihn, und dann sehen es alle.')
+        : now
+          ? t('Ein Pakt gilt ab dieser Runde. Wer den Partner angreift, bricht ihn, und alle sehen es.')
+          : t('Ein Pakt gilt ab der nächsten Runde. Wer den Partner angreift, bricht ihn, und alle sehen es.');
+      parts.push(h('p', { class: 'hint pact-rule' }, rule));
+    }
     if (breaches.length) {
       parts.push(
         h('h3', {}, t('Gebrochene Pakte')),

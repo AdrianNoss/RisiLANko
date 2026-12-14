@@ -179,3 +179,34 @@ func TestPactExpires(t *testing.T) {
 		t.Fatalf("Pakt ist nach Runde 2 abgelaufen: Runde %d, %v", g.Round, g.Pacts)
 	}
 }
+
+func TestSecretPactsOnlyPartnersSee(t *testing.T) {
+	g := planningGame(t, 3, nil)
+	g.Rules.SecretPacts = true
+	if err := g.OfferPact("anna", "ben", 3); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.AnswerPact("ben", "anna", true); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"anna", "ben"} {
+		if v := g.ViewFor(id); len(v.Pacts) != 1 || !v.Rules.SecretPacts {
+			t.Fatalf("%s sieht den eigenen Pakt: %+v", id, v.Pacts)
+		}
+	}
+	if v := g.ViewFor("clara"); len(v.Pacts) != 0 {
+		t.Fatal("ein geheimer Pakt bleibt für andere verborgen")
+	}
+	if v := g.ViewFor(""); len(v.Pacts) != 0 {
+		t.Fatal("ein geheimer Pakt bleibt für Zuschauer verborgen")
+	}
+	// Verrat wird öffentlich.
+	g.Breaches = append(g.Breaches, Breach{Round: 2, Player: "anna", Victim: "ben", Target: "x"})
+	if v := g.ViewFor("clara"); len(v.Breaches) != 1 || v.Players[0].Breaches != 1 {
+		t.Fatal("einen Verrat sehen alle")
+	}
+	g.Phase = PhaseFinished
+	if v := g.ViewFor("clara"); len(v.Pacts) != 1 {
+		t.Fatal("nach Partieende werden geheime Pakte aufgedeckt")
+	}
+}
