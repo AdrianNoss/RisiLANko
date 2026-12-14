@@ -1,0 +1,1883 @@
+{
+  "id": "deutschland",
+  "name": "Deutschland",
+  "names": {
+    "en": "Germany"
+  },
+  "maxPlayers": 10,
+  "continents": [
+    {
+      "id": "kueste",
+      "name": "Norddeutsche Küste",
+      "names": {
+        "en": "North German Coast"
+      },
+      "bonus": 4
+    },
+    {
+      "id": "niedersachsen",
+      "name": "Niedersachsen",
+      "names": {
+        "en": "Lower Saxony"
+      },
+      "bonus": 5
+    },
+    {
+      "id": "nrw",
+      "name": "Nordrhein-Westfalen",
+      "names": {
+        "en": "North Rhine-Westphalia"
+      },
+      "bonus": 4
+    },
+    {
+      "id": "suedwesten",
+      "name": "Südwesten",
+      "names": {
+        "en": "The Southwest"
+      },
+      "bonus": 5
+    },
+    {
+      "id": "baden-wuerttemberg",
+      "name": "Baden-Württemberg",
+      "names": {
+        "en": "Baden-Württemberg"
+      },
+      "bonus": 4
+    },
+    {
+      "id": "bayern",
+      "name": "Bayern",
+      "names": {
+        "en": "Bavaria"
+      },
+      "bonus": 5
+    },
+    {
+      "id": "brandenburg",
+      "name": "Berlin und Brandenburg",
+      "names": {
+        "en": "Berlin and Brandenburg"
+      },
+      "bonus": 3
+    },
+    {
+      "id": "sachsen",
+      "name": "Sachsen",
+      "names": {
+        "en": "Saxony"
+      },
+      "bonus": 3
+    },
+    {
+      "id": "mitteldeutschland",
+      "name": "Mitteldeutschland",
+      "names": {
+        "en": "Central Germany"
+      },
+      "bonus": 5
+    }
+  ],
+  "territories": [
+    {
+      "id": "schleswig",
+      "name": "Schleswig",
+      "names": {
+        "en": "Schleswig"
+      },
+      "continent": "kueste",
+      "svgId": "t-schleswig",
+      "labelPos": [
+        936,
+        94
+      ]
+    },
+    {
+      "id": "holstein",
+      "name": "Holstein",
+      "names": {
+        "en": "Holstein"
+      },
+      "continent": "kueste",
+      "svgId": "t-holstein",
+      "labelPos": [
+        991,
+        150
+      ]
+    },
+    {
+      "id": "hamburg",
+      "name": "Hamburg",
+      "names": {
+        "en": "Hamburg"
+      },
+      "continent": "kueste",
+      "svgId": "t-hamburg",
+      "labelPos": [
+        976,
+        214
+      ]
+    },
+    {
+      "id": "westmecklenburg",
+      "name": "Westmecklenburg",
+      "names": {
+        "en": "West Mecklenburg"
+      },
+      "continent": "kueste",
+      "svgId": "t-westmecklenburg",
+      "labelPos": [
+        1084,
+        217
+      ]
+    },
+    {
+      "id": "rostock",
+      "name": "Rostock",
+      "names": {
+        "en": "Rostock"
+      },
+      "continent": "kueste",
+      "svgId": "t-rostock",
+      "labelPos": [
+        1148,
+        175
+      ]
+    },
+    {
+      "id": "seenplatte",
+      "name": "Mecklenburgische Seenplatte",
+      "names": {
+        "en": "Mecklenburg Lake District"
+      },
+      "continent": "kueste",
+      "svgId": "t-seenplatte",
+      "labelPos": [
+        1208,
+        218
+      ]
+    },
+    {
+      "id": "vorpommern",
+      "name": "Vorpommern",
+      "names": {
+        "en": "Western Pomerania"
+      },
+      "continent": "kueste",
+      "svgId": "t-vorpommern",
+      "labelPos": [
+        1195,
+        140
+      ]
+    },
+    {
+      "id": "ostfriesland",
+      "name": "Ostfriesland",
+      "names": {
+        "en": "East Frisia"
+      },
+      "continent": "niedersachsen",
+      "svgId": "t-ostfriesland",
+      "labelPos": [
+        791,
+        229
+      ]
+    },
+    {
+      "id": "oldenburger-land",
+      "name": "Oldenburger Land",
+      "names": {
+        "en": "Oldenburg Land"
+      },
+      "continent": "niedersachsen",
+      "svgId": "t-oldenburger-land",
+      "labelPos": [
+        838,
+        289
+      ]
+    },
+    {
+      "id": "emsland",
+      "name": "Emsland und Osnabrück",
+      "names": {
+        "en": "Emsland and Osnabrück"
+      },
+      "continent": "niedersachsen",
+      "svgId": "t-emsland",
+      "labelPos": [
+        777,
+        329
+      ]
+    },
+    {
+      "id": "bremen",
+      "name": "Bremen",
+      "names": {
+        "en": "Bremen"
+      },
+      "continent": "niedersachsen",
+      "svgId": "t-bremen",
+      "labelPos": [
+        881,
+        258
+      ]
+    },
+    {
+      "id": "elbe-weser",
+      "name": "Elbe-Weser-Dreieck",
+      "names": {
+        "en": "Elbe-Weser Triangle"
+      },
+      "continent": "niedersachsen",
+      "svgId": "t-elbe-weser",
+      "labelPos": [
+        908,
+        211
+      ]
+    },
+    {
+      "id": "lueneburger-heide",
+      "name": "Lüneburger Heide",
+      "names": {
+        "en": "Lüneburg Heath"
+      },
+      "continent": "niedersachsen",
+      "svgId": "t-lueneburger-heide",
+      "labelPos": [
+        992,
+        272
+      ]
+    },
+    {
+      "id": "hannover",
+      "name": "Hannover",
+      "names": {
+        "en": "Hanover"
+      },
+      "continent": "niedersachsen",
+      "svgId": "t-hannover",
+      "labelPos": [
+        937,
+        356
+      ]
+    },
+    {
+      "id": "braunschweig",
+      "name": "Braunschweiger Land",
+      "names": {
+        "en": "Brunswick Land"
+      },
+      "continent": "niedersachsen",
+      "svgId": "t-braunschweig",
+      "labelPos": [
+        1022,
+        366
+      ]
+    },
+    {
+      "id": "suedniedersachsen",
+      "name": "Südniedersachsen",
+      "names": {
+        "en": "Southern Lower Saxony"
+      },
+      "continent": "niedersachsen",
+      "svgId": "t-suedniedersachsen",
+      "labelPos": [
+        978,
+        433
+      ]
+    },
+    {
+      "id": "muensterland",
+      "name": "Münsterland",
+      "names": {
+        "en": "Münsterland"
+      },
+      "continent": "nrw",
+      "svgId": "t-muensterland",
+      "labelPos": [
+        785,
+        400
+      ]
+    },
+    {
+      "id": "ostwestfalen",
+      "name": "Ostwestfalen-Lippe",
+      "names": {
+        "en": "East Westphalia-Lippe"
+      },
+      "continent": "nrw",
+      "svgId": "t-ostwestfalen",
+      "labelPos": [
+        880,
+        411
+      ]
+    },
+    {
+      "id": "ruhrgebiet",
+      "name": "Ruhrgebiet",
+      "names": {
+        "en": "Ruhr"
+      },
+      "continent": "nrw",
+      "svgId": "t-ruhrgebiet",
+      "labelPos": [
+        767,
+        457
+      ]
+    },
+    {
+      "id": "niederrhein",
+      "name": "Niederrhein",
+      "names": {
+        "en": "Lower Rhine"
+      },
+      "continent": "nrw",
+      "svgId": "t-niederrhein",
+      "labelPos": [
+        705,
+        448
+      ]
+    },
+    {
+      "id": "koeln-aachen",
+      "name": "Köln und Aachen",
+      "names": {
+        "en": "Cologne and Aachen"
+      },
+      "continent": "nrw",
+      "svgId": "t-koeln-aachen",
+      "labelPos": [
+        721,
+        553
+      ]
+    },
+    {
+      "id": "bergisches-land",
+      "name": "Bergisches Land",
+      "names": {
+        "en": "Bergisches Land"
+      },
+      "continent": "nrw",
+      "svgId": "t-bergisches-land",
+      "labelPos": [
+        779,
+        506
+      ]
+    },
+    {
+      "id": "sauerland",
+      "name": "Sauerland und Siegerland",
+      "names": {
+        "en": "Sauerland and Siegerland"
+      },
+      "continent": "nrw",
+      "svgId": "t-sauerland",
+      "labelPos": [
+        844,
+        480
+      ]
+    },
+    {
+      "id": "nordhessen",
+      "name": "Nordhessen",
+      "names": {
+        "en": "North Hesse"
+      },
+      "continent": "suedwesten",
+      "svgId": "t-nordhessen",
+      "labelPos": [
+        936,
+        516
+      ]
+    },
+    {
+      "id": "mittelhessen",
+      "name": "Mittelhessen",
+      "names": {
+        "en": "Central Hesse"
+      },
+      "continent": "suedwesten",
+      "svgId": "t-mittelhessen",
+      "labelPos": [
+        881,
+        558
+      ]
+    },
+    {
+      "id": "rhein-main",
+      "name": "Rhein-Main",
+      "names": {
+        "en": "Rhine-Main"
+      },
+      "continent": "suedwesten",
+      "svgId": "t-rhein-main",
+      "labelPos": [
+        881,
+        626
+      ]
+    },
+    {
+      "id": "eifel-mosel",
+      "name": "Eifel und Mosel",
+      "names": {
+        "en": "Eifel and Moselle"
+      },
+      "continent": "suedwesten",
+      "svgId": "t-eifel-mosel",
+      "labelPos": [
+        732,
+        640
+      ]
+    },
+    {
+      "id": "mittelrhein",
+      "name": "Mittelrhein und Westerwald",
+      "names": {
+        "en": "Middle Rhine and Westerwald"
+      },
+      "continent": "suedwesten",
+      "svgId": "t-mittelrhein",
+      "labelPos": [
+        792,
+        592
+      ]
+    },
+    {
+      "id": "rheinhessen",
+      "name": "Rheinhessen und Nahe",
+      "names": {
+        "en": "Rhenish Hesse and Nahe"
+      },
+      "continent": "suedwesten",
+      "svgId": "t-rheinhessen",
+      "labelPos": [
+        821,
+        671
+      ]
+    },
+    {
+      "id": "pfalz",
+      "name": "Pfalz",
+      "names": {
+        "en": "Palatinate"
+      },
+      "continent": "suedwesten",
+      "svgId": "t-pfalz",
+      "labelPos": [
+        805,
+        729
+      ]
+    },
+    {
+      "id": "saarland",
+      "name": "Saarland",
+      "names": {
+        "en": "Saarland"
+      },
+      "continent": "suedwesten",
+      "svgId": "t-saarland",
+      "labelPos": [
+        746,
+        713
+      ]
+    },
+    {
+      "id": "kurpfalz",
+      "name": "Kurpfalz",
+      "names": {
+        "en": "Electoral Palatinate"
+      },
+      "continent": "baden-wuerttemberg",
+      "svgId": "t-kurpfalz",
+      "labelPos": [
+        925,
+        706
+      ]
+    },
+    {
+      "id": "karlsruhe",
+      "name": "Karlsruhe und Pforzheim",
+      "names": {
+        "en": "Karlsruhe and Pforzheim"
+      },
+      "continent": "baden-wuerttemberg",
+      "svgId": "t-karlsruhe",
+      "labelPos": [
+        861,
+        785
+      ]
+    },
+    {
+      "id": "stuttgart",
+      "name": "Stuttgart",
+      "names": {
+        "en": "Stuttgart"
+      },
+      "continent": "baden-wuerttemberg",
+      "svgId": "t-stuttgart",
+      "labelPos": [
+        921,
+        788
+      ]
+    },
+    {
+      "id": "hohenlohe",
+      "name": "Hohenlohe und Tauberfranken",
+      "names": {
+        "en": "Hohenlohe and Tauber Franconia"
+      },
+      "continent": "baden-wuerttemberg",
+      "svgId": "t-hohenlohe",
+      "labelPos": [
+        960,
+        738
+      ]
+    },
+    {
+      "id": "schwarzwald",
+      "name": "Schwarzwald",
+      "names": {
+        "en": "Black Forest"
+      },
+      "continent": "baden-wuerttemberg",
+      "svgId": "t-schwarzwald",
+      "labelPos": [
+        832,
+        878
+      ]
+    },
+    {
+      "id": "schwaebische-alb",
+      "name": "Schwäbische Alb",
+      "names": {
+        "en": "Swabian Jura"
+      },
+      "continent": "baden-wuerttemberg",
+      "svgId": "t-schwaebische-alb",
+      "labelPos": [
+        988,
+        783
+      ]
+    },
+    {
+      "id": "bodensee",
+      "name": "Bodensee und Oberschwaben",
+      "names": {
+        "en": "Lake Constance and Upper Swabia"
+      },
+      "continent": "baden-wuerttemberg",
+      "svgId": "t-bodensee",
+      "labelPos": [
+        946,
+        897
+      ]
+    },
+    {
+      "id": "unterfranken",
+      "name": "Unterfranken",
+      "names": {
+        "en": "Lower Franconia"
+      },
+      "continent": "bayern",
+      "svgId": "t-unterfranken",
+      "labelPos": [
+        986,
+        631
+      ]
+    },
+    {
+      "id": "oberfranken",
+      "name": "Oberfranken",
+      "names": {
+        "en": "Upper Franconia"
+      },
+      "continent": "bayern",
+      "svgId": "t-oberfranken",
+      "labelPos": [
+        1073,
+        646
+      ]
+    },
+    {
+      "id": "mittelfranken",
+      "name": "Mittelfranken",
+      "names": {
+        "en": "Middle Franconia"
+      },
+      "continent": "bayern",
+      "svgId": "t-mittelfranken",
+      "labelPos": [
+        1027,
+        721
+      ]
+    },
+    {
+      "id": "oberpfalz",
+      "name": "Oberpfalz",
+      "names": {
+        "en": "Upper Palatinate"
+      },
+      "continent": "bayern",
+      "svgId": "t-oberpfalz",
+      "labelPos": [
+        1136,
+        725
+      ]
+    },
+    {
+      "id": "niederbayern",
+      "name": "Niederbayern",
+      "names": {
+        "en": "Lower Bavaria"
+      },
+      "continent": "bayern",
+      "svgId": "t-niederbayern",
+      "labelPos": [
+        1200,
+        795
+      ]
+    },
+    {
+      "id": "muenchen",
+      "name": "München",
+      "names": {
+        "en": "Munich"
+      },
+      "continent": "bayern",
+      "svgId": "t-muenchen",
+      "labelPos": [
+        1098,
+        856
+      ]
+    },
+    {
+      "id": "oberland",
+      "name": "Oberland und Chiemgau",
+      "names": {
+        "en": "Oberland and Chiemgau"
+      },
+      "continent": "bayern",
+      "svgId": "t-oberland",
+      "labelPos": [
+        1161,
+        893
+      ]
+    },
+    {
+      "id": "schwaben",
+      "name": "Schwaben",
+      "names": {
+        "en": "Swabia"
+      },
+      "continent": "bayern",
+      "svgId": "t-schwaben",
+      "labelPos": [
+        1029,
+        830
+      ]
+    },
+    {
+      "id": "allgaeu",
+      "name": "Allgäu",
+      "names": {
+        "en": "Allgäu"
+      },
+      "continent": "bayern",
+      "svgId": "t-allgaeu",
+      "labelPos": [
+        1009,
+        893
+      ]
+    },
+    {
+      "id": "berlin",
+      "name": "Berlin",
+      "names": {
+        "en": "Berlin"
+      },
+      "continent": "brandenburg",
+      "svgId": "t-berlin",
+      "labelPos": [
+        1233,
+        343
+      ]
+    },
+    {
+      "id": "prignitz",
+      "name": "Prignitz und Ruppin",
+      "names": {
+        "en": "Prignitz and Ruppin"
+      },
+      "continent": "brandenburg",
+      "svgId": "t-prignitz",
+      "labelPos": [
+        1206,
+        289
+      ]
+    },
+    {
+      "id": "uckermark",
+      "name": "Uckermark und Barnim",
+      "names": {
+        "en": "Uckermark and Barnim"
+      },
+      "continent": "brandenburg",
+      "svgId": "t-uckermark",
+      "labelPos": [
+        1266,
+        271
+      ]
+    },
+    {
+      "id": "oderland",
+      "name": "Oderland",
+      "names": {
+        "en": "Oderland"
+      },
+      "continent": "brandenburg",
+      "svgId": "t-oderland",
+      "labelPos": [
+        1290,
+        346
+      ]
+    },
+    {
+      "id": "havelland",
+      "name": "Havelland und Fläming",
+      "names": {
+        "en": "Havelland and Fläming"
+      },
+      "continent": "brandenburg",
+      "svgId": "t-havelland",
+      "labelPos": [
+        1182,
+        369
+      ]
+    },
+    {
+      "id": "lausitz",
+      "name": "Lausitz und Spreewald",
+      "names": {
+        "en": "Lusatia and Spreewald"
+      },
+      "continent": "brandenburg",
+      "svgId": "t-lausitz",
+      "labelPos": [
+        1278,
+        428
+      ]
+    },
+    {
+      "id": "leipzig",
+      "name": "Leipziger Land",
+      "names": {
+        "en": "Leipzig Land"
+      },
+      "continent": "sachsen",
+      "svgId": "t-leipzig",
+      "labelPos": [
+        1171,
+        480
+      ]
+    },
+    {
+      "id": "dresden",
+      "name": "Dresden und Elbland",
+      "names": {
+        "en": "Dresden and Elbland"
+      },
+      "continent": "sachsen",
+      "svgId": "t-dresden",
+      "labelPos": [
+        1241,
+        498
+      ]
+    },
+    {
+      "id": "oberlausitz",
+      "name": "Oberlausitz",
+      "names": {
+        "en": "Upper Lusatia"
+      },
+      "continent": "sachsen",
+      "svgId": "t-oberlausitz",
+      "labelPos": [
+        1320,
+        489
+      ]
+    },
+    {
+      "id": "erzgebirge",
+      "name": "Erzgebirge und Vogtland",
+      "names": {
+        "en": "Ore Mountains and Vogtland"
+      },
+      "continent": "sachsen",
+      "svgId": "t-erzgebirge",
+      "labelPos": [
+        1204,
+        548
+      ]
+    },
+    {
+      "id": "altmark",
+      "name": "Altmark",
+      "names": {
+        "en": "Altmark"
+      },
+      "continent": "mitteldeutschland",
+      "svgId": "t-altmark",
+      "labelPos": [
+        1099,
+        318
+      ]
+    },
+    {
+      "id": "magdeburg",
+      "name": "Magdeburger Börde",
+      "names": {
+        "en": "Magdeburg Börde"
+      },
+      "continent": "mitteldeutschland",
+      "svgId": "t-magdeburg",
+      "labelPos": [
+        1091,
+        387
+      ]
+    },
+    {
+      "id": "harz",
+      "name": "Harz",
+      "names": {
+        "en": "Harz"
+      },
+      "continent": "mitteldeutschland",
+      "svgId": "t-harz",
+      "labelPos": [
+        1045,
+        425
+      ]
+    },
+    {
+      "id": "halle",
+      "name": "Halle und Anhalt",
+      "names": {
+        "en": "Halle and Anhalt"
+      },
+      "continent": "mitteldeutschland",
+      "svgId": "t-halle",
+      "labelPos": [
+        1153,
+        426
+      ]
+    },
+    {
+      "id": "thueringer-becken",
+      "name": "Thüringer Becken",
+      "names": {
+        "en": "Thuringian Basin"
+      },
+      "continent": "mitteldeutschland",
+      "svgId": "t-thueringer-becken",
+      "labelPos": [
+        1049,
+        504
+      ]
+    },
+    {
+      "id": "thueringer-wald",
+      "name": "Thüringer Wald",
+      "names": {
+        "en": "Thuringian Forest"
+      },
+      "continent": "mitteldeutschland",
+      "svgId": "t-thueringer-wald",
+      "labelPos": [
+        1053,
+        569
+      ]
+    },
+    {
+      "id": "ostthueringen",
+      "name": "Ostthüringen",
+      "names": {
+        "en": "East Thuringia"
+      },
+      "continent": "mitteldeutschland",
+      "svgId": "t-ostthueringen",
+      "labelPos": [
+        1115,
+        548
+      ]
+    }
+  ],
+  "links": [
+    {
+      "a": "schleswig",
+      "b": "holstein",
+      "type": "land"
+    },
+    {
+      "a": "holstein",
+      "b": "hamburg",
+      "type": "land"
+    },
+    {
+      "a": "holstein",
+      "b": "westmecklenburg",
+      "type": "land"
+    },
+    {
+      "a": "holstein",
+      "b": "elbe-weser",
+      "type": "land"
+    },
+    {
+      "a": "holstein",
+      "b": "lueneburger-heide",
+      "type": "land"
+    },
+    {
+      "a": "hamburg",
+      "b": "elbe-weser",
+      "type": "land"
+    },
+    {
+      "a": "hamburg",
+      "b": "lueneburger-heide",
+      "type": "land"
+    },
+    {
+      "a": "westmecklenburg",
+      "b": "rostock",
+      "type": "land"
+    },
+    {
+      "a": "westmecklenburg",
+      "b": "seenplatte",
+      "type": "land"
+    },
+    {
+      "a": "westmecklenburg",
+      "b": "lueneburger-heide",
+      "type": "land"
+    },
+    {
+      "a": "westmecklenburg",
+      "b": "prignitz",
+      "type": "land"
+    },
+    {
+      "a": "rostock",
+      "b": "seenplatte",
+      "type": "land"
+    },
+    {
+      "a": "rostock",
+      "b": "vorpommern",
+      "type": "land"
+    },
+    {
+      "a": "seenplatte",
+      "b": "vorpommern",
+      "type": "land"
+    },
+    {
+      "a": "seenplatte",
+      "b": "prignitz",
+      "type": "land"
+    },
+    {
+      "a": "seenplatte",
+      "b": "uckermark",
+      "type": "land"
+    },
+    {
+      "a": "vorpommern",
+      "b": "uckermark",
+      "type": "land"
+    },
+    {
+      "a": "ostfriesland",
+      "b": "oldenburger-land",
+      "type": "land"
+    },
+    {
+      "a": "ostfriesland",
+      "b": "emsland",
+      "type": "land"
+    },
+    {
+      "a": "ostfriesland",
+      "b": "bremen",
+      "type": "land"
+    },
+    {
+      "a": "oldenburger-land",
+      "b": "emsland",
+      "type": "land"
+    },
+    {
+      "a": "oldenburger-land",
+      "b": "bremen",
+      "type": "land"
+    },
+    {
+      "a": "oldenburger-land",
+      "b": "hannover",
+      "type": "land"
+    },
+    {
+      "a": "emsland",
+      "b": "muensterland",
+      "type": "land"
+    },
+    {
+      "a": "emsland",
+      "b": "ostwestfalen",
+      "type": "land"
+    },
+    {
+      "a": "bremen",
+      "b": "elbe-weser",
+      "type": "land"
+    },
+    {
+      "a": "bremen",
+      "b": "hannover",
+      "type": "land"
+    },
+    {
+      "a": "elbe-weser",
+      "b": "lueneburger-heide",
+      "type": "land"
+    },
+    {
+      "a": "elbe-weser",
+      "b": "hannover",
+      "type": "land"
+    },
+    {
+      "a": "lueneburger-heide",
+      "b": "hannover",
+      "type": "land"
+    },
+    {
+      "a": "lueneburger-heide",
+      "b": "braunschweig",
+      "type": "land"
+    },
+    {
+      "a": "lueneburger-heide",
+      "b": "prignitz",
+      "type": "land"
+    },
+    {
+      "a": "lueneburger-heide",
+      "b": "altmark",
+      "type": "land"
+    },
+    {
+      "a": "hannover",
+      "b": "braunschweig",
+      "type": "land"
+    },
+    {
+      "a": "hannover",
+      "b": "suedniedersachsen",
+      "type": "land"
+    },
+    {
+      "a": "hannover",
+      "b": "ostwestfalen",
+      "type": "land"
+    },
+    {
+      "a": "braunschweig",
+      "b": "suedniedersachsen",
+      "type": "land"
+    },
+    {
+      "a": "braunschweig",
+      "b": "altmark",
+      "type": "land"
+    },
+    {
+      "a": "braunschweig",
+      "b": "magdeburg",
+      "type": "land"
+    },
+    {
+      "a": "braunschweig",
+      "b": "harz",
+      "type": "land"
+    },
+    {
+      "a": "suedniedersachsen",
+      "b": "ostwestfalen",
+      "type": "land"
+    },
+    {
+      "a": "suedniedersachsen",
+      "b": "nordhessen",
+      "type": "land"
+    },
+    {
+      "a": "suedniedersachsen",
+      "b": "harz",
+      "type": "land"
+    },
+    {
+      "a": "suedniedersachsen",
+      "b": "thueringer-becken",
+      "type": "land"
+    },
+    {
+      "a": "muensterland",
+      "b": "ostwestfalen",
+      "type": "land"
+    },
+    {
+      "a": "muensterland",
+      "b": "ruhrgebiet",
+      "type": "land"
+    },
+    {
+      "a": "muensterland",
+      "b": "niederrhein",
+      "type": "land"
+    },
+    {
+      "a": "muensterland",
+      "b": "sauerland",
+      "type": "land"
+    },
+    {
+      "a": "ostwestfalen",
+      "b": "sauerland",
+      "type": "land"
+    },
+    {
+      "a": "ostwestfalen",
+      "b": "nordhessen",
+      "type": "land"
+    },
+    {
+      "a": "ruhrgebiet",
+      "b": "niederrhein",
+      "type": "land"
+    },
+    {
+      "a": "ruhrgebiet",
+      "b": "bergisches-land",
+      "type": "land"
+    },
+    {
+      "a": "ruhrgebiet",
+      "b": "sauerland",
+      "type": "land"
+    },
+    {
+      "a": "niederrhein",
+      "b": "koeln-aachen",
+      "type": "land"
+    },
+    {
+      "a": "niederrhein",
+      "b": "bergisches-land",
+      "type": "land"
+    },
+    {
+      "a": "koeln-aachen",
+      "b": "bergisches-land",
+      "type": "land"
+    },
+    {
+      "a": "koeln-aachen",
+      "b": "eifel-mosel",
+      "type": "land"
+    },
+    {
+      "a": "koeln-aachen",
+      "b": "mittelrhein",
+      "type": "land"
+    },
+    {
+      "a": "bergisches-land",
+      "b": "sauerland",
+      "type": "land"
+    },
+    {
+      "a": "bergisches-land",
+      "b": "mittelrhein",
+      "type": "land"
+    },
+    {
+      "a": "sauerland",
+      "b": "nordhessen",
+      "type": "land"
+    },
+    {
+      "a": "sauerland",
+      "b": "mittelhessen",
+      "type": "land"
+    },
+    {
+      "a": "sauerland",
+      "b": "mittelrhein",
+      "type": "land"
+    },
+    {
+      "a": "nordhessen",
+      "b": "mittelhessen",
+      "type": "land"
+    },
+    {
+      "a": "nordhessen",
+      "b": "thueringer-becken",
+      "type": "land"
+    },
+    {
+      "a": "nordhessen",
+      "b": "thueringer-wald",
+      "type": "land"
+    },
+    {
+      "a": "mittelhessen",
+      "b": "rhein-main",
+      "type": "land"
+    },
+    {
+      "a": "mittelhessen",
+      "b": "mittelrhein",
+      "type": "land"
+    },
+    {
+      "a": "mittelhessen",
+      "b": "unterfranken",
+      "type": "land"
+    },
+    {
+      "a": "mittelhessen",
+      "b": "thueringer-wald",
+      "type": "land"
+    },
+    {
+      "a": "rhein-main",
+      "b": "mittelrhein",
+      "type": "land"
+    },
+    {
+      "a": "rhein-main",
+      "b": "rheinhessen",
+      "type": "land"
+    },
+    {
+      "a": "rhein-main",
+      "b": "kurpfalz",
+      "type": "land"
+    },
+    {
+      "a": "rhein-main",
+      "b": "unterfranken",
+      "type": "land"
+    },
+    {
+      "a": "eifel-mosel",
+      "b": "mittelrhein",
+      "type": "land"
+    },
+    {
+      "a": "eifel-mosel",
+      "b": "rheinhessen",
+      "type": "land"
+    },
+    {
+      "a": "eifel-mosel",
+      "b": "pfalz",
+      "type": "land"
+    },
+    {
+      "a": "eifel-mosel",
+      "b": "saarland",
+      "type": "land"
+    },
+    {
+      "a": "mittelrhein",
+      "b": "rheinhessen",
+      "type": "land"
+    },
+    {
+      "a": "rheinhessen",
+      "b": "pfalz",
+      "type": "land"
+    },
+    {
+      "a": "pfalz",
+      "b": "saarland",
+      "type": "land"
+    },
+    {
+      "a": "pfalz",
+      "b": "kurpfalz",
+      "type": "land"
+    },
+    {
+      "a": "pfalz",
+      "b": "karlsruhe",
+      "type": "land"
+    },
+    {
+      "a": "kurpfalz",
+      "b": "karlsruhe",
+      "type": "land"
+    },
+    {
+      "a": "kurpfalz",
+      "b": "hohenlohe",
+      "type": "land"
+    },
+    {
+      "a": "kurpfalz",
+      "b": "unterfranken",
+      "type": "land"
+    },
+    {
+      "a": "karlsruhe",
+      "b": "stuttgart",
+      "type": "land"
+    },
+    {
+      "a": "karlsruhe",
+      "b": "hohenlohe",
+      "type": "land"
+    },
+    {
+      "a": "karlsruhe",
+      "b": "schwarzwald",
+      "type": "land"
+    },
+    {
+      "a": "stuttgart",
+      "b": "hohenlohe",
+      "type": "land"
+    },
+    {
+      "a": "stuttgart",
+      "b": "schwaebische-alb",
+      "type": "land"
+    },
+    {
+      "a": "hohenlohe",
+      "b": "schwaebische-alb",
+      "type": "land"
+    },
+    {
+      "a": "hohenlohe",
+      "b": "unterfranken",
+      "type": "land"
+    },
+    {
+      "a": "hohenlohe",
+      "b": "mittelfranken",
+      "type": "land"
+    },
+    {
+      "a": "schwarzwald",
+      "b": "schwaebische-alb",
+      "type": "land"
+    },
+    {
+      "a": "schwarzwald",
+      "b": "bodensee",
+      "type": "land"
+    },
+    {
+      "a": "schwaebische-alb",
+      "b": "bodensee",
+      "type": "land"
+    },
+    {
+      "a": "schwaebische-alb",
+      "b": "mittelfranken",
+      "type": "land"
+    },
+    {
+      "a": "schwaebische-alb",
+      "b": "schwaben",
+      "type": "land"
+    },
+    {
+      "a": "bodensee",
+      "b": "schwaben",
+      "type": "land"
+    },
+    {
+      "a": "bodensee",
+      "b": "allgaeu",
+      "type": "land"
+    },
+    {
+      "a": "unterfranken",
+      "b": "oberfranken",
+      "type": "land"
+    },
+    {
+      "a": "unterfranken",
+      "b": "mittelfranken",
+      "type": "land"
+    },
+    {
+      "a": "unterfranken",
+      "b": "thueringer-wald",
+      "type": "land"
+    },
+    {
+      "a": "oberfranken",
+      "b": "mittelfranken",
+      "type": "land"
+    },
+    {
+      "a": "oberfranken",
+      "b": "oberpfalz",
+      "type": "land"
+    },
+    {
+      "a": "oberfranken",
+      "b": "erzgebirge",
+      "type": "land"
+    },
+    {
+      "a": "oberfranken",
+      "b": "thueringer-wald",
+      "type": "land"
+    },
+    {
+      "a": "oberfranken",
+      "b": "ostthueringen",
+      "type": "land"
+    },
+    {
+      "a": "mittelfranken",
+      "b": "oberpfalz",
+      "type": "land"
+    },
+    {
+      "a": "mittelfranken",
+      "b": "muenchen",
+      "type": "land"
+    },
+    {
+      "a": "mittelfranken",
+      "b": "schwaben",
+      "type": "land"
+    },
+    {
+      "a": "oberpfalz",
+      "b": "niederbayern",
+      "type": "land"
+    },
+    {
+      "a": "oberpfalz",
+      "b": "muenchen",
+      "type": "land"
+    },
+    {
+      "a": "niederbayern",
+      "b": "muenchen",
+      "type": "land"
+    },
+    {
+      "a": "niederbayern",
+      "b": "oberland",
+      "type": "land"
+    },
+    {
+      "a": "muenchen",
+      "b": "oberland",
+      "type": "land"
+    },
+    {
+      "a": "muenchen",
+      "b": "schwaben",
+      "type": "land"
+    },
+    {
+      "a": "muenchen",
+      "b": "allgaeu",
+      "type": "land"
+    },
+    {
+      "a": "oberland",
+      "b": "allgaeu",
+      "type": "land"
+    },
+    {
+      "a": "schwaben",
+      "b": "allgaeu",
+      "type": "land"
+    },
+    {
+      "a": "berlin",
+      "b": "prignitz",
+      "type": "land"
+    },
+    {
+      "a": "berlin",
+      "b": "uckermark",
+      "type": "land"
+    },
+    {
+      "a": "berlin",
+      "b": "oderland",
+      "type": "land"
+    },
+    {
+      "a": "berlin",
+      "b": "havelland",
+      "type": "land"
+    },
+    {
+      "a": "berlin",
+      "b": "lausitz",
+      "type": "land"
+    },
+    {
+      "a": "prignitz",
+      "b": "uckermark",
+      "type": "land"
+    },
+    {
+      "a": "prignitz",
+      "b": "havelland",
+      "type": "land"
+    },
+    {
+      "a": "prignitz",
+      "b": "altmark",
+      "type": "land"
+    },
+    {
+      "a": "uckermark",
+      "b": "oderland",
+      "type": "land"
+    },
+    {
+      "a": "oderland",
+      "b": "lausitz",
+      "type": "land"
+    },
+    {
+      "a": "havelland",
+      "b": "lausitz",
+      "type": "land"
+    },
+    {
+      "a": "havelland",
+      "b": "altmark",
+      "type": "land"
+    },
+    {
+      "a": "havelland",
+      "b": "magdeburg",
+      "type": "land"
+    },
+    {
+      "a": "havelland",
+      "b": "halle",
+      "type": "land"
+    },
+    {
+      "a": "lausitz",
+      "b": "leipzig",
+      "type": "land"
+    },
+    {
+      "a": "lausitz",
+      "b": "dresden",
+      "type": "land"
+    },
+    {
+      "a": "lausitz",
+      "b": "oberlausitz",
+      "type": "land"
+    },
+    {
+      "a": "lausitz",
+      "b": "halle",
+      "type": "land"
+    },
+    {
+      "a": "leipzig",
+      "b": "dresden",
+      "type": "land"
+    },
+    {
+      "a": "leipzig",
+      "b": "erzgebirge",
+      "type": "land"
+    },
+    {
+      "a": "leipzig",
+      "b": "halle",
+      "type": "land"
+    },
+    {
+      "a": "leipzig",
+      "b": "ostthueringen",
+      "type": "land"
+    },
+    {
+      "a": "dresden",
+      "b": "oberlausitz",
+      "type": "land"
+    },
+    {
+      "a": "dresden",
+      "b": "erzgebirge",
+      "type": "land"
+    },
+    {
+      "a": "erzgebirge",
+      "b": "ostthueringen",
+      "type": "land"
+    },
+    {
+      "a": "altmark",
+      "b": "magdeburg",
+      "type": "land"
+    },
+    {
+      "a": "magdeburg",
+      "b": "harz",
+      "type": "land"
+    },
+    {
+      "a": "magdeburg",
+      "b": "halle",
+      "type": "land"
+    },
+    {
+      "a": "harz",
+      "b": "halle",
+      "type": "land"
+    },
+    {
+      "a": "harz",
+      "b": "thueringer-becken",
+      "type": "land"
+    },
+    {
+      "a": "halle",
+      "b": "thueringer-becken",
+      "type": "land"
+    },
+    {
+      "a": "halle",
+      "b": "ostthueringen",
+      "type": "land"
+    },
+    {
+      "a": "thueringer-becken",
+      "b": "thueringer-wald",
+      "type": "land"
+    },
+    {
+      "a": "thueringer-becken",
+      "b": "ostthueringen",
+      "type": "land"
+    },
+    {
+      "a": "thueringer-wald",
+      "b": "ostthueringen",
+      "type": "land"
+    }
+  ],
+  "missions": [
+    {
+      "id": "hanse",
+      "name": "Die Hanse",
+      "names": {
+        "en": "The Hanseatic League"
+      },
+      "territories": [
+        "hamburg",
+        "bremen",
+        "holstein",
+        "westmecklenburg",
+        "rostock",
+        "vorpommern",
+        "lueneburger-heide",
+        "koeln-aachen"
+      ],
+      "text": "Die Hanse: Halte Hamburg, Bremen, Holstein, Westmecklenburg, Rostock, Vorpommern, Lüneburger Heide und Köln und Aachen gleichzeitig.",
+      "texts": {
+        "en": "The Hanseatic League: hold Hamburg, Bremen, Holstein, West Mecklenburg, Rostock, Western Pomerania, Lüneburg Heath and Cologne and Aachen at the same time."
+      }
+    },
+    {
+      "id": "rhein",
+      "name": "Am Rhein",
+      "names": {
+        "en": "Along the Rhine"
+      },
+      "territories": [
+        "schwarzwald",
+        "karlsruhe",
+        "kurpfalz",
+        "pfalz",
+        "rheinhessen",
+        "mittelrhein",
+        "koeln-aachen",
+        "niederrhein"
+      ],
+      "text": "Am Rhein: Halte Schwarzwald, Karlsruhe und Pforzheim, Kurpfalz, Pfalz, Rheinhessen und Nahe, Mittelrhein und Westerwald, Köln und Aachen und Niederrhein gleichzeitig.",
+      "texts": {
+        "en": "Along the Rhine: hold Black Forest, Karlsruhe and Pforzheim, Electoral Palatinate, Palatinate, Rhenish Hesse and Nahe, Middle Rhine and Westerwald, Cologne and Aachen and Lower Rhine at the same time."
+      }
+    },
+    {
+      "id": "elbe",
+      "name": "Entlang der Elbe",
+      "names": {
+        "en": "Along the Elbe"
+      },
+      "territories": [
+        "dresden",
+        "halle",
+        "magdeburg",
+        "altmark",
+        "prignitz",
+        "lueneburger-heide",
+        "hamburg",
+        "elbe-weser"
+      ],
+      "text": "Entlang der Elbe: Halte Dresden und Elbland, Halle und Anhalt, Magdeburger Börde, Altmark, Prignitz und Ruppin, Lüneburger Heide, Hamburg und Elbe-Weser-Dreieck gleichzeitig.",
+      "texts": {
+        "en": "Along the Elbe: hold Dresden and Elbland, Halle and Anhalt, Magdeburg Börde, Altmark, Prignitz and Ruppin, Lüneburg Heath, Hamburg and Elbe-Weser Triangle at the same time."
+      }
+    },
+    {
+      "id": "donau",
+      "name": "Entlang der Donau",
+      "names": {
+        "en": "Along the Danube"
+      },
+      "territories": [
+        "schwarzwald",
+        "bodensee",
+        "schwaebische-alb",
+        "schwaben",
+        "muenchen",
+        "oberpfalz",
+        "niederbayern"
+      ],
+      "text": "Entlang der Donau: Halte Schwarzwald, Bodensee und Oberschwaben, Schwäbische Alb, Schwaben, München, Oberpfalz und Niederbayern gleichzeitig.",
+      "texts": {
+        "en": "Along the Danube: hold Black Forest, Lake Constance and Upper Swabia, Swabian Jura, Swabia, Munich, Upper Palatinate and Lower Bavaria at the same time."
+      }
+    },
+    {
+      "id": "grossstaedte",
+      "name": "Die großen Städte",
+      "names": {
+        "en": "The big cities"
+      },
+      "territories": [
+        "berlin",
+        "hamburg",
+        "muenchen",
+        "koeln-aachen",
+        "rhein-main",
+        "stuttgart",
+        "leipzig"
+      ],
+      "text": "Die großen Städte: Halte Berlin, Hamburg, München, Köln und Aachen, Rhein-Main, Stuttgart und Leipziger Land gleichzeitig.",
+      "texts": {
+        "en": "The big cities: hold Berlin, Hamburg, Munich, Cologne and Aachen, Rhine-Main, Stuttgart and Leipzig Land at the same time."
+      }
+    },
+    {
+      "id": "mitte",
+      "name": "Die Mitte Deutschlands",
+      "names": {
+        "en": "The heart of Germany"
+      },
+      "territories": [
+        "nordhessen",
+        "mittelhessen",
+        "suedniedersachsen",
+        "harz",
+        "thueringer-becken",
+        "thueringer-wald",
+        "unterfranken"
+      ],
+      "text": "Die Mitte Deutschlands: Halte Nordhessen, Mittelhessen, Südniedersachsen, Harz, Thüringer Becken, Thüringer Wald und Unterfranken gleichzeitig.",
+      "texts": {
+        "en": "The heart of Germany: hold North Hesse, Central Hesse, Southern Lower Saxony, Harz, Thuringian Basin, Thuringian Forest and Lower Franconia at the same time."
+      }
+    },
+    {
+      "id": "sueden",
+      "name": "Der tiefe Süden",
+      "names": {
+        "en": "The deep south"
+      },
+      "territories": [
+        "schwarzwald",
+        "bodensee",
+        "allgaeu",
+        "oberland",
+        "muenchen",
+        "schwaben"
+      ],
+      "text": "Der tiefe Süden: Halte Schwarzwald, Bodensee und Oberschwaben, Allgäu, Oberland und Chiemgau, München und Schwaben gleichzeitig.",
+      "texts": {
+        "en": "The deep south: hold Black Forest, Lake Constance and Upper Swabia, Allgäu, Oberland and Chiemgau, Munich and Swabia at the same time."
+      }
+    },
+    {
+      "id": "wein",
+      "name": "Die Weinbaugebiete",
+      "names": {
+        "en": "The wine regions"
+      },
+      "territories": [
+        "pfalz",
+        "rheinhessen",
+        "eifel-mosel",
+        "mittelrhein",
+        "rhein-main",
+        "unterfranken",
+        "halle",
+        "dresden"
+      ],
+      "text": "Die Weinbaugebiete: Halte Pfalz, Rheinhessen und Nahe, Eifel und Mosel, Mittelrhein und Westerwald, Rhein-Main, Unterfranken, Halle und Anhalt und Dresden und Elbland gleichzeitig.",
+      "texts": {
+        "en": "The wine regions: hold Palatinate, Rhenish Hesse and Nahe, Eifel and Moselle, Middle Rhine and Westerwald, Rhine-Main, Lower Franconia, Halle and Anhalt and Dresden and Elbland at the same time."
+      }
+    },
+    {
+      "id": "kohle",
+      "name": "Kohle und Stahl",
+      "names": {
+        "en": "Coal and steel"
+      },
+      "territories": [
+        "ruhrgebiet",
+        "saarland",
+        "koeln-aachen",
+        "lausitz",
+        "halle",
+        "leipzig",
+        "erzgebirge"
+      ],
+      "text": "Kohle und Stahl: Halte Ruhrgebiet, Saarland, Köln und Aachen, Lausitz und Spreewald, Halle und Anhalt, Leipziger Land und Erzgebirge und Vogtland gleichzeitig.",
+      "texts": {
+        "en": "Coal and steel: hold Ruhr, Saarland, Cologne and Aachen, Lusatia and Spreewald, Halle and Anhalt, Leipzig Land and Ore Mountains and Vogtland at the same time."
+      }
+    }
+  ]
+}

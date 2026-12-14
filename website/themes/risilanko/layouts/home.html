@@ -94,7 +94,24 @@
   </div>
 </section>
 
-<section class="sheet alt" id="gallery">
+<section class="sheet alt" id="bonus">
+  <div class="wrap">
+    {{ partial "head.html" (dict "eyebrow" (T "bonus_eyebrow") "title" (T "bonus_title") "lead" (T "bonus_lead")) }}
+    <div class="bonus">
+    {{- range hugo.Data.bonus }}
+      <article class="card bonus-card">
+        <figure class="framed">{{ partial "shot.html" (dict "name" .shot "alt" (partial "tr.html" .alt)) }}</figure>
+        <h3>{{ partial "tr.html" .title }}</h3>
+        <p>{{ partial "tr.html" .text }}</p>
+        <p class="muted">{{ T "bonus_missions" }}</p>
+        <ul class="ticks">{{ range partial "tr.html" .missions }}<li>{{ . }}</li>{{ end }}</ul>
+      </article>
+    {{- end }}
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="gallery">
   <div class="wrap">
     {{ partial "head.html" (dict "eyebrow" (T "gallery_eyebrow") "title" (T "gallery_title") "lead" (T "gallery_lead")) }}
     <div class="gallery">
@@ -105,7 +122,7 @@
   </div>
 </section>
 
-<section class="sheet" id="install">
+<section class="sheet alt" id="install">
   <div class="wrap">
     {{ partial "head.html" (dict "eyebrow" (T "install_eyebrow") "title" (T "install_title") "lead" (T "install_lead")) }}
     <div class="steps">
@@ -124,7 +141,7 @@
   </div>
 </section>
 
-<section class="sheet alt" id="free">
+<section class="sheet" id="free">
   <div class="wrap free">
     <img src="{{ "img/logo.png" | relURL }}" alt="" width="140" height="140" loading="lazy">
     <div>

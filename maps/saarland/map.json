@@ -1,0 +1,1499 @@
+{
+  "id": "saarland",
+  "name": "Saarland",
+  "names": {
+    "en": "Saarland"
+  },
+  "maxPlayers": 10,
+  "continents": [
+    {
+      "id": "saarbruecken",
+      "name": "Regionalverband Saarbrücken",
+      "names": {
+        "en": "Greater Saarbrücken"
+      },
+      "bonus": 6
+    },
+    {
+      "id": "saarlouis",
+      "name": "Kreis Saarlouis",
+      "names": {
+        "en": "Saarlouis District"
+      },
+      "bonus": 7
+    },
+    {
+      "id": "merzig-wadern",
+      "name": "Kreis Merzig-Wadern",
+      "names": {
+        "en": "Merzig-Wadern District"
+      },
+      "bonus": 4
+    },
+    {
+      "id": "neunkirchen",
+      "name": "Kreis Neunkirchen",
+      "names": {
+        "en": "Neunkirchen District"
+      },
+      "bonus": 5
+    },
+    {
+      "id": "saarpfalz",
+      "name": "Saarpfalz-Kreis",
+      "names": {
+        "en": "Saarpfalz District"
+      },
+      "bonus": 4
+    },
+    {
+      "id": "st-wendel",
+      "name": "Kreis St. Wendel",
+      "names": {
+        "en": "St. Wendel District"
+      },
+      "bonus": 4
+    }
+  ],
+  "territories": [
+    {
+      "id": "saarbruecken",
+      "name": "Saarbrücken",
+      "names": {
+        "en": "Saarbrücken"
+      },
+      "continent": "saarbruecken",
+      "svgId": "t-saarbruecken",
+      "labelPos": [
+        1237,
+        739
+      ]
+    },
+    {
+      "id": "voelklingen",
+      "name": "Völklingen",
+      "names": {
+        "en": "Völklingen"
+      },
+      "continent": "saarbruecken",
+      "svgId": "t-voelklingen",
+      "labelPos": [
+        954,
+        810
+      ]
+    },
+    {
+      "id": "puettlingen",
+      "name": "Püttlingen",
+      "names": {
+        "en": "Püttlingen"
+      },
+      "continent": "saarbruecken",
+      "svgId": "t-puettlingen",
+      "labelPos": [
+        1106,
+        664
+      ]
+    },
+    {
+      "id": "riegelsberg",
+      "name": "Riegelsberg",
+      "names": {
+        "en": "Riegelsberg"
+      },
+      "continent": "saarbruecken",
+      "svgId": "t-riegelsberg",
+      "labelPos": [
+        1168,
+        621
+      ]
+    },
+    {
+      "id": "heusweiler",
+      "name": "Heusweiler",
+      "names": {
+        "en": "Heusweiler"
+      },
+      "continent": "saarbruecken",
+      "svgId": "t-heusweiler",
+      "labelPos": [
+        1156,
+        555
+      ]
+    },
+    {
+      "id": "quierschied",
+      "name": "Quierschied und Friedrichsthal",
+      "names": {
+        "en": "Quierschied and Friedrichsthal"
+      },
+      "continent": "saarbruecken",
+      "svgId": "t-quierschied",
+      "labelPos": [
+        1268,
+        589
+      ]
+    },
+    {
+      "id": "sulzbach",
+      "name": "Sulzbach",
+      "names": {
+        "en": "Sulzbach"
+      },
+      "continent": "saarbruecken",
+      "svgId": "t-sulzbach",
+      "labelPos": [
+        1301,
+        640
+      ]
+    },
+    {
+      "id": "kleinblittersdorf",
+      "name": "Kleinblittersdorf",
+      "names": {
+        "en": "Kleinblittersdorf"
+      },
+      "continent": "saarbruecken",
+      "svgId": "t-kleinblittersdorf",
+      "labelPos": [
+        1296,
+        890
+      ]
+    },
+    {
+      "id": "grossrosseln",
+      "name": "Großrosseln",
+      "names": {
+        "en": "Großrosseln"
+      },
+      "continent": "saarbruecken",
+      "svgId": "t-grossrosseln",
+      "labelPos": [
+        1018,
+        855
+      ]
+    },
+    {
+      "id": "saarlouis",
+      "name": "Saarlouis",
+      "names": {
+        "en": "Saarlouis"
+      },
+      "continent": "saarlouis",
+      "svgId": "t-saarlouis",
+      "labelPos": [
+        948,
+        581
+      ]
+    },
+    {
+      "id": "dillingen",
+      "name": "Dillingen",
+      "names": {
+        "en": "Dillingen"
+      },
+      "continent": "saarlouis",
+      "svgId": "t-dillingen",
+      "labelPos": [
+        916,
+        526
+      ]
+    },
+    {
+      "id": "ensdorf-bous",
+      "name": "Ensdorf und Bous",
+      "names": {
+        "en": "Ensdorf and Bous"
+      },
+      "continent": "saarlouis",
+      "svgId": "t-ensdorf-bous",
+      "labelPos": [
+        982,
+        621
+      ]
+    },
+    {
+      "id": "wadgassen",
+      "name": "Wadgassen",
+      "names": {
+        "en": "Wadgassen"
+      },
+      "continent": "saarlouis",
+      "svgId": "t-wadgassen",
+      "labelPos": [
+        990,
+        717
+      ]
+    },
+    {
+      "id": "ueberherrn",
+      "name": "Überherrn",
+      "names": {
+        "en": "Überherrn"
+      },
+      "continent": "saarlouis",
+      "svgId": "t-ueberherrn",
+      "labelPos": [
+        880,
+        694
+      ]
+    },
+    {
+      "id": "wallerfangen",
+      "name": "Wallerfangen",
+      "names": {
+        "en": "Wallerfangen"
+      },
+      "continent": "saarlouis",
+      "svgId": "t-wallerfangen",
+      "labelPos": [
+        819,
+        605
+      ]
+    },
+    {
+      "id": "rehlingen-siersburg",
+      "name": "Rehlingen-Siersburg",
+      "names": {
+        "en": "Rehlingen-Siersburg"
+      },
+      "continent": "saarlouis",
+      "svgId": "t-rehlingen-siersburg",
+      "labelPos": [
+        818,
+        517
+      ]
+    },
+    {
+      "id": "saarwellingen",
+      "name": "Saarwellingen",
+      "names": {
+        "en": "Saarwellingen"
+      },
+      "continent": "saarlouis",
+      "svgId": "t-saarwellingen",
+      "labelPos": [
+        1006,
+        544
+      ]
+    },
+    {
+      "id": "nalbach",
+      "name": "Nalbach",
+      "names": {
+        "en": "Nalbach"
+      },
+      "continent": "saarlouis",
+      "svgId": "t-nalbach",
+      "labelPos": [
+        991,
+        480
+      ]
+    },
+    {
+      "id": "schwalbach",
+      "name": "Schwalbach",
+      "names": {
+        "en": "Schwalbach"
+      },
+      "continent": "saarlouis",
+      "svgId": "t-schwalbach",
+      "labelPos": [
+        1035,
+        633
+      ]
+    },
+    {
+      "id": "lebach",
+      "name": "Lebach",
+      "names": {
+        "en": "Lebach"
+      },
+      "continent": "saarlouis",
+      "svgId": "t-lebach",
+      "labelPos": [
+        1164,
+        380
+      ]
+    },
+    {
+      "id": "schmelz",
+      "name": "Schmelz",
+      "names": {
+        "en": "Schmelz"
+      },
+      "continent": "saarlouis",
+      "svgId": "t-schmelz",
+      "labelPos": [
+        1044,
+        381
+      ]
+    },
+    {
+      "id": "merzig",
+      "name": "Merzig",
+      "names": {
+        "en": "Merzig"
+      },
+      "continent": "merzig-wadern",
+      "svgId": "t-merzig",
+      "labelPos": [
+        788,
+        379
+      ]
+    },
+    {
+      "id": "mettlach",
+      "name": "Mettlach",
+      "names": {
+        "en": "Mettlach"
+      },
+      "continent": "merzig-wadern",
+      "svgId": "t-mettlach",
+      "labelPos": [
+        707,
+        275
+      ]
+    },
+    {
+      "id": "perl",
+      "name": "Perl",
+      "names": {
+        "en": "Perl"
+      },
+      "continent": "merzig-wadern",
+      "svgId": "t-perl",
+      "labelPos": [
+        553,
+        278
+      ]
+    },
+    {
+      "id": "beckingen",
+      "name": "Beckingen",
+      "names": {
+        "en": "Beckingen"
+      },
+      "continent": "merzig-wadern",
+      "svgId": "t-beckingen",
+      "labelPos": [
+        941,
+        418
+      ]
+    },
+    {
+      "id": "losheim",
+      "name": "Losheim am See",
+      "names": {
+        "en": "Losheim am See"
+      },
+      "continent": "merzig-wadern",
+      "svgId": "t-losheim",
+      "labelPos": [
+        924,
+        266
+      ]
+    },
+    {
+      "id": "wadern",
+      "name": "Wadern",
+      "names": {
+        "en": "Wadern"
+      },
+      "continent": "merzig-wadern",
+      "svgId": "t-wadern",
+      "labelPos": [
+        1117,
+        208
+      ]
+    },
+    {
+      "id": "weiskirchen",
+      "name": "Weiskirchen",
+      "names": {
+        "en": "Weiskirchen"
+      },
+      "continent": "merzig-wadern",
+      "svgId": "t-weiskirchen",
+      "labelPos": [
+        1008,
+        195
+      ]
+    },
+    {
+      "id": "neunkirchen",
+      "name": "Neunkirchen",
+      "names": {
+        "en": "Neunkirchen"
+      },
+      "continent": "neunkirchen",
+      "svgId": "t-neunkirchen",
+      "labelPos": [
+        1437,
+        548
+      ]
+    },
+    {
+      "id": "spiesen-elversberg",
+      "name": "Spiesen-Elversberg",
+      "names": {
+        "en": "Spiesen-Elversberg"
+      },
+      "continent": "neunkirchen",
+      "svgId": "t-spiesen-elversberg",
+      "labelPos": [
+        1417,
+        615
+      ]
+    },
+    {
+      "id": "schiffweiler",
+      "name": "Schiffweiler",
+      "names": {
+        "en": "Schiffweiler"
+      },
+      "continent": "neunkirchen",
+      "svgId": "t-schiffweiler",
+      "labelPos": [
+        1369,
+        503
+      ]
+    },
+    {
+      "id": "ottweiler",
+      "name": "Ottweiler",
+      "names": {
+        "en": "Ottweiler"
+      },
+      "continent": "neunkirchen",
+      "svgId": "t-ottweiler",
+      "labelPos": [
+        1471,
+        440
+      ]
+    },
+    {
+      "id": "illingen",
+      "name": "Illingen",
+      "names": {
+        "en": "Illingen"
+      },
+      "continent": "neunkirchen",
+      "svgId": "t-illingen",
+      "labelPos": [
+        1262,
+        503
+      ]
+    },
+    {
+      "id": "merchweiler",
+      "name": "Merchweiler",
+      "names": {
+        "en": "Merchweiler"
+      },
+      "continent": "neunkirchen",
+      "svgId": "t-merchweiler",
+      "labelPos": [
+        1299,
+        544
+      ]
+    },
+    {
+      "id": "eppelborn",
+      "name": "Eppelborn",
+      "names": {
+        "en": "Eppelborn"
+      },
+      "continent": "neunkirchen",
+      "svgId": "t-eppelborn",
+      "labelPos": [
+        1197,
+        456
+      ]
+    },
+    {
+      "id": "homburg",
+      "name": "Homburg",
+      "names": {
+        "en": "Homburg"
+      },
+      "continent": "saarpfalz",
+      "svgId": "t-homburg",
+      "labelPos": [
+        1628,
+        570
+      ]
+    },
+    {
+      "id": "bexbach",
+      "name": "Bexbach",
+      "names": {
+        "en": "Bexbach"
+      },
+      "continent": "saarpfalz",
+      "svgId": "t-bexbach",
+      "labelPos": [
+        1534,
+        554
+      ]
+    },
+    {
+      "id": "kirkel",
+      "name": "Kirkel",
+      "names": {
+        "en": "Kirkel"
+      },
+      "continent": "saarpfalz",
+      "svgId": "t-kirkel",
+      "labelPos": [
+        1501,
+        665
+      ]
+    },
+    {
+      "id": "st-ingbert",
+      "name": "St. Ingbert",
+      "names": {
+        "en": "St. Ingbert"
+      },
+      "continent": "saarpfalz",
+      "svgId": "t-st-ingbert",
+      "labelPos": [
+        1393,
+        689
+      ]
+    },
+    {
+      "id": "blieskastel",
+      "name": "Blieskastel",
+      "names": {
+        "en": "Blieskastel"
+      },
+      "continent": "saarpfalz",
+      "svgId": "t-blieskastel",
+      "labelPos": [
+        1501,
+        758
+      ]
+    },
+    {
+      "id": "mandelbachtal",
+      "name": "Mandelbachtal",
+      "names": {
+        "en": "Mandelbachtal"
+      },
+      "continent": "saarpfalz",
+      "svgId": "t-mandelbachtal",
+      "labelPos": [
+        1403,
+        831
+      ]
+    },
+    {
+      "id": "gersheim",
+      "name": "Gersheim",
+      "names": {
+        "en": "Gersheim"
+      },
+      "continent": "saarpfalz",
+      "svgId": "t-gersheim",
+      "labelPos": [
+        1479,
+        900
+      ]
+    },
+    {
+      "id": "st-wendel",
+      "name": "St. Wendel",
+      "names": {
+        "en": "St. Wendel"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-st-wendel",
+      "labelPos": [
+        1412,
+        368
+      ]
+    },
+    {
+      "id": "tholey",
+      "name": "Tholey",
+      "names": {
+        "en": "Tholey"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-tholey",
+      "labelPos": [
+        1240,
+        304
+      ]
+    },
+    {
+      "id": "marpingen",
+      "name": "Marpingen",
+      "names": {
+        "en": "Marpingen"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-marpingen",
+      "labelPos": [
+        1296,
+        381
+      ]
+    },
+    {
+      "id": "oberthal",
+      "name": "Oberthal",
+      "names": {
+        "en": "Oberthal"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-oberthal",
+      "labelPos": [
+        1339,
+        250
+      ]
+    },
+    {
+      "id": "namborn",
+      "name": "Namborn",
+      "names": {
+        "en": "Namborn"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-namborn",
+      "labelPos": [
+        1421,
+        255
+      ]
+    },
+    {
+      "id": "freisen",
+      "name": "Freisen",
+      "names": {
+        "en": "Freisen"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-freisen",
+      "labelPos": [
+        1501,
+        212
+      ]
+    },
+    {
+      "id": "nohfelden",
+      "name": "Nohfelden",
+      "names": {
+        "en": "Nohfelden"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-nohfelden",
+      "labelPos": [
+        1313,
+        155
+      ]
+    },
+    {
+      "id": "nonnweiler",
+      "name": "Nonnweiler",
+      "names": {
+        "en": "Nonnweiler"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-nonnweiler",
+      "labelPos": [
+        1213,
+        109
+      ]
+    }
+  ],
+  "links": [
+    {
+      "a": "saarbruecken",
+      "b": "voelklingen",
+      "type": "land"
+    },
+    {
+      "a": "saarbruecken",
+      "b": "puettlingen",
+      "type": "land"
+    },
+    {
+      "a": "saarbruecken",
+      "b": "riegelsberg",
+      "type": "land"
+    },
+    {
+      "a": "saarbruecken",
+      "b": "heusweiler",
+      "type": "land"
+    },
+    {
+      "a": "saarbruecken",
+      "b": "quierschied",
+      "type": "land"
+    },
+    {
+      "a": "saarbruecken",
+      "b": "sulzbach",
+      "type": "land"
+    },
+    {
+      "a": "saarbruecken",
+      "b": "kleinblittersdorf",
+      "type": "land"
+    },
+    {
+      "a": "saarbruecken",
+      "b": "grossrosseln",
+      "type": "land"
+    },
+    {
+      "a": "saarbruecken",
+      "b": "st-ingbert",
+      "type": "land"
+    },
+    {
+      "a": "saarbruecken",
+      "b": "mandelbachtal",
+      "type": "land"
+    },
+    {
+      "a": "voelklingen",
+      "b": "puettlingen",
+      "type": "land"
+    },
+    {
+      "a": "voelklingen",
+      "b": "grossrosseln",
+      "type": "land"
+    },
+    {
+      "a": "voelklingen",
+      "b": "ensdorf-bous",
+      "type": "land"
+    },
+    {
+      "a": "voelklingen",
+      "b": "wadgassen",
+      "type": "land"
+    },
+    {
+      "a": "puettlingen",
+      "b": "riegelsberg",
+      "type": "land"
+    },
+    {
+      "a": "puettlingen",
+      "b": "heusweiler",
+      "type": "land"
+    },
+    {
+      "a": "puettlingen",
+      "b": "ensdorf-bous",
+      "type": "land"
+    },
+    {
+      "a": "puettlingen",
+      "b": "schwalbach",
+      "type": "land"
+    },
+    {
+      "a": "riegelsberg",
+      "b": "heusweiler",
+      "type": "land"
+    },
+    {
+      "a": "heusweiler",
+      "b": "quierschied",
+      "type": "land"
+    },
+    {
+      "a": "heusweiler",
+      "b": "saarwellingen",
+      "type": "land"
+    },
+    {
+      "a": "heusweiler",
+      "b": "lebach",
+      "type": "land"
+    },
+    {
+      "a": "heusweiler",
+      "b": "illingen",
+      "type": "land"
+    },
+    {
+      "a": "heusweiler",
+      "b": "eppelborn",
+      "type": "land"
+    },
+    {
+      "a": "quierschied",
+      "b": "sulzbach",
+      "type": "land"
+    },
+    {
+      "a": "quierschied",
+      "b": "neunkirchen",
+      "type": "land"
+    },
+    {
+      "a": "quierschied",
+      "b": "spiesen-elversberg",
+      "type": "land"
+    },
+    {
+      "a": "quierschied",
+      "b": "schiffweiler",
+      "type": "land"
+    },
+    {
+      "a": "quierschied",
+      "b": "illingen",
+      "type": "land"
+    },
+    {
+      "a": "quierschied",
+      "b": "merchweiler",
+      "type": "land"
+    },
+    {
+      "a": "sulzbach",
+      "b": "spiesen-elversberg",
+      "type": "land"
+    },
+    {
+      "a": "sulzbach",
+      "b": "st-ingbert",
+      "type": "land"
+    },
+    {
+      "a": "kleinblittersdorf",
+      "b": "mandelbachtal",
+      "type": "land"
+    },
+    {
+      "a": "saarlouis",
+      "b": "dillingen",
+      "type": "land"
+    },
+    {
+      "a": "saarlouis",
+      "b": "ensdorf-bous",
+      "type": "land"
+    },
+    {
+      "a": "saarlouis",
+      "b": "wadgassen",
+      "type": "land"
+    },
+    {
+      "a": "saarlouis",
+      "b": "ueberherrn",
+      "type": "land"
+    },
+    {
+      "a": "saarlouis",
+      "b": "wallerfangen",
+      "type": "land"
+    },
+    {
+      "a": "saarlouis",
+      "b": "saarwellingen",
+      "type": "land"
+    },
+    {
+      "a": "saarlouis",
+      "b": "schwalbach",
+      "type": "land"
+    },
+    {
+      "a": "dillingen",
+      "b": "wallerfangen",
+      "type": "land"
+    },
+    {
+      "a": "dillingen",
+      "b": "rehlingen-siersburg",
+      "type": "land"
+    },
+    {
+      "a": "dillingen",
+      "b": "saarwellingen",
+      "type": "land"
+    },
+    {
+      "a": "dillingen",
+      "b": "nalbach",
+      "type": "land"
+    },
+    {
+      "a": "dillingen",
+      "b": "beckingen",
+      "type": "land"
+    },
+    {
+      "a": "ensdorf-bous",
+      "b": "wadgassen",
+      "type": "land"
+    },
+    {
+      "a": "ensdorf-bous",
+      "b": "schwalbach",
+      "type": "land"
+    },
+    {
+      "a": "wadgassen",
+      "b": "ueberherrn",
+      "type": "land"
+    },
+    {
+      "a": "ueberherrn",
+      "b": "wallerfangen",
+      "type": "land"
+    },
+    {
+      "a": "wallerfangen",
+      "b": "rehlingen-siersburg",
+      "type": "land"
+    },
+    {
+      "a": "rehlingen-siersburg",
+      "b": "merzig",
+      "type": "land"
+    },
+    {
+      "a": "rehlingen-siersburg",
+      "b": "beckingen",
+      "type": "land"
+    },
+    {
+      "a": "saarwellingen",
+      "b": "nalbach",
+      "type": "land"
+    },
+    {
+      "a": "saarwellingen",
+      "b": "schwalbach",
+      "type": "land"
+    },
+    {
+      "a": "saarwellingen",
+      "b": "lebach",
+      "type": "land"
+    },
+    {
+      "a": "nalbach",
+      "b": "lebach",
+      "type": "land"
+    },
+    {
+      "a": "nalbach",
+      "b": "schmelz",
+      "type": "land"
+    },
+    {
+      "a": "nalbach",
+      "b": "beckingen",
+      "type": "land"
+    },
+    {
+      "a": "lebach",
+      "b": "schmelz",
+      "type": "land"
+    },
+    {
+      "a": "lebach",
+      "b": "eppelborn",
+      "type": "land"
+    },
+    {
+      "a": "lebach",
+      "b": "tholey",
+      "type": "land"
+    },
+    {
+      "a": "schmelz",
+      "b": "beckingen",
+      "type": "land"
+    },
+    {
+      "a": "schmelz",
+      "b": "losheim",
+      "type": "land"
+    },
+    {
+      "a": "schmelz",
+      "b": "wadern",
+      "type": "land"
+    },
+    {
+      "a": "schmelz",
+      "b": "tholey",
+      "type": "land"
+    },
+    {
+      "a": "merzig",
+      "b": "mettlach",
+      "type": "land"
+    },
+    {
+      "a": "merzig",
+      "b": "beckingen",
+      "type": "land"
+    },
+    {
+      "a": "merzig",
+      "b": "losheim",
+      "type": "land"
+    },
+    {
+      "a": "mettlach",
+      "b": "perl",
+      "type": "land"
+    },
+    {
+      "a": "mettlach",
+      "b": "losheim",
+      "type": "land"
+    },
+    {
+      "a": "beckingen",
+      "b": "losheim",
+      "type": "land"
+    },
+    {
+      "a": "losheim",
+      "b": "wadern",
+      "type": "land"
+    },
+    {
+      "a": "losheim",
+      "b": "weiskirchen",
+      "type": "land"
+    },
+    {
+      "a": "wadern",
+      "b": "weiskirchen",
+      "type": "land"
+    },
+    {
+      "a": "wadern",
+      "b": "tholey",
+      "type": "land"
+    },
+    {
+      "a": "wadern",
+      "b": "nonnweiler",
+      "type": "land"
+    },
+    {
+      "a": "neunkirchen",
+      "b": "spiesen-elversberg",
+      "type": "land"
+    },
+    {
+      "a": "neunkirchen",
+      "b": "schiffweiler",
+      "type": "land"
+    },
+    {
+      "a": "neunkirchen",
+      "b": "ottweiler",
+      "type": "land"
+    },
+    {
+      "a": "neunkirchen",
+      "b": "bexbach",
+      "type": "land"
+    },
+    {
+      "a": "neunkirchen",
+      "b": "kirkel",
+      "type": "land"
+    },
+    {
+      "a": "neunkirchen",
+      "b": "st-ingbert",
+      "type": "land"
+    },
+    {
+      "a": "spiesen-elversberg",
+      "b": "st-ingbert",
+      "type": "land"
+    },
+    {
+      "a": "schiffweiler",
+      "b": "ottweiler",
+      "type": "land"
+    },
+    {
+      "a": "schiffweiler",
+      "b": "illingen",
+      "type": "land"
+    },
+    {
+      "a": "schiffweiler",
+      "b": "merchweiler",
+      "type": "land"
+    },
+    {
+      "a": "ottweiler",
+      "b": "illingen",
+      "type": "land"
+    },
+    {
+      "a": "ottweiler",
+      "b": "bexbach",
+      "type": "land"
+    },
+    {
+      "a": "ottweiler",
+      "b": "st-wendel",
+      "type": "land"
+    },
+    {
+      "a": "ottweiler",
+      "b": "marpingen",
+      "type": "land"
+    },
+    {
+      "a": "illingen",
+      "b": "merchweiler",
+      "type": "land"
+    },
+    {
+      "a": "illingen",
+      "b": "eppelborn",
+      "type": "land"
+    },
+    {
+      "a": "illingen",
+      "b": "marpingen",
+      "type": "land"
+    },
+    {
+      "a": "eppelborn",
+      "b": "tholey",
+      "type": "land"
+    },
+    {
+      "a": "eppelborn",
+      "b": "marpingen",
+      "type": "land"
+    },
+    {
+      "a": "homburg",
+      "b": "bexbach",
+      "type": "land"
+    },
+    {
+      "a": "homburg",
+      "b": "kirkel",
+      "type": "land"
+    },
+    {
+      "a": "homburg",
+      "b": "blieskastel",
+      "type": "land"
+    },
+    {
+      "a": "bexbach",
+      "b": "kirkel",
+      "type": "land"
+    },
+    {
+      "a": "kirkel",
+      "b": "st-ingbert",
+      "type": "land"
+    },
+    {
+      "a": "kirkel",
+      "b": "blieskastel",
+      "type": "land"
+    },
+    {
+      "a": "st-ingbert",
+      "b": "blieskastel",
+      "type": "land"
+    },
+    {
+      "a": "st-ingbert",
+      "b": "mandelbachtal",
+      "type": "land"
+    },
+    {
+      "a": "blieskastel",
+      "b": "mandelbachtal",
+      "type": "land"
+    },
+    {
+      "a": "blieskastel",
+      "b": "gersheim",
+      "type": "land"
+    },
+    {
+      "a": "mandelbachtal",
+      "b": "gersheim",
+      "type": "land"
+    },
+    {
+      "a": "st-wendel",
+      "b": "marpingen",
+      "type": "land"
+    },
+    {
+      "a": "st-wendel",
+      "b": "oberthal",
+      "type": "land"
+    },
+    {
+      "a": "st-wendel",
+      "b": "namborn",
+      "type": "land"
+    },
+    {
+      "a": "st-wendel",
+      "b": "freisen",
+      "type": "land"
+    },
+    {
+      "a": "tholey",
+      "b": "marpingen",
+      "type": "land"
+    },
+    {
+      "a": "tholey",
+      "b": "oberthal",
+      "type": "land"
+    },
+    {
+      "a": "tholey",
+      "b": "nohfelden",
+      "type": "land"
+    },
+    {
+      "a": "tholey",
+      "b": "nonnweiler",
+      "type": "land"
+    },
+    {
+      "a": "marpingen",
+      "b": "oberthal",
+      "type": "land"
+    },
+    {
+      "a": "oberthal",
+      "b": "namborn",
+      "type": "land"
+    },
+    {
+      "a": "oberthal",
+      "b": "nohfelden",
+      "type": "land"
+    },
+    {
+      "a": "namborn",
+      "b": "freisen",
+      "type": "land"
+    },
+    {
+      "a": "namborn",
+      "b": "nohfelden",
+      "type": "land"
+    },
+    {
+      "a": "freisen",
+      "b": "nohfelden",
+      "type": "land"
+    },
+    {
+      "a": "nohfelden",
+      "b": "nonnweiler",
+      "type": "land"
+    }
+  ],
+  "missions": [
+    {
+      "id": "saar",
+      "name": "Entlang der Saar",
+      "names": {
+        "en": "Along the Saar"
+      },
+      "territories": [
+        "saarbruecken",
+        "voelklingen",
+        "ensdorf-bous",
+        "saarlouis",
+        "dillingen",
+        "beckingen",
+        "merzig",
+        "mettlach"
+      ],
+      "text": "Entlang der Saar: Halte Saarbrücken, Völklingen, Ensdorf und Bous, Saarlouis, Dillingen, Beckingen, Merzig und Mettlach gleichzeitig.",
+      "texts": {
+        "en": "Along the Saar: hold Saarbrücken, Völklingen, Ensdorf and Bous, Saarlouis, Dillingen, Beckingen, Merzig and Mettlach at the same time."
+      }
+    },
+    {
+      "id": "blies",
+      "name": "Entlang der Blies",
+      "names": {
+        "en": "Along the Blies"
+      },
+      "territories": [
+        "st-wendel",
+        "ottweiler",
+        "neunkirchen",
+        "kirkel",
+        "homburg",
+        "blieskastel",
+        "gersheim"
+      ],
+      "text": "Entlang der Blies: Halte St. Wendel, Ottweiler, Neunkirchen, Kirkel, Homburg, Blieskastel und Gersheim gleichzeitig.",
+      "texts": {
+        "en": "Along the Blies: hold St. Wendel, Ottweiler, Neunkirchen, Kirkel, Homburg, Blieskastel and Gersheim at the same time."
+      }
+    },
+    {
+      "id": "kohle",
+      "name": "Kohle und Stahl",
+      "names": {
+        "en": "Coal and steel"
+      },
+      "territories": [
+        "voelklingen",
+        "neunkirchen",
+        "dillingen",
+        "puettlingen",
+        "quierschied",
+        "sulzbach",
+        "ensdorf-bous",
+        "schiffweiler"
+      ],
+      "text": "Kohle und Stahl: Halte Völklingen, Neunkirchen, Dillingen, Püttlingen, Quierschied und Friedrichsthal, Sulzbach, Ensdorf und Bous und Schiffweiler gleichzeitig.",
+      "texts": {
+        "en": "Coal and steel: hold Völklingen, Neunkirchen, Dillingen, Püttlingen, Quierschied and Friedrichsthal, Sulzbach, Ensdorf and Bous and Schiffweiler at the same time."
+      }
+    },
+    {
+      "id": "hochwald",
+      "name": "Hochwald und Bostalsee",
+      "names": {
+        "en": "Hochwald and Lake Bostal"
+      },
+      "territories": [
+        "nonnweiler",
+        "nohfelden",
+        "wadern",
+        "weiskirchen",
+        "losheim",
+        "freisen",
+        "tholey"
+      ],
+      "text": "Hochwald und Bostalsee: Halte Nonnweiler, Nohfelden, Wadern, Weiskirchen, Losheim am See, Freisen und Tholey gleichzeitig.",
+      "texts": {
+        "en": "Hochwald and Lake Bostal: hold Nonnweiler, Nohfelden, Wadern, Weiskirchen, Losheim am See, Freisen and Tholey at the same time."
+      }
+    },
+    {
+      "id": "grenze",
+      "name": "An der Grenze zu Frankreich",
+      "names": {
+        "en": "Along the French border"
+      },
+      "territories": [
+        "perl",
+        "wallerfangen",
+        "rehlingen-siersburg",
+        "ueberherrn",
+        "grossrosseln",
+        "saarbruecken",
+        "kleinblittersdorf",
+        "gersheim"
+      ],
+      "text": "An der Grenze zu Frankreich: Halte Perl, Wallerfangen, Rehlingen-Siersburg, Überherrn, Großrosseln, Saarbrücken, Kleinblittersdorf und Gersheim gleichzeitig.",
+      "texts": {
+        "en": "Along the French border: hold Perl, Wallerfangen, Rehlingen-Siersburg, Überherrn, Großrosseln, Saarbrücken, Kleinblittersdorf and Gersheim at the same time."
+      }
+    },
+    {
+      "id": "kreisstaedte",
+      "name": "Die Kreisstädte",
+      "names": {
+        "en": "The district towns"
+      },
+      "territories": [
+        "saarbruecken",
+        "saarlouis",
+        "merzig",
+        "neunkirchen",
+        "homburg",
+        "st-wendel"
+      ],
+      "text": "Die Kreisstädte: Halte Saarbrücken, Saarlouis, Merzig, Neunkirchen, Homburg und St. Wendel gleichzeitig.",
+      "texts": {
+        "en": "The district towns: hold Saarbrücken, Saarlouis, Merzig, Neunkirchen, Homburg and St. Wendel at the same time."
+      }
+    },
+    {
+      "id": "bliesgau",
+      "name": "Biosphäre Bliesgau",
+      "names": {
+        "en": "Bliesgau biosphere"
+      },
+      "territories": [
+        "kleinblittersdorf",
+        "mandelbachtal",
+        "gersheim",
+        "blieskastel",
+        "kirkel",
+        "st-ingbert"
+      ],
+      "text": "Biosphäre Bliesgau: Halte Kleinblittersdorf, Mandelbachtal, Gersheim, Blieskastel, Kirkel und St. Ingbert gleichzeitig.",
+      "texts": {
+        "en": "Bliesgau biosphere: hold Kleinblittersdorf, Mandelbachtal, Gersheim, Blieskastel, Kirkel and St. Ingbert at the same time."
+      }
+    },
+    {
+      "id": "herz",
+      "name": "Das Herz des Saarlandes",
+      "names": {
+        "en": "The heart of the Saarland"
+      },
+      "territories": [
+        "lebach",
+        "eppelborn",
+        "illingen",
+        "marpingen",
+        "tholey",
+        "schmelz",
+        "heusweiler"
+      ],
+      "text": "Das Herz des Saarlandes: Halte Lebach, Eppelborn, Illingen, Marpingen, Tholey, Schmelz und Heusweiler gleichzeitig.",
+      "texts": {
+        "en": "The heart of the Saarland: hold Lebach, Eppelborn, Illingen, Marpingen, Tholey, Schmelz and Heusweiler at the same time."
+      }
+    },
+    {
+      "id": "saargau",
+      "name": "Der Saargau",
+      "names": {
+        "en": "The Saargau"
+      },
+      "territories": [
+        "perl",
+        "mettlach",
+        "merzig",
+        "wallerfangen",
+        "rehlingen-siersburg",
+        "ueberherrn"
+      ],
+      "text": "Der Saargau: Halte Perl, Mettlach, Merzig, Wallerfangen, Rehlingen-Siersburg und Überherrn gleichzeitig.",
+      "texts": {
+        "en": "The Saargau: hold Perl, Mettlach, Merzig, Wallerfangen, Rehlingen-Siersburg and Überherrn at the same time."
+      }
+    }
+  ]
+}

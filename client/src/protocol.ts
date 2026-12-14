@@ -245,8 +245,12 @@ export interface PublicPlayer {
 }
 
 export interface Mission {
-  kind: 'territories' | 'strong' | 'continents' | 'destroy';
+  kind: 'territories' | 'strong' | 'continents' | 'destroy' | 'places';
   text: string;
+  /** Kartenmissionen: die Gebiete, die gleichzeitig zu halten sind. */
+  territories?: string[];
+  /** Kartenmissionen bringen ihre Übersetzungen selbst mit. */
+  texts?: Record<string, string>;
 }
 
 export interface GameView {

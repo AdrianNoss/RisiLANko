@@ -1127,6 +1127,7 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
   0%, 100% { stroke: #f4d35e; stroke-width: 4; }
   50% { stroke: #fff6c8; stroke-width: 8; }
 }
+.map-territory.mission-goal { stroke: #f4d35e; stroke-width: 5; }
 .map-territory.blink { animation: blink-land 0.8s ease-in-out infinite; }
 .army-token.blink { animation: blink-token 0.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {

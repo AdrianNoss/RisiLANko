@@ -45,6 +45,18 @@ type Link struct {
 	Type LinkType `json:"type"`
 }
 
+// Mission ist ein geheimes Ziel, das zur Karte gehört: alle genannten
+// Gebiete gleichzeitig halten. Text ist der fertige Auftrag auf Deutsch,
+// Texts enthält Übersetzungen je Sprachcode.
+type Mission struct {
+	ID          string            `json:"id"`
+	Name        string            `json:"name"`
+	Names       map[string]string `json:"names,omitempty"`
+	Territories []string          `json:"territories"`
+	Text        string            `json:"text"`
+	Texts       map[string]string `json:"texts,omitempty"`
+}
+
 type Map struct {
 	ID          string            `json:"id"`
 	Name        string            `json:"name"`
@@ -53,6 +65,8 @@ type Map struct {
 	Continents  []Continent       `json:"continents"`
 	Territories []Territory       `json:"territories"`
 	Links       []Link            `json:"links"`
+	// Missions sind optionale Kartenmissionen für die Variante "Geheime Mission".
+	Missions []Mission `json:"missions,omitempty"`
 }
 
 // Summary ist die Kurzinfo für Lobby und Admin-Panel.
@@ -207,6 +221,31 @@ func Validate(m *Map, svgIDs map[string]bool) []string {
 		pairs[key] = true
 		adj[l.A] = append(adj[l.A], l.B)
 		adj[l.B] = append(adj[l.B], l.A)
+	}
+
+	missionIDs := map[string]bool{}
+	for i, ms := range m.Missions {
+		if ms.ID == "" || strings.TrimSpace(ms.Text) == "" {
+			add(`Mission Nr. %d: "id" und "text" sind Pflicht.`, i+1)
+			continue
+		}
+		if missionIDs[ms.ID] {
+			add(`Mission "%s" ist doppelt vorhanden.`, ms.ID)
+		}
+		missionIDs[ms.ID] = true
+		if len(ms.Territories) < 2 {
+			add(`Mission "%s": mindestens zwei Gebiete nötig.`, ms.ID)
+		}
+		seen := map[string]bool{}
+		for _, t := range ms.Territories {
+			if !territories[t] {
+				add(`Mission "%s": unbekanntes Gebiet "%s".`, ms.ID, t)
+			}
+			if seen[t] {
+				add(`Mission "%s": Gebiet "%s" doppelt.`, ms.ID, t)
+			}
+			seen[t] = true
+		}
 	}
 
 	if len(p) == 0 {

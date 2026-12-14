@@ -111,6 +111,11 @@ export function tServer(message: string): string {
   return message;
 }
 
+/** Auftrag einer geheimen Mission in der aktuellen Sprache. */
+export function missionText(m: { text: string; texts?: Record<string, string> }): string {
+  return m.texts?.[current] ?? tServer(m.text);
+}
+
 /**
  * Wie t(), aber Platzhalter dürfen DOM-Knoten sein (z. B. ein farbiger Name).
  * Liefert die Teile zum Einfügen in h(...).

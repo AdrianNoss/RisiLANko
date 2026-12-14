@@ -99,6 +99,10 @@ type MissionRules struct {
 	Strong      bool `json:"strong"`
 	Continents  bool `json:"continents"`
 	Destroy     bool `json:"destroy"`
+	// NoMap schaltet die Missionen ab, die eine Karte selbst mitbringt
+	// ("Halte Hamburg, Bremen, ... gleichzeitig"). Verneint, damit ältere
+	// Einstellungsdateien sie eingeschaltet lassen.
+	NoMap bool `json:"noMap"`
 	// Aufschlag für "Halte mindestens n Gebiete"
 	TerritoryExtra int `json:"territoryExtra"`
 	// Aufschlag für "n Gebiete mit je mindestens StrongArmies Armeen"
@@ -155,7 +159,7 @@ func (r Rules) Validate() error {
 		}
 	}
 	m := r.Missions
-	if !m.Territories && !m.Strong && !m.Continents && !m.Destroy {
+	if !m.Territories && !m.Strong && !m.Continents && !m.Destroy && m.NoMap {
 		return errors.New("Mindestens eine Missionsart muss erlaubt sein.")
 	}
 	return nil

@@ -29,7 +29,7 @@
 
 - **Gleichzug statt Warten:** Alle planen gleichzeitig und verdeckt, dann löst der Server die Runde in vier Kampfstufen auf. Keiner sitzt eine halbe Stunde daneben.
 - **Bis zu 10 Feldherren** pro Partie, beliebig viele Partien gleichzeitig auf einem Server
-- **Pergamentkarte „Erde“** mit 60 Gebieten in 7 Kontinenten, Kontinentbonus, Zoom und Verschieben
+- **Drei Pergamentkarten:** „Erde“ mit 60 Gebieten in 7 Kontinenten, als Bonus „Deutschland“ mit 64 Gebieten in 9 Regionen und „Saarland“ mit 50 Gemeinden in 6 Kreisen, jeweils mit Regionsbonus, eigenen geheimen Missionen, Zoom und Verschieben
 - **Kampfansicht für alle:** ein kleines 3D-Diorama mit Holzfiguren, Farbwürfeln, Würfeln-Knopf und Rückzug
 - **Spielvarianten:** Weltherrschaft, Rundenlimit mit Punkten, geheime Missionen, Teams
 - **KI-Gegner in drei Stufen:** „Spaziergang“, „Herausfordernd“ und „Amok“ füllen freie Plätze, im Admin-Panel freizugeben
@@ -49,22 +49,34 @@
 
 Voraussetzung ist ein Rechner im LAN mit Docker und Docker Compose, zum Beispiel ein Linux-Server, ein NAS oder ein Windows-PC mit Docker Desktop. Die Mitspieler brauchen nur einen aktuellen Browser.
 
+Jedes Release gibt es als fertiges Image für `linux/amd64` und `linux/arm64` (etwa Raspberry Pi oder ARM-NAS): `ghcr.io/adriannoss/risilanko`. Dafür reichen zwei Dateien, der Quellcode wird nicht gebraucht:
+
 ```sh
-git clone https://github.com/AdrianNoss/RisiLANko.git
-cd RisiLANko
-cp .env.example .env        # Admin-Passwort und Wunschwerte eintragen
-docker compose up -d --build
+mkdir risilanko && cd risilanko
+curl -fsSLO https://raw.githubusercontent.com/AdrianNoss/RisiLANko/main/docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/AdrianNoss/RisiLANko/main/.env.example -o .env
+# Admin-Passwort und Wunschwerte in der .env eintragen
+docker compose up -d
 ```
 
-Danach öffnen alle im Browser `http://<ip-des-servers>:8080`. Das Admin-Panel liegt unter `http://<ip-des-servers>:8080/admin`.
+Unter Windows in der PowerShell `curl.exe` statt `curl` tippen.
+
+Danach öffnen alle im Browser `http://<ip-des-servers>:8080`. Das Admin-Panel liegt unter `http://<ip-des-servers>:8080/admin`. Der Info-Knopf im Spiel zeigt die laufende Version.
 
 - **Admin-Passwort:** steht in der `.env` unter `RISILANKO_ADMIN_PASSWORD`. Ohne Eintrag erzeugt der Server beim Start eins und schreibt es ins Log: `docker compose logs risilanko`.
 - **Anderer Port:** `RISILANKO_PORT` in der `.env` ändern.
 - **Firewall:** Den Port (Standard 8080, TCP) auf dem Server freigeben, unter Linux etwa `sudo ufw allow 8080/tcp`, unter Windows in der Windows-Firewall eine eingehende Regel anlegen.
-- **Aktualisieren:** `git pull && docker compose up -d --build`
+- **Feste Version:** Ohne Angabe gilt `latest`. Wer auf einer Version bleiben will, trägt in der `.env` etwa `RISILANKO_IMAGE_TAG=0.2.0` ein (`0.2` folgt den Fehlerbehebungen von 0.2). Alle Versionen stehen unter [Releases](https://github.com/AdrianNoss/RisiLANko/releases).
+- **Aktualisieren:** `docker compose pull && docker compose up -d`. Rangliste, Admin-Einstellungen, hochgeladene Karten und Musik bleiben in den Volumes erhalten.
 - **Stoppen:** `docker compose down`
 
+Nur mal ausprobieren? `docker run -d -p 8080:8080 -e RISILANKO_ADMIN_PASSWORD=geheim ghcr.io/adriannoss/risilanko` reicht, dann übersteht aber nichts einen Neustart.
+
 Eigene Karten lassen sich einhängen, ohne das Image neu zu bauen: siehe die auskommentierten `volumes` in `docker-compose.yml`.
+
+#### Image selbst bauen
+
+Aus einem Klon des Repositorys baut `docker compose up -d --build` das Image aus dem Quellcode, statt es herunterzuladen. Aktualisieren mit `git pull && docker compose up -d --build`.
 
 ### Ohne Docker
 
@@ -178,8 +190,21 @@ Der Gastgeber wählt in der Lobby die Siegbedingung und ob in Teams gespielt wir
 | --- | --- |
 | Weltherrschaft | wer alle Gebiete hält (gilt auch in den anderen Varianten) |
 | Rundenlimit (3 bis 50 Runden) | nach der letzten Runde die höchste Punktzahl: 1 Punkt je Gebiet, gehaltene Kontinente zählen ihren Bonus doppelt; bei Gleichstand entscheiden die Armeen |
-| Geheime Mission | wer sein geheimes Ziel zuerst erfüllt (Gebiete halten, starke Gebiete halten, zwei Kontinente beherrschen oder einen Gegner besiegen); erfüllen es mehrere in derselben Runde, gewinnt, wer mehr Gebiete hat. Fällt der Gegner durch andere, gibt es ein Ersatzziel. Die Zielgrößen richten sich nach der Spielerzahl. |
+| Geheime Mission | wer sein geheimes Ziel zuerst erfüllt (Gebiete halten, starke Gebiete halten, zwei Kontinente beherrschen, einen Gegner besiegen oder eine Kartenmission wie „Die Hanse“ erfüllen); erfüllen es mehrere in derselben Runde, gewinnt, wer mehr Gebiete hat. Fällt der Gegner durch andere, gibt es ein Ersatzziel. Die Zielgrößen richten sich nach der Spielerzahl. |
 | Teams (zusätzlich, bis zu 5 Teams) | Teams gewinnen gemeinsam, greifen sich nicht an und dürfen Armeen ins Teamgebiet verschieben; beim Rundenlimit zählt die Summe der Teampunkte. Nicht mit geheimen Missionen kombinierbar. |
+
+### Karten Deutschland und Saarland
+
+Neben der „Erde“ wählt der Gastgeber in der Lobby zwei weitere Karten. **Deutschland** teilt die 16 Länder in 64 Gebiete aus ganzen Landkreisen (Schleswig, Ruhrgebiet, Allgäu, …) und 9 Regionen mit Bonus. Das **Saarland** spielt sich auf 50 Gebieten, eines je Gemeinde (Ensdorf und Bous sowie Quierschied und Friedrichsthal sind zusammengelegt), die 6 Kreise sind die Regionen.
+
+Jede der beiden Karten bringt 9 eigene geheime Missionen mit: alle genannten Gebiete gleichzeitig halten, etwa „Die Hanse“, „Entlang der Elbe“ oder „Die Weinbaugebiete“ in Deutschland, „Entlang der Saar“, „Kohle und Stahl“ oder „Der Saargau“ im Saarland. Kartenmissionen kommen doppelt so oft wie die anderen Arten und lassen sich im Admin-Panel abschalten. Wer seine Mission aufklappt, sieht die geforderten Gebiete auf der Karte golden umrandet.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/karte-deutschland.jpg" alt="Karte Deutschland mit aufgeklappter Kartenmission"></td>
+    <td width="50%"><img src="docs/screenshots/karte-saarland.jpg" alt="Karte Saarland mit aufgeklappter Kartenmission"></td>
+  </tr>
+</table>
 
 ### KI-Gegner
 
@@ -275,7 +300,7 @@ Schlachtlärm, Musketen, Kanonen und Musik entstehen im Browser; Schreie und Jub
 Unter `/admin` stellt der Admin alles für den Abend ein. Jeder Block hat einen eigenen Speichern-Knopf. Alles Gespeicherte liegt in `einstellungen.json` im Datenordner (`RISILANKO_DATA_DIR`) und übersteht Neustarts.
 
 - **Voreinstellungen:** eingebaut sind „Standard“, „Schnelle Runde“ (90 s je Phase, Auto-Würfeln nach 5 s, kleine Kämpfe unter 5 Armeen ohne Knopf, Rundenlimit 8) und „Langer Abend“ (300 s je Phase, keine Grenze für Bestätigungen, Rundenlimit 20). Den aktuellen Stand kann man als eigene Voreinstellung speichern, später laden, überschreiben, umbenennen oder löschen.
-- **Spielvarianten:** Rundenlimit, Geheime Missionen, Teams, KI-Gegner und Bündnisse an oder aus, Bündnisse öffentlich oder geheim; Spanne und Startwert des Rundenlimits; welche Missionsarten verteilt werden und wie groß die Ziele sind.
+- **Spielvarianten:** Rundenlimit, Geheime Missionen, Teams, KI-Gegner und Bündnisse an oder aus, Bündnisse öffentlich oder geheim; Spanne und Startwert des Rundenlimits; welche Missionsarten verteilt werden (auch die Kartenmissionen von Deutschland und Saarland) und wie groß die Ziele sind.
 - **Spielregeln:** Armeen je Kartensatz, Gebietsbonus, Zwangstausch, Mindestnachschub, Verstärkungsgrenze, Vorstöße pro Runde und Startarmeen je Spielerzahl. Gilt ab der nächsten Partie.
 - **Zeiten und Kampfablauf:** Phasenzeiten, Auto-Würfeln, kleine Kämpfe, Bestätigungen, Durchkämpfen; unter „Erweitert“ Rückblick, Blinkzeit und Pause nach Kampfansagen.
 - **Farbwürfel:** Seiten je Auge, Armeegrenzen und Verluste je Farbe.
@@ -389,6 +414,22 @@ pip install shapely numpy pillow
 python3 scripts/map/build_erde.py
 ```
 
+„Deutschland“ und „Saarland“ zeichnet `scripts/map/build_regional.py`. Die Einteilung (welche Landkreise oder Gemeinden ein Gebiet bilden, Regionen, Missionen) steht in `scripts/map/regional_data.py`. Das Skript berechnet Nachbarschaften aus den gemeinsamen Grenzen, den Regionsbonus aus Größe und Zahl der Grenzgebiete und schreibt `map.json` samt Missionen und die Grafik. Kreis- und Gemeindegrenzen, Flüsse und Seen im Saarland stammen aus den [Overture Maps](https://overturemaps.org) (Daten von OpenStreetMap, © OpenStreetMap-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/)), Nachbarländer, Flüsse und Seen rund um Deutschland von Natural Earth:
+
+```sh
+pip install shapely numpy pillow pyarrow fsspec aiohttp
+python3 scripts/map/build_regional.py            # beide Karten, oder nur: deutschland / saarland
+```
+
+Kartenmissionen stehen optional in `map.json`; `text` ist der Auftrag auf Deutsch, `texts` enthält Übersetzungen:
+
+```json
+"missions": [{ "id": "hanse", "name": "Die Hanse", "names": { "en": "The Hanseatic League" },
+  "territories": ["hamburg", "bremen", "holstein"], "text": "Die Hanse: Halte …", "texts": { "en": "The Hanseatic League: hold …" } }]
+```
+
+Beschriftungen in der Grafik, die keinen Eintrag in `map.json` haben (Nachbarländer, Meere, Titel), tragen ihre englische Fassung im Attribut `data-en`; `|` trennt Zeilen.
+
 Für eigene Karten erzeugt `cd server && go run ./cmd/mapsvg ../maps/<id>` eine schematische Platzhaltergrafik aus `map.json` (Kreise statt Flächen), mit der sich eine Karte schon spielen lässt, bevor sie gezeichnet ist.
 
 ### Sprecher
@@ -421,9 +462,19 @@ Das Logo (Säbel und Muskete auf dem Sechseck) liegt als `docs/logo.png` (512 px
 
 Die Bilder in dieser README entstehen mit `node scripts/screenshots/take.cjs` gegen einen frisch gestarteten Server (Admin-Passwort `test`, `RISILANKO_DICE_SECONDS=4`). `SHOT_LANG=en node scripts/screenshots/take.cjs` erzeugt den englischen Satz in `docs/screenshots/en/` für die englische README und die Projektseite. Nach jeder Änderung an der Oberfläche werden beide Sätze neu erzeugt.
 
+### Releases und Versionen
+
+Die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/) (`MAJOR.MINOR.PATCH`). Einzige Quelle ist `version` in `client/package.json`; der Info-Knopf zeigt sie, der Server schreibt sie beim Start ins Log und gibt sie mit `risilanko --version` aus. Ein neues Release geht so:
+
+1. `scripts/release.sh 0.2.0` setzt die Version in `client/package.json` und `package-lock.json`. Committen und auf `main` mergen.
+2. Auf GitHub ein Release mit dem Tag `v0.2.0` auf `main` veröffentlichen (mit „Generate release notes“ für die Änderungsliste).
+3. Der Workflow `.github/workflows/release.yml` prüft, dass Tag und `package.json` übereinstimmen, baut das Image für `linux/amd64` und `linux/arm64` und legt es unter `ghcr.io/adriannoss/risilanko` als `0.2.0`, `0.2` und `latest` ab. Vorabversionen wie `v0.3.0-rc.1` bekommen nur ihr eigenes Tag. Ein vorhandenes Release lässt sich unter Actions → Release → „Run workflow“ neu bauen.
+
+Builds ohne Versionsangabe (lokales `docker compose up --build`, `go build`) melden im Server-Log `dev`.
+
 ## Eigenständigkeit
 
-RisiLANko ist ein eigenständiges Spiel. Namen, Karte, Gebietsaufteilung, Grafiken, Banner und Töne sind eigene Entwürfe oder frei lizenziert (Küstendaten von Natural Earth, gemeinfrei; Schreie und Jubel CC0, siehe `client/public/audio/sfx/CREDITS.md`). Aus anderen Spielen wird nichts übernommen.
+RisiLANko ist ein eigenständiges Spiel. Namen, Karte, Gebietsaufteilung, Grafiken, Banner und Töne sind eigene Entwürfe oder frei lizenziert (Küstendaten von Natural Earth, gemeinfrei; Kreis- und Gemeindegrenzen der Karten Deutschland und Saarland © OpenStreetMap-Mitwirkende, ODbL; Schreie und Jubel CC0, siehe `client/public/audio/sfx/CREDITS.md`). Aus anderen Spielen wird nichts übernommen.
 
 ## Lizenz
 

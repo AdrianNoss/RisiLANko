@@ -55,6 +55,7 @@ interface MissionRules {
   strong: boolean;
   continents: boolean;
   destroy: boolean;
+  noMap?: boolean;
   territoryExtra: number;
   strongExtra: number;
   strongArmies: number;
@@ -268,6 +269,7 @@ function variantsPanel(s: Settings): HTMLElement {
   const mStrong = checkField(t('„Halte n Gebiete mit je mindestens x Armeen“'), m.strong);
   const mCont = checkField(t('„Beherrsche zwei Kontinente vollständig“'), m.continents);
   const mDestroy = checkField(t('„Besiege einen bestimmten Feldherrn“'), m.destroy);
+  const mMap = checkField(t('Kartenmissionen, z. B. „Halte Hamburg, Bremen, … gleichzeitig“'), !m.noMap, t('Nur auf Karten, die eigene Missionen mitbringen (Deutschland, Saarland).'));
   const tExtra = numField(t('Aufschlag Gebietsmission (Prozent der Gebiete)'), t('Kommt zum fairen Anteil (1 / Spielerzahl) hinzu. Standard 20.'), m.territoryExtra, 0, 80);
   const sExtra = numField(t('Aufschlag starke Gebiete (Prozent der Gebiete)'), t('Standard 10.'), m.strongExtra, 0, 80);
   const sArmies = numField(t('Armeen je starkes Gebiet'), t('Standard 3.'), m.strongArmies, 2, 20);
@@ -277,7 +279,7 @@ function variantsPanel(s: Settings): HTMLElement {
     [
       h('fieldset', { class: 'setting' }, h('legend', {}, t('Erlaubt in der Lobby')), rounds.el, mission.el, teams.el, bots.el, pacts.el, secret.el),
       h('fieldset', { class: 'setting grid3' }, h('legend', {}, t('Rundenlimit')), rMin.el, rMax.el, rDef.el),
-      h('fieldset', { class: 'setting' }, h('legend', {}, t('Geheime Missionen: erlaubte Arten')), mTerr.el, mStrong.el, mCont.el, mDestroy.el, tExtra.el, sExtra.el, sArmies.el),
+      h('fieldset', { class: 'setting' }, h('legend', {}, t('Geheime Missionen: erlaubte Arten')), mTerr.el, mStrong.el, mCont.el, mDestroy.el, mMap.el, tExtra.el, sExtra.el, sArmies.el),
     ],
     (status) =>
       saveSettings(
@@ -297,6 +299,7 @@ function variantsPanel(s: Settings): HTMLElement {
               strong: mStrong.input.checked,
               continents: mCont.input.checked,
               destroy: mDestroy.input.checked,
+              noMap: !mMap.input.checked,
               territoryExtra: Number(tExtra.input.value),
               strongExtra: Number(sExtra.input.value),
               strongArmies: Number(sArmies.input.value),
