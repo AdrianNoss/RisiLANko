@@ -225,3 +225,48 @@ func TestMapUploadAndManage(t *testing.T) {
 		t.Fatal("Kartenordner nicht gelöscht")
 	}
 }
+
+func editorBody(t *testing.T, id string, replace bool, drop string) string {
+	t.Helper()
+	root := filepath.Join("..", "..", "..", "maps", "erde")
+	js, _ := os.ReadFile(filepath.Join(root, "map.json"))
+	svg, _ := os.ReadFile(filepath.Join(root, "map.svg"))
+	var m map[string]any
+	_ = json.Unmarshal(js, &m)
+	m["id"] = id
+	if drop != "" {
+		delete(m, drop)
+	}
+	raw, _ := json.Marshal(map[string]any{"map": m, "svg": string(svg), "replace": replace})
+	return string(raw)
+}
+
+func TestEditorCheckAndSave(t *testing.T) {
+	dir := t.TempDir()
+	s, hs := adminServer(t, dir)
+	code, out := adminDo(t, hs, "POST", "/api/admin/editor/check", editorBody(t, "neu", false, "links"))
+	if code != http.StatusOK || len(out["problems"].([]any)) == 0 {
+		t.Fatalf("Karte ohne Verbindungen muss Fehler melden: %d %v", code, out)
+	}
+	if code, out = adminDo(t, hs, "POST", "/api/admin/editor/check", editorBody(t, "neu", false, "")); code != http.StatusOK || len(out["problems"].([]any)) != 0 {
+		t.Fatalf("gültige Karte: %d %v", code, out)
+	}
+	if code, _ = adminDo(t, hs, "POST", "/api/admin/editor/save", editorBody(t, "erde", true, "")); code != http.StatusBadRequest {
+		t.Fatal("eingebaute Karte darf nicht ersetzt werden")
+	}
+	if code, out = adminDo(t, hs, "POST", "/api/admin/editor/save", editorBody(t, "neu", false, "")); code != http.StatusOK {
+		t.Fatalf("speichern: %d %v", code, out)
+	}
+	if code, _ = adminDo(t, hs, "POST", "/api/admin/editor/save", editorBody(t, "neu", false, "")); code != http.StatusBadRequest {
+		t.Fatal("ohne replace darf nichts überschrieben werden")
+	}
+	if code, out = adminDo(t, hs, "POST", "/api/admin/editor/save", editorBody(t, "neu", true, "")); code != http.StatusOK {
+		t.Fatalf("ersetzen: %d %v", code, out)
+	}
+	if _, ok := s.maps.get("neu"); !ok {
+		t.Fatal("Karte fehlt")
+	}
+	if code, _ := adminDo(t, hs, "GET", "/api/admin/maps/neu/map.json", ""); code != http.StatusOK {
+		t.Fatal("Kartendaten für den Editor")
+	}
+}

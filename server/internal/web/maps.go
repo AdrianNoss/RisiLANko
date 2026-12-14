@@ -194,6 +194,12 @@ func (st *mapStore) setDefault(id string) error {
 
 // add prüft eine hochgeladene Karte und legt sie ab.
 func (st *mapStore) add(jsonData, svg []byte) (*gamemap.Loaded, error) {
+	return st.put(jsonData, svg, nil)
+}
+
+// put legt eine Karte ab. Mit replace darf eine hochgeladene Karte gleicher
+// id ersetzt werden, sofern replace(id) zustimmt (keine laufende Partie).
+func (st *mapStore) put(jsonData, svg []byte, replace func(id string) error) (*gamemap.Loaded, error) {
 	if svgActive.Match(svg) {
 		return nil, errors.New("Die Kartengrafik enthält Skripte oder Ereignis-Attribute. Bitte eine reine SVG-Grafik hochladen.")
 	}
@@ -204,10 +210,22 @@ func (st *mapStore) add(jsonData, svg []byte) (*gamemap.Loaded, error) {
 	if !mapIDPattern.MatchString(m.ID) {
 		return nil, errors.New("Die Karten-id darf nur Kleinbuchstaben, Ziffern, - und _ enthalten (höchstens 40 Zeichen).")
 	}
+	// Vor der Sperre prüfen: replace fragt die Räume ab, und die sperren
+	// ihrerseits beim Partiestart den Kartenspeicher.
+	if _, exists := st.get(m.ID); exists && replace != nil {
+		if err := replace(m.ID); err != nil {
+			return nil, err
+		}
+	}
 	st.mu.Lock()
 	defer st.mu.Unlock()
 	if _, dup := st.maps[m.ID]; dup {
-		return nil, fmt.Errorf(`Karten-id "%s" ist schon vergeben.`, m.ID)
+		switch {
+		case replace == nil:
+			return nil, fmt.Errorf(`Karten-id "%s" ist schon vergeben.`, m.ID)
+		case !st.uploaded[m.ID]:
+			return nil, fmt.Errorf(`"%s" ist eine eingebaute Karte. Bitte unter einer neuen id speichern.`, m.ID)
+		}
 	}
 	if st.dir != "" {
 		dir := filepath.Join(st.dir, m.ID)
@@ -428,4 +446,90 @@ func decodeStrict(w http.ResponseWriter, r *http.Request, v any, limit int64) er
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	dec.DisallowUnknownFields()
 	return dec.Decode(v)
+}
+
+// --- Karteneditor ---
+
+type editorRequest struct {
+	Map json.RawMessage `json:"map"`
+	SVG string          `json:"svg"`
+	// vorhandene hochgeladene Karte gleicher id ersetzen
+	Replace bool `json:"replace"`
+}
+
+func (s *Server) readEditorRequest(w http.ResponseWriter, r *http.Request) (editorRequest, error) {
+	var req editorRequest
+	if err := decodeStrict(w, r, &req, maxMapFile+maxMapFile/2); err != nil {
+		return req, errors.New("Ungültige Anfrage.")
+	}
+	if len(req.SVG) > maxMapFile {
+		return req, fmt.Errorf("Die Kartengrafik ist größer als %d MB.", maxMapFile>>20)
+	}
+	return req, nil
+}
+
+// handleAdminEditorCheck prüft eine Karte aus dem Editor, ohne sie zu speichern.
+func (s *Server) handleAdminEditorCheck(w http.ResponseWriter, r *http.Request) {
+	req, err := s.readEditorRequest(w, r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	problems := []string{}
+	if svgActive.MatchString(req.SVG) {
+		problems = append(problems, "Die Kartengrafik enthält Skripte oder Ereignis-Attribute. Bitte eine reine SVG-Grafik hochladen.")
+	}
+	if _, err := gamemap.Parse(req.Map, gamemap.SVGIDs([]byte(req.SVG))); err != nil {
+		var ve *gamemap.ValidationError
+		if errors.As(err, &ve) {
+			problems = append(problems, ve.Problems...)
+		} else {
+			problems = append(problems, err.Error())
+		}
+	}
+	writeJSON(w, map[string]any{"problems": problems})
+}
+
+// handleAdminEditorSave speichert eine Karte aus dem Editor.
+func (s *Server) handleAdminEditorSave(w http.ResponseWriter, r *http.Request) {
+	req, err := s.readEditorRequest(w, r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	var replace func(string) error
+	if req.Replace {
+		replace = func(id string) error {
+			if s.mapsInUse()[id] {
+				return errors.New("Auf dieser Karte wird gerade gespielt. Sie kann erst danach ersetzt werden.")
+			}
+			return nil
+		}
+	}
+	l, err := s.maps.put(req.Map, []byte(req.SVG), replace)
+	if err != nil {
+		var ve *gamemap.ValidationError
+		if errors.As(err, &ve) {
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.WriteHeader(http.StatusBadRequest)
+			_ = jsonEncode(w, map[string]any{"error": "Die Karte ist fehlerhaft.", "problems": ve.Problems})
+			return
+		}
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	s.log.Info("Karte im Editor gespeichert", "id", l.Map.ID, "name", l.Map.Name, "gebiete", len(l.Map.Territories), "ersetzt", req.Replace)
+	s.mapsChanged()
+	writeJSON(w, l.Map.Summary())
+}
+
+// handleAdminMapJSON liefert die Kartendaten für den Editor, auch im
+// internen Modus ohne Server-Cookie.
+func (s *Server) handleAdminMapJSON(w http.ResponseWriter, r *http.Request) {
+	l, ok := s.maps.get(r.PathValue("id"))
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	writeJSON(w, l.Map)
 }
