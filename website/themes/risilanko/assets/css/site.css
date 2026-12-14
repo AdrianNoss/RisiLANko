@@ -219,6 +219,14 @@ code, pre { font-family: ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', Cons
 .skulls { display: block; color: var(--primary); font-size: 1.4rem; letter-spacing: .3em; margin-bottom: .2rem; }
 @media (max-width: 760px) { .ai { grid-template-columns: 1fr; } }
 
+/* Bonuskarten */
+.bonus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.bonus-card .framed { margin: 0 0 1rem; }
+.bonus-card h3 { font-size: 1.5rem; font-variant: small-caps; }
+.bonus-card .ticks { columns: 2; column-gap: 1.5rem; }
+.bonus-card .ticks li { break-inside: avoid; margin-top: 0; }
+@media (max-width: 860px) { .bonus { grid-template-columns: 1fr; } }
+
 /* Galerie */
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 1.5rem; }
 

@@ -83,7 +83,7 @@ func TestSettingsRejectBadRules(t *testing.T) {
 	_, hs := adminServer(t, "")
 	for _, body := range []string{
 		`{"rules":{"setSoldiers":0}}`,
-		`{"rules":{"missions":{"territories":false,"strong":false,"continents":false,"destroy":false}}}`,
+		`{"rules":{"missions":{"territories":false,"strong":false,"continents":false,"destroy":false,"noMap":true}}}`,
 		`{"roundMin":10,"roundMax":5}`,
 		`{"roundDefault":60}`,
 		`{"maxSessions":0}`,
@@ -179,6 +179,15 @@ func uploadMap(t *testing.T, hs *httptest.Server, data []byte) (int, map[string]
 func TestMapUploadAndManage(t *testing.T) {
 	dir := t.TempDir()
 	s, hs := adminServer(t, dir)
+	builtin := len(s.mapSummaries())
+	has := func(sums []gamemap.Summary, id string) bool {
+		for _, m := range sums {
+			if m.ID == id {
+				return true
+			}
+		}
+		return false
+	}
 	if code, _ := uploadMap(t, hs, []byte("kein zip")); code != http.StatusBadRequest {
 		t.Fatalf("kaputtes Archiv: %d", code)
 	}
@@ -191,7 +200,7 @@ func TestMapUploadAndManage(t *testing.T) {
 	if code, out := uploadMap(t, hs, mapZip(t, "testwelt", "")); code != http.StatusOK {
 		t.Fatalf("gültige Karte: %d %v", code, out)
 	}
-	if len(s.mapSummaries()) != 2 {
+	if sums := s.mapSummaries(); len(sums) != builtin+1 || !has(sums, "testwelt") {
 		t.Fatal("hochgeladene Karte fehlt in der Lobby")
 	}
 	// Standardkarte und Sperren
@@ -204,7 +213,7 @@ func TestMapUploadAndManage(t *testing.T) {
 	if code, _ := adminDo(t, hs, "PATCH", "/api/admin/maps/erde", `{"enabled":false}`); code != http.StatusOK {
 		t.Fatal("Erde sperren")
 	}
-	if sums := s.mapSummaries(); len(sums) != 1 || sums[0].ID != "testwelt" {
+	if sums := s.mapSummaries(); len(sums) != builtin || has(sums, "erde") {
 		t.Fatalf("gesperrte Karte noch in der Lobby: %v", sums)
 	}
 	if code, _ := adminDo(t, hs, "DELETE", "/api/admin/maps/erde", ""); code != http.StatusConflict {
@@ -212,7 +221,7 @@ func TestMapUploadAndManage(t *testing.T) {
 	}
 	// Neustart: hochgeladene Karte, Sperre und Standardkarte bleiben
 	s2, hs2 := adminServer(t, dir)
-	if s2.maps.defaultID() != "testwelt" || len(s2.mapSummaries()) != 1 {
+	if s2.maps.defaultID() != "testwelt" || len(s2.mapSummaries()) != builtin || has(s2.mapSummaries(), "erde") {
 		t.Fatalf("Kartenstand nach Neustart: %s %v", s2.maps.defaultID(), s2.mapSummaries())
 	}
 	if code, _ := adminDo(t, hs2, "PATCH", "/api/admin/maps/erde", `{"enabled":true,"default":true}`); code != http.StatusOK {

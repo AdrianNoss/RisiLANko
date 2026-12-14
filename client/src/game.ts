@@ -1,4 +1,4 @@
-import { place, t, tn, tNodes, tServer } from './i18n.ts';
+import { missionText, place, t, tn, tNodes } from './i18n.ts';
 import { BOT_NAMES, colorById, teamName } from './constants.ts';
 import type { Connection } from './connection.ts';
 import { $, h } from './dom.ts';
@@ -1322,7 +1322,7 @@ export class GameScreen {
     }
     if (v?.mode === 'mission') {
       const mission = this.player(ids[0])?.mission;
-      return mission ? t('Geheime Mission erfüllt: {mission}', { mission: tServer(mission.text) }) : t('Geheime Mission erfüllt.');
+      return mission ? t('Geheime Mission erfüllt: {mission}', { mission: missionText(mission) }) : t('Geheime Mission erfüllt.');
     }
     return t('Alle anderen Feldherren sind geschlagen.');
   }
@@ -1504,14 +1504,17 @@ export class GameScreen {
       const missions = this.view.variant?.mode === 'mission' ? this.view.players.filter((p) => p.mission) : [];
       if (missions.length) {
         parts.push(h('button', { class: 'bar-btn', 'aria-expanded': String(this.showMission), onclick: () => { this.showMission = !this.showMission; this.renderSide(); } }, t('Missionen')));
-        if (this.showMission) popups.push(h('div', { class: 'bar-pop' }, h('ul', { class: 'missions' }, ...missions.map((p) => h('li', {}, h('b', {}, p.name), ': ', tServer(p.mission!.text))))));
+        if (this.showMission) popups.push(h('div', { class: 'bar-pop' }, h('ul', { class: 'missions' }, ...missions.map((p) => h('li', {}, h('b', {}, p.name), ': ', missionText(p.mission!))))));
       }
     }
     const mission = this.view.you?.mission;
     if (mission && this.view.phase !== 'finished') {
-      parts.unshift(h('button', { class: 'bar-btn bar-mission', title: tServer(mission.text), 'aria-expanded': String(this.showMission), onclick: () => { this.showMission = !this.showMission; this.renderSide(); } }, t('Geheime Mission')));
-      if (this.showMission) popups.push(h('div', { class: 'bar-pop mission' }, h('h2', {}, t('Geheime Mission')), h('p', {}, tServer(mission.text))));
+      parts.unshift(h('button', { class: 'bar-btn bar-mission', title: missionText(mission), 'aria-expanded': String(this.showMission), onclick: () => { this.showMission = !this.showMission; this.renderSide(); } }, t('Geheime Mission')));
+      if (this.showMission) popups.push(h('div', { class: 'bar-pop mission' }, h('h2', {}, t('Geheime Mission')), h('p', {}, missionText(mission))));
     }
+    // Kartenmission: die geforderten Gebiete leuchten, solange der Auftrag offen ist.
+    const goals = new Set(this.showMission && this.view.phase !== 'finished' ? (mission?.territories ?? []) : []);
+    this.svg?.querySelectorAll('.map-territory').forEach((el) => el.classList.toggle('mission-goal', goals.has(el.getAttribute('data-territory') ?? '')));
     if (this.isPlanning()) this.planningPanel(parts, popups);
     else if (!this.view.you && this.view.phase !== 'finished') {
       parts.push(h('span', { class: 'hint' }, t('Du schaust zu.')));

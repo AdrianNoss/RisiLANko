@@ -1,0 +1,19 @@
+# Bonuskarten Deutschland und Saarland (Bilder in docs/screenshots ohne .jpg).
+- shot: karte-deutschland
+  title: { de: "Deutschland", en: "Germany" }
+  alt: { de: "Karte Deutschland mit aufgeklappter Kartenmission", en: "Germany map with an open map mission" }
+  text:
+    de: "64 Gebiete aus ganzen Landkreisen, von Schleswig bis ins Allgäu, in 9 Regionen mit Bonus. Wer Bayern oder die Norddeutsche Küste ganz hält, bekommt Nachschub obendrauf."
+    en: "64 territories made of whole districts, from Schleswig down to the Allgäu, in 9 regions with a bonus. Hold all of Bavaria or the North German Coast and extra armies come your way."
+  missions:
+    de: ["Die Hanse", "Am Rhein", "Entlang der Elbe", "Entlang der Donau", "Die großen Städte", "Die Mitte Deutschlands", "Der tiefe Süden", "Die Weinbaugebiete", "Kohle und Stahl"]
+    en: ["The Hanseatic League", "Along the Rhine", "Along the Elbe", "Along the Danube", "The big cities", "The heart of Germany", "The deep south", "The wine regions", "Coal and steel"]
+- shot: karte-saarland
+  title: { de: "Saarland", en: "Saarland" }
+  alt: { de: "Karte Saarland mit aufgeklappter Kartenmission", en: "Saarland map with an open map mission" }
+  text:
+    de: "50 Gemeinden, jede ein eigenes Gebiet, die 6 Kreise sind die Regionen. Eng, laut und voller Grenzgefechte: von Perl an der Mosel bis Homburg."
+    en: "50 municipalities, each its own territory, with the 6 districts as regions. Tight, loud and full of border clashes: from Perl on the Moselle to Homburg."
+  missions:
+    de: ["Entlang der Saar", "Entlang der Blies", "Kohle und Stahl", "Hochwald und Bostalsee", "An der Grenze zu Frankreich", "Die Kreisstädte", "Biosphäre Bliesgau", "Das Herz des Saarlandes", "Der Saargau"]
+    en: ["Along the Saar", "Along the Blies", "Coal and steel", "Hochwald and Lake Bostal", "Along the French border", "The district towns", "Bliesgau biosphere", "The heart of the Saarland", "The Saargau"]

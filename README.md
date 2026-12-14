@@ -29,7 +29,7 @@
 
 - **Simultaneous turns instead of waiting:** Everyone plans at the same time and in secret, then the server resolves the round in four battle stages. Nobody sits around for half an hour.
 - **Up to 10 generals** per match, any number of matches at once on one server
-- **Parchment map "Earth"** with 60 territories on 7 continents, continent bonuses, zoom and pan
+- **Three parchment maps:** "Earth" with 60 territories on 7 continents, plus as a bonus "Germany" with 64 territories in 9 regions and "Saarland" with 50 municipalities in 6 districts, each with region bonuses, its own secret missions, zoom and pan
 - **Battle view for everyone:** a small 3D diorama with wooden figures, colour dice, a roll button and retreat
 - **Game variants:** world domination, round limit with points, secret missions, teams
 - **AI opponents in three levels:** "Stroll", "Challenging" and "Rampage" fill empty seats, enabled in the admin panel
@@ -178,8 +178,21 @@ The host picks the victory condition in the lobby and whether to play in teams. 
 | --- | --- |
 | World domination | whoever holds all territories (also applies in the other variants) |
 | Round limit (3 to 50 rounds) | highest score after the last round: 1 point per territory, held continents count their bonus twice; armies break ties |
-| Secret mission | whoever completes their secret goal first (hold territories, hold strong territories, rule two continents or defeat an opponent); if several complete it in the same round, the one with more territories wins. If the target opponent is eliminated by someone else, there is a replacement goal. Goal sizes depend on the number of players. |
+| Secret mission | whoever completes their secret goal first (hold territories, hold strong territories, rule two continents, defeat an opponent or complete a map mission such as "The Hanseatic League"); if several complete it in the same round, the one with more territories wins. If the target opponent is eliminated by someone else, there is a replacement goal. Goal sizes depend on the number of players. |
 | Teams (in addition, up to 5 teams) | teams win together, don't attack each other and may move armies into team territory; with a round limit the team scores are added up. Cannot be combined with secret missions. |
+
+### Bonus maps: Germany and Saarland
+
+Besides "Earth", the host can pick two more maps in the lobby. **Germany** splits the 16 states into 64 territories made of whole districts (Schleswig, Ruhr, Allgäu, …) and 9 regions with a bonus. **Saarland** is played on 50 territories, one per municipality (Ensdorf and Bous as well as Quierschied and Friedrichsthal are merged); its 6 districts are the regions.
+
+Each of the two maps brings 9 secret missions of its own: hold all named territories at the same time, e.g. "The Hanseatic League", "Along the Elbe" or "The wine regions" in Germany, "Along the Saar", "Coal and steel" or "The Saargau" in Saarland. Map missions come up twice as often as the other kinds and can be switched off in the admin panel. When you open your mission, the territories it asks for are outlined in gold on the map.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/en/karte-deutschland.jpg" alt="Germany map with an open map mission"></td>
+    <td width="50%"><img src="docs/screenshots/en/karte-saarland.jpg" alt="Saarland map with an open map mission"></td>
+  </tr>
+</table>
 
 ### AI opponents
 
@@ -275,7 +288,7 @@ Battle noise, muskets, cannons and music are generated in the browser; screams a
 At `/admin` the admin sets up everything for the night. Every block has its own save button. Everything saved goes into `einstellungen.json` in the data folder (`RISILANKO_DATA_DIR`) and survives restarts.
 
 - **Presets:** built in are "Standard", "Quick game" (90 s per phase, auto-roll after 5 s, small battles under 5 armies without a button, round limit 8) and "Long evening" (300 s per phase, no limit for confirmations, round limit 20). You can save the current state as your own preset, then load, overwrite, rename or delete it.
-- **Game variants:** round limit, secret missions, teams, AI opponents and alliances on or off, alliances public or secret; range and default of the round limit; which mission types are dealt and how big the goals are.
+- **Game variants:** round limit, secret missions, teams, AI opponents and alliances on or off, alliances public or secret; range and default of the round limit; which mission types are dealt (including the map missions of Germany and Saarland) and how big the goals are.
 - **Game rules:** armies per card set, territory bonus, forced trade-in, minimum reinforcements, reinforcement limit, surges per round and starting armies per number of players. Applies from the next match.
 - **Times and battle flow:** phase times, auto-roll, small battles, confirmations, fight it out; under "Advanced" replay, flash time and pause after battle announcements.
 - **Colour dice:** sides per pip, army thresholds and losses per colour.
@@ -388,6 +401,22 @@ pip install shapely numpy pillow
 python3 scripts/map/build_erde.py
 ```
 
+"Germany" and "Saarland" are drawn by `scripts/map/build_regional.py`. The layout (which districts or municipalities form a territory, regions, missions) lives in `scripts/map/regional_data.py`. The script derives adjacency from shared borders and the region bonus from size and number of border territories, and writes `map.json` with missions plus the graphic. District and municipal borders, and rivers and lakes in Saarland, come from [Overture Maps](https://overturemaps.org) (OpenStreetMap data, © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/)); neighbouring countries, rivers and lakes around Germany from Natural Earth:
+
+```sh
+pip install shapely numpy pillow pyarrow fsspec aiohttp
+python3 scripts/map/build_regional.py            # both maps, or only: deutschland / saarland
+```
+
+Map missions are optional in `map.json`; `text` is the German order, `texts` holds translations:
+
+```json
+"missions": [{ "id": "hanse", "name": "Die Hanse", "names": { "en": "The Hanseatic League" },
+  "territories": ["hamburg", "bremen", "holstein"], "text": "Die Hanse: Halte …", "texts": { "en": "The Hanseatic League: hold …" } }]
+```
+
+Labels in the graphic that have no entry in `map.json` (neighbouring countries, seas, title) carry their English version in the `data-en` attribute; `|` separates lines.
+
 For your own maps, `cd server && go run ./cmd/mapsvg ../maps/<id>` creates a schematic placeholder graphic from `map.json` (circles instead of areas), so a map can be played before it is drawn.
 
 ### Narrator
@@ -422,7 +451,7 @@ The images in this README are made with `node scripts/screenshots/take.cjs` agai
 
 ## Originality
 
-RisiLANko is a game of its own. Names, map, territory layout, graphics, banner and sounds are original designs or freely licensed (coastline data from Natural Earth, public domain; screams and cheers CC0, see `client/public/audio/sfx/CREDITS.md`). Nothing is taken from other games.
+RisiLANko is a game of its own. Names, map, territory layout, graphics, banner and sounds are original designs or freely licensed (coastline data from Natural Earth, public domain; district and municipal borders of the Germany and Saarland maps © OpenStreetMap contributors, ODbL; screams and cheers CC0, see `client/public/audio/sfx/CREDITS.md`). Nothing is taken from other games.
 
 ## License
 

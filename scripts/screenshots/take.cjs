@@ -530,6 +530,61 @@ async function autopilot(page) {
   await gustav.waitForTimeout(400);
   await shot(gustav, 'ki-partie');
 
+  // Karten Deutschland und Saarland: Geheime Mission mit KI-Gegnern, die
+  // Kartenmission ist aufgeklappt und ihre Gebiete leuchten. Für die Bilder
+  // sind nur Kartenmissionen erlaubt.
+  {
+    const ov = await (await fetch(`${BASE}/api/admin/overview`, { headers: { 'X-Admin-Password': ADMIN } })).json();
+    const rules = { ...ov.settings.rules, missions: { ...ov.settings.rules.missions, territories: false, strong: false, continents: false, destroy: false, noMap: false } };
+    await fetch(`${BASE}/api/admin/settings`, {
+      method: 'POST',
+      headers: { 'X-Admin-Password': ADMIN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...ov.settings, rules }),
+    });
+  }
+  for (const [mapId, name, bots, file] of [
+    ['deutschland', 'Hanna', ['amok', 'herausfordernd', 'spaziergang', 'herausfordernd', 'amok'], 'karte-deutschland'],
+    ['saarland', 'Jakob', ['herausfordernd', 'amok', 'spaziergang'], 'karte-saarland'],
+  ]) {
+    const tisch = await api('/api/sessions', { name: X(`Partie ${mapId}`, `Game ${mapId}`) });
+    const p = await newPage();
+    await p.goto(`${BASE}/s/${tisch.id}`);
+    await p.waitForSelector(`text=${L('Dem Feldherrentisch beitreten')}`);
+    await p.fill('input', name);
+    await p.click('button[type=submit]');
+    await p.waitForSelector('#seats');
+    await p.click('#seats li:nth-child(1) button');
+    await p.waitForTimeout(200);
+    await p.selectOption('#map-select select', mapId);
+    await p.waitForSelector(`#map-title:has-text("${mapId === 'deutschland' ? X('Deutschland', 'Germany') : 'Saarland'}")`);
+    await p.selectOption('#variant select', 'mission');
+    for (const [i, level] of bots.entries()) {
+      await p.selectOption(`#seats li:nth-child(${i + 2}) select.bot-select`, level);
+      await p.waitForSelector(`#seats li:nth-child(${i + 2}).bot`);
+    }
+    await p.click(`button:has-text("${L('Bereit')}")`);
+    await p.waitForTimeout(400);
+    await p.click(`button:has-text("${L('Partie starten')}")`);
+    await p.waitForSelector('.game .army-count');
+    await p.click(`button:has-text("${L('Befehle abgeben')}")`);
+    await p.waitForSelector('.gate-card:not([hidden]) .confirm-button');
+    await confirmAll([p]);
+    await p.waitForSelector(`#g-phase:has-text("${L('Verstärken')}")`);
+    await p.waitForSelector(`button:has-text("${L('Befehle abgeben')}")`);
+    await clickTerritory(p, '.map-territory.mine', true);
+    await p.click(`button:has-text("${L('Befehle abgeben')}")`);
+    await p.waitForSelector('.gate-card:not([hidden]) .confirm-button');
+    await confirmAll([p]);
+    await p.waitForSelector(`#g-phase:has-text("${L('Planung')}")`);
+    await p.waitForSelector(`button:has-text("${L('Befehle abgeben')}")`);
+    await planAttack(p);
+    // Kartenfenster einklappen, damit der Süden zu sehen ist
+    await p.keyboard.press('k');
+    await p.click('.bar-mission');
+    await p.waitForTimeout(400);
+    await shot(p, file);
+  }
+
   await browser.close();
   console.log('Screenshots in', OUT);
 })();

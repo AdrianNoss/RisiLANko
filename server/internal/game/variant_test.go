@@ -146,6 +146,45 @@ func TestMissionsHiddenFromOthers(t *testing.T) {
 	}
 }
 
+func TestMapMissions(t *testing.T) {
+	m := testMap()
+	m.Missions = []gamemap.Mission{
+		{ID: "west", Text: "Halte A und B gleichzeitig.", Texts: map[string]string{"en": "Hold A and B."}, Territories: []string{"a", "b"}},
+		{ID: "ost", Text: "Halte D und E gleichzeitig.", Territories: []string{"d", "e"}},
+	}
+	rules := DefaultRules()
+	rules.Missions = MissionRules{TerritoryExtra: 20, StrongExtra: 10, StrongArmies: 3}
+	g, err := New(m, seats(2), rules, Variant{Mode: ModeMission}, rand.New(rand.NewPCG(1, 2)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, b := g.Players[0].Mission, g.Players[1].Mission
+	if a.Kind != "places" || b.Kind != "places" || slices.Equal(a.Territories, b.Territories) {
+		t.Fatalf("beide bekommen verschiedene Kartenmissionen: %+v / %+v", a, b)
+	}
+	p := g.Players[0]
+	for _, id := range p.Mission.Territories {
+		g.Territories[id].Owner = p.ID
+	}
+	if !g.missionDone(p) {
+		t.Fatal("alle Gebiete gehalten, Mission erfüllt")
+	}
+	g.Territories[p.Mission.Territories[0]].Owner = g.Players[1].ID
+	if g.missionDone(p) {
+		t.Fatal("ein Gebiet fehlt, Mission nicht erfüllt")
+	}
+	// Abgeschaltet: keine Kartenmission, Ersatz "Halte n Gebiete"
+	rules.Missions.NoMap = true
+	if err := rules.Validate(); err == nil {
+		t.Fatal("ohne jede Missionsart ungültig")
+	}
+	rules.Missions.Territories = true
+	g, _ = New(m, seats(2), rules, Variant{Mode: ModeMission}, rand.New(rand.NewPCG(1, 2)))
+	if k := g.Players[0].Mission.Kind; k != "territories" {
+		t.Fatalf("Kartenmissionen aus, bekommen %s", k)
+	}
+}
+
 // Zufallspartien in allen Varianten: Regeln bleiben gültig, Sieger passen zur Variante.
 func TestRandomVariantGames(t *testing.T) {
 	l, err := gamemap.LoadDir(filepath.Join("..", "..", "..", "maps", "erde"))
@@ -158,8 +197,17 @@ func TestRandomVariantGames(t *testing.T) {
 		{Mode: ModeWorld, Teams: true},
 		{Mode: ModeRounds, RoundLimit: 6, Teams: true},
 	}
+	maps := []*gamemap.Map{l.Map}
+	for _, id := range []string{"deutschland", "saarland"} {
+		r, err := gamemap.LoadDir(filepath.Join("..", "..", "..", "maps", id))
+		if err != nil {
+			t.Fatal(err)
+		}
+		maps = append(maps, r.Map)
+	}
 	for vi, v := range variants {
 		for seed := uint64(1); seed <= 8; seed++ {
+			l.Map = maps[seed%uint64(len(maps))]
 			rng := rand.New(rand.NewPCG(seed, 7))
 			players := 3 + int(seed%6)
 			s := make([]Seat, players)
