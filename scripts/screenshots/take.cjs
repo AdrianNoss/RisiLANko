@@ -416,6 +416,18 @@ async function autopilot(page) {
   await cardsPage.click('.card-rules summary');
   await cardsPage.waitForTimeout(400);
   await shot(cardsPage, 'karten');
+  // Eingeklappter Karten-Reiter: blinkt mit ⇄, solange ein Satz eingetauscht werden kann.
+  await cardsPage.keyboard.press('k');
+  await cardsPage.waitForSelector('.g-cards.collapsed.trade-ready');
+  const tab = await cardsPage.locator('.g-cards').boundingBox();
+  await cardsPage.screenshot({
+    path: path.join(OUT, 'karten-hinweis.jpg'),
+    type: 'jpeg',
+    quality: 82,
+    animations: 'disabled',
+    clip: { x: Math.max(0, tab.x - 160), y: Math.max(0, tab.y - 140), width: tab.width + 320, height: VIEW.height - Math.max(0, tab.y - 140) },
+  });
+  await cardsPage.keyboard.press('k');
 
   // Auswertung: kurze Partie mit Rundenlimit 3 am zweiten Tisch
   const players = [];

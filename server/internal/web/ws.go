@@ -155,6 +155,10 @@ func (s *Room) handleMessage(c *client, msg clientMessage) {
 		if err = s.dice(c.playerID, msg.Action); err == nil {
 			return
 		}
+	case "trade":
+		if err = s.tradeNow(c.playerID, msg.Cards); err == nil {
+			return
+		}
 	case "pact":
 		if err = s.pact(c.playerID, msg.Action, msg.To, msg.Rounds); err == nil {
 			return

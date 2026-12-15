@@ -24,11 +24,13 @@ type PublicPlayer struct {
 
 // Private ist nur für den Spieler selbst sichtbar.
 type Private struct {
-	PlayerID string   `json:"playerId"`
-	Cards    []Card   `json:"cards"`
-	Budget   int      `json:"budget"`
-	Orders   *Orders  `json:"orders"`
-	Mission  *Mission `json:"mission,omitempty"`
+	PlayerID string `json:"playerId"`
+	Cards    []Card `json:"cards"`
+	Budget   int    `json:"budget"`
+	// Schon eingetauscht, kommt in der nächsten Verstärkung (inkl. Gebietsbonus)
+	Banked  int      `json:"banked,omitempty"`
+	Orders  *Orders  `json:"orders"`
+	Mission *Mission `json:"mission,omitempty"`
 	// Offene Pakt-Angebote von und an den Spieler
 	Offers []PactOffer `json:"offers"`
 }
@@ -127,7 +129,7 @@ func (g *Game) ViewFor(playerID string) View {
 					offers = append(offers, o)
 				}
 			}
-			v.You = &Private{PlayerID: p.ID, Cards: cards, Budget: p.Budget, Orders: p.Orders, Mission: p.Mission, Offers: offers}
+			v.You = &Private{PlayerID: p.ID, Cards: cards, Budget: p.Budget, Banked: p.Banked + len(p.BankedBonus)*g.Rules.TerritoryBonus, Orders: p.Orders, Mission: p.Mission, Offers: offers}
 		}
 	}
 	return v
