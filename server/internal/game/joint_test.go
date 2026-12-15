@@ -26,7 +26,7 @@ func TestJointAttackAndSpoils(t *testing.T) {
 				last = ev
 			}
 		}
-		if joint == nil || len(joint.Joint) != 2 || joint.Stage != StageMultiFront {
+		if joint == nil || len(joint.Joint) != 2 || joint.Stage != StageSpoils {
 			t.Fatalf("Seed %d: gemeinsamer Angriff erwartet, %+v", seed, joint)
 		}
 		for _, r := range joint.Rolls {
