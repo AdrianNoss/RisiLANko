@@ -9,7 +9,7 @@ import (
 // Wer mitten in der Partie ohne Token zurückkommt, etwa von einem anderen
 // Gerät, übernimmt seinen Platz wieder und bekommt sein Token und seine Sicht.
 func TestReclaimSeatDuringGame(t *testing.T) {
-	ts := testServerWith(t, fastGates(Timing{}))
+	ts := testServerWith(t, fastGates(DefaultTiming()))
 	a, b, view := startTwoPlayerGameOn(t, ts)
 	var benID string
 	for _, p := range view["players"].([]any) {

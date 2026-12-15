@@ -7,6 +7,9 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 
 ## Unveröffentlicht
 
+### Geändert
+- Phasenzeiten (Aufstellung, Verstärkung, Planung, Bewegung) lassen sich im Admin-Panel auf 0 stellen: ohne Zeitlimit, die Phase endet, sobald alle fertig sind.
+
 ## 0.3.0 – 2026-12-15
 
 ### Geändert
