@@ -130,9 +130,9 @@ func TestRejectsBadMission(t *testing.T) {
 	expectProblem(t, m, nil, `mindestens zwei Gebiete`)
 }
 
-// Die Karten Deutschland und Saarland: gültig, zusammenhängend, mit Missionen.
+// Die Karten Deutschland, Saarland und Mainzweiler: gültig, zusammenhängend, mit Missionen.
 func TestBundledRegionalMaps(t *testing.T) {
-	for id, n := range map[string]int{"deutschland": 64, "saarland": 50} {
+	for id, n := range map[string]int{"deutschland": 64, "saarland": 50, "mainzweiler": 38} {
 		l, err := LoadDir(filepath.Join("..", "..", "..", "maps", id))
 		if err != nil {
 			t.Fatalf("%s: %v", id, err)

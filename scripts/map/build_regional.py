@@ -297,6 +297,11 @@ STYLE = (
     ".rose-n{font-family:Georgia,'Palatino Linotype',serif;font-size:22px;fill:#3b2c1c;text-anchor:middle;font-weight:bold}"
     ".foreign{font-family:Georgia,'Palatino Linotype',serif;font-size:22px;font-variant:small-caps;letter-spacing:4px;fill:#5a4a36;opacity:.75;text-anchor:middle;pointer-events:none}"
     ".seaname{font-family:Georgia,'Palatino Linotype',serif;font-size:24px;font-style:italic;letter-spacing:5px;fill:#3e5358;opacity:.8;text-anchor:middle;pointer-events:none}"
+    ".village{fill:#2e2115;stroke:#efe3c6;stroke-width:1.5}.village-home{fill:#8a1c1c;stroke:#efe3c6;stroke-width:2}"
+    ".vname{font-family:Georgia,'Palatino Linotype',serif;font-size:15px;font-weight:bold;fill:#24190e;"
+    "stroke:#f4ead2;stroke-width:4px;stroke-linejoin:round;paint-order:stroke;pointer-events:none}"
+    ".vname-home{font-size:19px;fill:#8a1c1c}"
+    ".umland{font-family:Georgia,'Palatino Linotype',serif;font-size:12px;font-style:italic;fill:#5a4a36;opacity:.7;text-anchor:middle;pointer-events:none}"
     ".name{font-family:Georgia,'Palatino Linotype',serif;font-size:13px;font-style:italic;fill:#2e2115;text-anchor:middle;"
     "stroke:#efe3c6;stroke-width:3px;stroke-opacity:.7;paint-order:stroke;pointer-events:none}"
     "</style>\n"
@@ -368,7 +373,7 @@ def lines_of(geom):
     return out
 
 
-def render(game, shapes, links, tints, background, overlay, labels, title_svg, legend_pos, compass_pos, map_note):
+def render(game, shapes, links, tints, background, overlay, labels, title_svg, legend_pos, compass_pos, map_note, names_svg=None):
     cont = {t["id"]: t["continent"] for t in game["territories"]}
     frame = box(0, 0, W, H)
     land = without_holes(unary_union([g.buffer(0.8, resolution=2) for g in shapes.values()]).buffer(-0.8, resolution=2), 30)
@@ -401,11 +406,14 @@ def render(game, shapes, links, tints, background, overlay, labels, title_svg, l
     out.append(compass(*compass_pos, 58) + "\n")
     out.append(title_svg)
     out.append(legend(game["continents"], tints, *legend_pos))
-    out.append('<g id="names">')
-    for t in game["territories"]:
-        x, y = t["labelPos"]
-        out.append(name_text(x, y + 32, t["name"], t["names"]["en"]))
-    out.append("</g>\n")
+    if names_svg is not None:
+        out.append(names_svg)
+    else:
+        out.append('<g id="names">')
+        for t in game["territories"]:
+            x, y = t["labelPos"]
+            out.append(name_text(x, y + 32, t["name"], t["names"]["en"]))
+        out.append("</g>\n")
     out.append(f'<rect class="frame" x="4" y="4" width="{W - 8:g}" height="{H - 8:g}" stroke-width="5"/>')
     out.append(f'<rect class="frame" x="13" y="13" width="{W - 26:g}" height="{H - 26:g}" stroke-width="1.2"/>\n')
     out.append("</svg>\n")
@@ -623,8 +631,240 @@ def build_saarland(rows):
     write_map("saarland", game, svg)
 
 
+# --- Mainzweiler und Umgebung -----------------------------------------------------
+
+MZ_BBOX = (6.85, 49.22, 7.50, 49.62)
+TINTS_MZ = {
+    "ottweiler": "#d8bd6a",
+    "illtal": "#8fb0d3",
+    "grubenland": "#c9a27e",
+    "marpingen": "#a3c48c",
+    "st-wendel": "#e2a35e",
+    "neunkirchen": "#d98c86",
+    "eppelborn": "#b897c9",
+}
+
+
+def mz_bbox_filter(t, bb):
+    import pyarrow.compute as pc
+
+    b = t["bbox"]
+    return pc.and_(
+        pc.and_(pc.less_equal(pc.struct_field(b, "xmin"), bb[2]), pc.greater_equal(pc.struct_field(b, "xmax"), bb[0])),
+        pc.and_(pc.less_equal(pc.struct_field(b, "ymin"), bb[3]), pc.greater_equal(pc.struct_field(b, "ymax"), bb[1])),
+    )
+
+
+def mz_data():
+    """Ortsteile (Flächen), Ortsmittelpunkte und Gewässer rund um Mainzweiler."""
+    import pyarrow as pa
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+
+    bb = MZ_BBOX
+    files = {
+        "area": ("theme=divisions/type=division_area", lambda t: t.filter(pc.and_(mz_bbox_filter(t, bb), pc.equal(t["class"], "land"))).select(["subtype", "names", "region", "geometry"])),
+        "point": ("theme=divisions/type=division", lambda t: t.filter(pc.and_(mz_bbox_filter(t, bb), pc.equal(t["subtype"], "locality"))).select(["subtype", "names", "geometry"])),
+        "water": ("theme=base/type=water", lambda t: t.filter(pc.and_(mz_bbox_filter(t, bb), pc.is_in(t["class"], value_set=pa.array(["river", "stream", "lake", "reservoir"])))).select(["class", "names", "geometry"])),
+    }
+    out = {}
+    for k, (kind, keep) in files.items():
+        path = os.path.join(CACHE, f"mz-{k}.parquet")
+        if not os.path.exists(path):
+            overture_fetch(kind, bb, keep, path)
+        rows = pq.read_table(path).to_pylist()
+        for r in rows:
+            r["name"] = (r["names"] or {}).get("primary") or ""
+            r["geom"] = shapely.from_wkb(r["geometry"])
+            if k == "area":
+                r["geom"] = r["geom"].buffer(0)
+        out[k] = rows
+    return out
+
+
+def mz_pieces(areas, terrs):
+    """Ortsteile je Gebiet, "rest:" zuletzt als Gemeinde ohne alles andere."""
+    locs = [r for r in areas if r["subtype"] == "locality"]
+
+    def find(tok, biggest=False):
+        name, at = tok, None
+        if "@" in tok:
+            name, xy = tok.split("@")
+            at = Point(*map(float, xy.split(",")))
+        hit = [r for r in locs if r["name"] == name]
+        if not hit:
+            raise SystemExit(f"Ortsteil '{name}' nicht gefunden")
+        if at is not None:
+            return min(hit, key=lambda r: r["geom"].distance(at) + r["geom"].centroid.distance(at) * 0.01)["geom"]
+        return max(hit, key=lambda r: r["geom"].area)["geom"] if biggest else min(hit, key=lambda r: r["geom"].area)["geom"]
+
+    geo, rest = {}, {}
+    for tid, spec in terrs.items():
+        ms = members(spec)
+        if ms[0].startswith("rest:"):
+            rest[tid] = ms
+        else:
+            geo[tid] = unary_union([find(m) for m in ms])
+    for tid, ms in rest.items():
+        cut = [find(m[1:]) for m in ms[1:]]
+        g = find(ms[0][5:], biggest=True).difference(unary_union(list(geo.values()) + cut).buffer(1e-6))
+        geo[tid] = g
+    for tid, g in geo.items():
+        ps = sorted(parts(g.buffer(0)), key=lambda x: -x.area)
+        geo[tid] = unary_union([p for p in ps if p.area > ps[0].area * 0.05])
+    return geo
+
+
+def text_width(s, size, bold=True):
+    try:
+        from PIL import ImageFont
+
+        f = ImageFont.truetype("DejaVuSerif-Bold.ttf" if bold else "DejaVuSerif.ttf", 100)
+        return f.getlength(s) * size / 100 * 0.93
+    except OSError:
+        return len(s) * size * 0.62
+
+
+def mz_layout(shapes, dots, home):
+    """Je Gebiet Name (neben dem Ortspunkt) und Armee-Marke gemeinsam legen,
+    so dass sich Namen, Marken und Ortspunkte nicht überdecken."""
+    token_r = 19
+    dot_boxes = [Point(x, y).buffer(6) for x, y in dots.values()]
+    dot_list = list(dots.values())
+    placed = []
+    names, pos = {}, {}
+    for tid in sorted(shapes, key=lambda t: (t != home, shapes[t].area)):
+        x, y = dots[tid]
+        size = 19 if tid == home else 15
+        w, h = text_width(TERR_NAMES[tid], size), size * 1.1
+        g = 8
+        ncands = [(x + g, y - h / 2), (x - g - w, y - h / 2), (x - w / 2, y + g * 0.6), (x - w / 2, y - g * 0.6 - h),
+                  (x + g, y), (x + g, y - h), (x - g - w, y), (x - g - w, y - h)]
+        obst = unary_union(placed + dot_boxes) if placed else unary_union(dot_boxes)
+        big = max(parts(shapes[tid]), key=lambda p: p.area)
+        # mögliche Markenplätze: ganz im Gebiet, nicht auf einem Ortspunkt
+        spots = []
+        x0, y0, x1, y1 = big.bounds
+        need = token_r - 2
+        while not spots and need >= 0:
+            for px in np.arange(x0, x1, 3):
+                for py in np.arange(y0, y1, 3):
+                    p = Point(px, py)
+                    if not big.contains(p) or any(math.hypot(px - dx, py - dy) < 26 for dx, dy in dot_list):
+                        continue
+                    edge = big.exterior.distance(p)
+                    if edge < need:
+                        continue
+                    tok = box(px - token_r, py - token_r - 14, px + token_r + 22, py + token_r)
+                    base = min(edge, token_r + 10) - abs(math.hypot(px - x, py - y) - 34) * 0.6 - tok.intersection(obst).area
+                    spots.append((base, px, py, tok))
+            need -= 6
+        spots.sort(key=lambda s_: -s_[0])
+        spots = spots[:150]
+        best = None
+        for i, (lx, ly) in enumerate(ncands):
+            nb = box(lx - 2, ly - 2, lx + w + 2, ly + h + 2)
+            npen = nb.intersection(obst).area * 6 + nb.difference(shapes[tid]).area * 0.8 + i * 15
+            for base, px, py, tok in spots or [(0, *polylabel(big, 0.5).coords[0], box(0, 0, 0, 0))]:
+                total = npen - base * 4 + tok.intersection(nb).area * 6
+                if best is None or total < best[0]:
+                    best = (total, (lx, ly + h * 0.8, size), nb, (px, py), tok)
+        names[tid] = best[1]
+        pos[tid] = [round(best[3][0]), round(best[3][1])]
+        placed += [best[2], best[4]]
+    return pos, names
+
+
+TERR_NAMES = {}
+
+
+def build_mainzweiler():
+    raw = mz_data()
+    terrs = {t: (c, name, name, members_) for t, (c, name, members_) in data.MZ_TERRITORIES.items()}
+    TERR_NAMES.update({t: v[1] for t, v in terrs.items()})
+    geo = mz_pieces(raw["area"], {t: v[3] for t, v in terrs.items()})
+    allg = unary_union(list(geo.values()))
+    minx, miny, maxx, maxy = allg.bounds
+    proj = Proj((minx, miny, maxx, maxy), 950, 1000, H / 2 + 6)
+    frame = box(0, 0, W, H)
+    ll_frame = box(*proj.lonlat(0, H), *proj.lonlat(W, 0))
+    shapes = territory_shapes({t: [g] for t, g in geo.items()}, proj, tol=0.4, crumbs=6.0)
+
+    # Ortspunkte: Mittelpunkt des Dorfs laut OSM, sonst Mitte der Fläche
+    alias = {"st-wendel": "Sankt Wendel"}
+    dots = {}
+    for tid, v in terrs.items():
+        name = alias.get(tid, v[1])
+        hits = [proj.geom(r["geom"]) for r in raw["point"] if r["name"] == name]
+        hits = [p for p in hits if shapes[tid].buffer(3).contains(p)]
+        if hits:
+            dots[tid] = hits[0].coords[0]
+        else:
+            print("  kein Ortspunkt:", tid)
+            dots[tid] = polylabel(max(parts(shapes[tid]), key=lambda p: p.area), 0.5).coords[0]
+
+    print("Mainzweiler und Umgebung:")
+    links = adjacency(shapes, 5)
+    pos, names = mz_layout(shapes, dots, "mainzweiler")
+    game = game_json("mainzweiler", "Mainzweiler und Umgebung", "Mainzweiler and Surroundings", data.MZ_CONTINENTS, terrs, shapes, links, data.MZ_MISSIONS, pos)
+
+    # Umland: alle übrigen Ortsteile im Bild, mit blassem Namen
+    land = proj.geom(allg).buffer(0.6, resolution=2).buffer(-0.6, resolution=2)
+    other = []
+    for r in raw["area"]:
+        if r["subtype"] != "locality" or not r["geom"].intersects(ll_frame):
+            continue
+        pg = proj.geom(r["geom"].intersection(ll_frame)).simplify(0.6).difference(land)
+        if pg.area > 50:
+            other.append(f'<path class="abroad" d="{path_d(pg)}" style="fill:none"/>')
+    umland = []
+    taken = [land.buffer(-4)]
+    for r in sorted(raw["point"], key=lambda r: r["name"]):
+        p = proj.geom(r["geom"])
+        if not frame.buffer(-40).contains(p) or any(t.contains(p) for t in taken) or land.buffer(10).contains(p):
+            continue
+        w = text_width(r["name"], 12, bold=False)
+        bb = box(p.x - w / 2 - 4, p.y - 14, p.x + w / 2 + 4, p.y + 4)
+        if any(bb.intersects(t) for t in taken[1:]):
+            continue
+        taken.append(bb)
+        umland.append(f'<text class="umland" x="{p.x:.0f}" y="{p.y:.0f}">{escape(r["name"])}</text>')
+
+    keep_rivers = {"Blies": 2.6, "Ill": 1.8, "Oster": 1.6, "Theel": 1.4, "Prims": 2.0, "Glan": 1.6}
+    rivers = [(r["name"], r["geom"]) for r in raw["water"] if r["name"] in keep_rivers and r["geom"].geom_type in ("LineString", "MultiLineString")]
+    river_svg = river_paths(rivers, proj, frame, lambda n: keep_rivers[n])
+    lakes = [r["geom"] for r in raw["water"] if r["class"] in ("lake", "reservoir") and r["geom"].geom_type in ("Polygon", "MultiPolygon") and r["geom"].area > 1e-6]
+    lake_svg = f'<path class="lake" d="{path_d(proj.geom(unary_union(lakes)).simplify(0.4).intersection(frame))}" pointer-events="none"/>\n' if lakes else ""
+
+    # Ortspunkte und Namen über allem
+    nm = ['<g id="names">']
+    for tid, (x, y) in dots.items():
+        cls = "village-home" if tid == "mainzweiler" else "village"
+        nm.append(f'<circle class="{cls}" cx="{x:.1f}" cy="{y:.1f}" r="{5.5 if tid == "mainzweiler" else 3.8}"/>')
+    for tid, (x, y, size) in names.items():
+        cls = "vname vname-home" if tid == "mainzweiler" else "vname"
+        nm.append(f'<text class="{cls}" x="{x:.0f}" y="{y:.0f}">{escape(terrs[tid][1])}</text>')
+    nm.append("</g>\n")
+
+    background = (
+        f'<path class="abroad" d="{path_d(frame.difference(land))}" style="stroke:none"/>\n'
+        + '<g id="umland" pointer-events="none">' + "".join(other) + "</g>\n"
+    )
+    labels = '<g id="umland-names">' + "".join(umland) + "</g>\n"
+    note = ("Pergamentkarte \"Mainzweiler und Umgebung\", erzeugt mit scripts/map/build_regional.py. Ortsteilgrenzen, Ortspunkte, "
+            "Bäche und Flüsse: © OpenStreetMap-Mitwirkende (ODbL) über Overture Maps.")
+    svg = render(game, shapes, links, TINTS_MZ, background, lake_svg + river_svg, labels,
+                 title(330, 70, "Mainzweiler und Umgebung", "Mainzweiler and Surroundings"), (36, H - 36), (1880, 880), note, names_svg="".join(nm))
+    write_map("mainzweiler", game, svg)
+    return shapes, links
+
+
 def main():
-    which = sys.argv[1:] or ["deutschland", "saarland"]
+    which = sys.argv[1:] or ["deutschland", "saarland", "mainzweiler"]
+    if "mainzweiler" in which:
+        build_mainzweiler()
+    if not {"deutschland", "saarland"} & set(which):
+        return
     rows = divisions()
     if "deutschland" in which:
         build_deutschland(rows)

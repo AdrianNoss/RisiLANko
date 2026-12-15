@@ -1,0 +1,1158 @@
+{
+  "id": "mainzweiler",
+  "name": "Mainzweiler und Umgebung",
+  "names": {
+    "en": "Mainzweiler and Surroundings"
+  },
+  "maxPlayers": 10,
+  "continents": [
+    {
+      "id": "ottweiler",
+      "name": "Ottweiler",
+      "names": {
+        "en": "Ottweiler"
+      },
+      "bonus": 3
+    },
+    {
+      "id": "illtal",
+      "name": "Illtal",
+      "names": {
+        "en": "Ill Valley"
+      },
+      "bonus": 4
+    },
+    {
+      "id": "grubenland",
+      "name": "Grubenland",
+      "names": {
+        "en": "Mining Country"
+      },
+      "bonus": 4
+    },
+    {
+      "id": "marpingen",
+      "name": "Marpingen",
+      "names": {
+        "en": "Marpingen"
+      },
+      "bonus": 3
+    },
+    {
+      "id": "st-wendel",
+      "name": "St. Wendeler Land",
+      "names": {
+        "en": "St. Wendel Country"
+      },
+      "bonus": 5
+    },
+    {
+      "id": "neunkirchen",
+      "name": "Neunkirchen",
+      "names": {
+        "en": "Neunkirchen"
+      },
+      "bonus": 2
+    },
+    {
+      "id": "eppelborn",
+      "name": "Eppelborn",
+      "names": {
+        "en": "Eppelborn"
+      },
+      "bonus": 2
+    }
+  ],
+  "territories": [
+    {
+      "id": "mainzweiler",
+      "name": "Mainzweiler",
+      "names": {
+        "en": "Mainzweiler"
+      },
+      "continent": "ottweiler",
+      "svgId": "t-mainzweiler",
+      "labelPos": [
+        1026,
+        407
+      ]
+    },
+    {
+      "id": "ottweiler",
+      "name": "Ottweiler",
+      "names": {
+        "en": "Ottweiler"
+      },
+      "continent": "ottweiler",
+      "svgId": "t-ottweiler",
+      "labelPos": [
+        1160,
+        475
+      ]
+    },
+    {
+      "id": "steinbach",
+      "name": "Steinbach",
+      "names": {
+        "en": "Steinbach"
+      },
+      "continent": "ottweiler",
+      "svgId": "t-steinbach",
+      "labelPos": [
+        1253,
+        511
+      ]
+    },
+    {
+      "id": "fuerth",
+      "name": "Fürth",
+      "names": {
+        "en": "Fürth"
+      },
+      "continent": "ottweiler",
+      "svgId": "t-fuerth",
+      "labelPos": [
+        1317,
+        441
+      ]
+    },
+    {
+      "id": "lautenbach",
+      "name": "Lautenbach",
+      "names": {
+        "en": "Lautenbach"
+      },
+      "continent": "ottweiler",
+      "svgId": "t-lautenbach",
+      "labelPos": [
+        1436,
+        473
+      ]
+    },
+    {
+      "id": "illingen",
+      "name": "Illingen",
+      "names": {
+        "en": "Illingen"
+      },
+      "continent": "illtal",
+      "svgId": "t-illingen",
+      "labelPos": [
+        799,
+        634
+      ]
+    },
+    {
+      "id": "hirzweiler",
+      "name": "Hirzweiler",
+      "names": {
+        "en": "Hirzweiler"
+      },
+      "continent": "illtal",
+      "svgId": "t-hirzweiler",
+      "labelPos": [
+        923,
+        471
+      ]
+    },
+    {
+      "id": "welschbach",
+      "name": "Welschbach",
+      "names": {
+        "en": "Welschbach"
+      },
+      "continent": "illtal",
+      "svgId": "t-welschbach",
+      "labelPos": [
+        983,
+        484
+      ]
+    },
+    {
+      "id": "wustweiler",
+      "name": "Wustweiler",
+      "names": {
+        "en": "Wustweiler"
+      },
+      "continent": "illtal",
+      "svgId": "t-wustweiler",
+      "labelPos": [
+        821,
+        457
+      ]
+    },
+    {
+      "id": "huettigweiler",
+      "name": "Hüttigweiler",
+      "names": {
+        "en": "Hüttigweiler"
+      },
+      "continent": "illtal",
+      "svgId": "t-huettigweiler",
+      "labelPos": [
+        900,
+        563
+      ]
+    },
+    {
+      "id": "uchtelfangen",
+      "name": "Uchtelfangen",
+      "names": {
+        "en": "Uchtelfangen"
+      },
+      "continent": "illtal",
+      "svgId": "t-uchtelfangen",
+      "labelPos": [
+        731,
+        629
+      ]
+    },
+    {
+      "id": "schiffweiler",
+      "name": "Schiffweiler",
+      "names": {
+        "en": "Schiffweiler"
+      },
+      "continent": "grubenland",
+      "svgId": "t-schiffweiler",
+      "labelPos": [
+        1056,
+        581
+      ]
+    },
+    {
+      "id": "stennweiler",
+      "name": "Stennweiler",
+      "names": {
+        "en": "Stennweiler"
+      },
+      "continent": "grubenland",
+      "svgId": "t-stennweiler",
+      "labelPos": [
+        974,
+        580
+      ]
+    },
+    {
+      "id": "heiligenwald",
+      "name": "Heiligenwald",
+      "names": {
+        "en": "Heiligenwald"
+      },
+      "continent": "grubenland",
+      "svgId": "t-heiligenwald",
+      "labelPos": [
+        965,
+        657
+      ]
+    },
+    {
+      "id": "landsweiler-reden",
+      "name": "Landsweiler-Reden",
+      "names": {
+        "en": "Landsweiler-Reden"
+      },
+      "continent": "grubenland",
+      "svgId": "t-landsweiler-reden",
+      "labelPos": [
+        983,
+        738
+      ]
+    },
+    {
+      "id": "merchweiler",
+      "name": "Merchweiler",
+      "names": {
+        "en": "Merchweiler"
+      },
+      "continent": "grubenland",
+      "svgId": "t-merchweiler",
+      "labelPos": [
+        848,
+        719
+      ]
+    },
+    {
+      "id": "wemmetsweiler",
+      "name": "Wemmetsweiler",
+      "names": {
+        "en": "Wemmetsweiler"
+      },
+      "continent": "grubenland",
+      "svgId": "t-wemmetsweiler",
+      "labelPos": [
+        904,
+        647
+      ]
+    },
+    {
+      "id": "marpingen",
+      "name": "Marpingen",
+      "names": {
+        "en": "Marpingen"
+      },
+      "continent": "marpingen",
+      "svgId": "t-marpingen",
+      "labelPos": [
+        830,
+        324
+      ]
+    },
+    {
+      "id": "urexweiler",
+      "name": "Urexweiler",
+      "names": {
+        "en": "Urexweiler"
+      },
+      "continent": "marpingen",
+      "svgId": "t-urexweiler",
+      "labelPos": [
+        916,
+        352
+      ]
+    },
+    {
+      "id": "alsweiler",
+      "name": "Alsweiler",
+      "names": {
+        "en": "Alsweiler"
+      },
+      "continent": "marpingen",
+      "svgId": "t-alsweiler",
+      "labelPos": [
+        856,
+        169
+      ]
+    },
+    {
+      "id": "berschweiler",
+      "name": "Berschweiler",
+      "names": {
+        "en": "Berschweiler"
+      },
+      "continent": "marpingen",
+      "svgId": "t-berschweiler",
+      "labelPos": [
+        746,
+        332
+      ]
+    },
+    {
+      "id": "st-wendel",
+      "name": "St. Wendel",
+      "names": {
+        "en": "St. Wendel"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-st-wendel",
+      "labelPos": [
+        1122,
+        189
+      ]
+    },
+    {
+      "id": "niederlinxweiler",
+      "name": "Niederlinxweiler",
+      "names": {
+        "en": "Niederlinxweiler"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-niederlinxweiler",
+      "labelPos": [
+        1090,
+        403
+      ]
+    },
+    {
+      "id": "oberlinxweiler",
+      "name": "Oberlinxweiler",
+      "names": {
+        "en": "Oberlinxweiler"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-oberlinxweiler",
+      "labelPos": [
+        1063,
+        248
+      ]
+    },
+    {
+      "id": "remmesweiler",
+      "name": "Remmesweiler",
+      "names": {
+        "en": "Remmesweiler"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-remmesweiler",
+      "labelPos": [
+        979,
+        286
+      ]
+    },
+    {
+      "id": "winterbach",
+      "name": "Winterbach",
+      "names": {
+        "en": "Winterbach"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-winterbach",
+      "labelPos": [
+        957,
+        219
+      ]
+    },
+    {
+      "id": "werschweiler",
+      "name": "Werschweiler",
+      "names": {
+        "en": "Werschweiler"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-werschweiler",
+      "labelPos": [
+        1255,
+        251
+      ]
+    },
+    {
+      "id": "doerrenbach",
+      "name": "Dörrenbach",
+      "names": {
+        "en": "Dörrenbach"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-doerrenbach",
+      "labelPos": [
+        1352,
+        337
+      ]
+    },
+    {
+      "id": "urweiler",
+      "name": "Urweiler",
+      "names": {
+        "en": "Urweiler"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-urweiler",
+      "labelPos": [
+        1180,
+        136
+      ]
+    },
+    {
+      "id": "bliesen",
+      "name": "Bliesen",
+      "names": {
+        "en": "Bliesen"
+      },
+      "continent": "st-wendel",
+      "svgId": "t-bliesen",
+      "labelPos": [
+        1017,
+        118
+      ]
+    },
+    {
+      "id": "neunkirchen",
+      "name": "Neunkirchen",
+      "names": {
+        "en": "Neunkirchen"
+      },
+      "continent": "neunkirchen",
+      "svgId": "t-neunkirchen",
+      "labelPos": [
+        1215,
+        727
+      ]
+    },
+    {
+      "id": "wiebelskirchen",
+      "name": "Wiebelskirchen",
+      "names": {
+        "en": "Wiebelskirchen"
+      },
+      "continent": "neunkirchen",
+      "svgId": "t-wiebelskirchen",
+      "labelPos": [
+        1159,
+        591
+      ]
+    },
+    {
+      "id": "hangard",
+      "name": "Hangard",
+      "names": {
+        "en": "Hangard"
+      },
+      "continent": "neunkirchen",
+      "svgId": "t-hangard",
+      "labelPos": [
+        1313,
+        578
+      ]
+    },
+    {
+      "id": "muenchwies",
+      "name": "Münchwies",
+      "names": {
+        "en": "Münchwies"
+      },
+      "continent": "neunkirchen",
+      "svgId": "t-muenchwies",
+      "labelPos": [
+        1358,
+        493
+      ]
+    },
+    {
+      "id": "eppelborn",
+      "name": "Eppelborn",
+      "names": {
+        "en": "Eppelborn"
+      },
+      "continent": "eppelborn",
+      "svgId": "t-eppelborn",
+      "labelPos": [
+        598,
+        437
+      ]
+    },
+    {
+      "id": "dirmingen",
+      "name": "Dirmingen",
+      "names": {
+        "en": "Dirmingen"
+      },
+      "continent": "eppelborn",
+      "svgId": "t-dirmingen",
+      "labelPos": [
+        723,
+        469
+      ]
+    },
+    {
+      "id": "humes",
+      "name": "Humes",
+      "names": {
+        "en": "Humes"
+      },
+      "continent": "eppelborn",
+      "svgId": "t-humes",
+      "labelPos": [
+        644,
+        518
+      ]
+    },
+    {
+      "id": "wiesbach",
+      "name": "Wiesbach",
+      "names": {
+        "en": "Wiesbach"
+      },
+      "continent": "eppelborn",
+      "svgId": "t-wiesbach",
+      "labelPos": [
+        636,
+        592
+      ]
+    }
+  ],
+  "links": [
+    {
+      "a": "mainzweiler",
+      "b": "hirzweiler",
+      "type": "land"
+    },
+    {
+      "a": "mainzweiler",
+      "b": "welschbach",
+      "type": "land"
+    },
+    {
+      "a": "mainzweiler",
+      "b": "urexweiler",
+      "type": "land"
+    },
+    {
+      "a": "mainzweiler",
+      "b": "niederlinxweiler",
+      "type": "land"
+    },
+    {
+      "a": "mainzweiler",
+      "b": "remmesweiler",
+      "type": "land"
+    },
+    {
+      "a": "mainzweiler",
+      "b": "ottweiler",
+      "type": "land"
+    },
+    {
+      "a": "steinbach",
+      "b": "fuerth",
+      "type": "land"
+    },
+    {
+      "a": "steinbach",
+      "b": "niederlinxweiler",
+      "type": "land"
+    },
+    {
+      "a": "steinbach",
+      "b": "hangard",
+      "type": "land"
+    },
+    {
+      "a": "steinbach",
+      "b": "ottweiler",
+      "type": "land"
+    },
+    {
+      "a": "fuerth",
+      "b": "lautenbach",
+      "type": "land"
+    },
+    {
+      "a": "fuerth",
+      "b": "niederlinxweiler",
+      "type": "land"
+    },
+    {
+      "a": "fuerth",
+      "b": "werschweiler",
+      "type": "land"
+    },
+    {
+      "a": "fuerth",
+      "b": "doerrenbach",
+      "type": "land"
+    },
+    {
+      "a": "fuerth",
+      "b": "hangard",
+      "type": "land"
+    },
+    {
+      "a": "fuerth",
+      "b": "muenchwies",
+      "type": "land"
+    },
+    {
+      "a": "hirzweiler",
+      "b": "welschbach",
+      "type": "land"
+    },
+    {
+      "a": "hirzweiler",
+      "b": "wustweiler",
+      "type": "land"
+    },
+    {
+      "a": "hirzweiler",
+      "b": "huettigweiler",
+      "type": "land"
+    },
+    {
+      "a": "hirzweiler",
+      "b": "urexweiler",
+      "type": "land"
+    },
+    {
+      "a": "welschbach",
+      "b": "huettigweiler",
+      "type": "land"
+    },
+    {
+      "a": "welschbach",
+      "b": "stennweiler",
+      "type": "land"
+    },
+    {
+      "a": "welschbach",
+      "b": "ottweiler",
+      "type": "land"
+    },
+    {
+      "a": "wustweiler",
+      "b": "huettigweiler",
+      "type": "land"
+    },
+    {
+      "a": "wustweiler",
+      "b": "uchtelfangen",
+      "type": "land"
+    },
+    {
+      "a": "wustweiler",
+      "b": "urexweiler",
+      "type": "land"
+    },
+    {
+      "a": "wustweiler",
+      "b": "dirmingen",
+      "type": "land"
+    },
+    {
+      "a": "wustweiler",
+      "b": "humes",
+      "type": "land"
+    },
+    {
+      "a": "wustweiler",
+      "b": "illingen",
+      "type": "land"
+    },
+    {
+      "a": "huettigweiler",
+      "b": "stennweiler",
+      "type": "land"
+    },
+    {
+      "a": "huettigweiler",
+      "b": "wemmetsweiler",
+      "type": "land"
+    },
+    {
+      "a": "huettigweiler",
+      "b": "illingen",
+      "type": "land"
+    },
+    {
+      "a": "uchtelfangen",
+      "b": "humes",
+      "type": "land"
+    },
+    {
+      "a": "uchtelfangen",
+      "b": "wiesbach",
+      "type": "land"
+    },
+    {
+      "a": "uchtelfangen",
+      "b": "illingen",
+      "type": "land"
+    },
+    {
+      "a": "stennweiler",
+      "b": "wemmetsweiler",
+      "type": "land"
+    },
+    {
+      "a": "stennweiler",
+      "b": "ottweiler",
+      "type": "land"
+    },
+    {
+      "a": "stennweiler",
+      "b": "schiffweiler",
+      "type": "land"
+    },
+    {
+      "a": "heiligenwald",
+      "b": "landsweiler-reden",
+      "type": "land"
+    },
+    {
+      "a": "heiligenwald",
+      "b": "wemmetsweiler",
+      "type": "land"
+    },
+    {
+      "a": "heiligenwald",
+      "b": "schiffweiler",
+      "type": "land"
+    },
+    {
+      "a": "landsweiler-reden",
+      "b": "wiebelskirchen",
+      "type": "land"
+    },
+    {
+      "a": "landsweiler-reden",
+      "b": "schiffweiler",
+      "type": "land"
+    },
+    {
+      "a": "wemmetsweiler",
+      "b": "illingen",
+      "type": "land"
+    },
+    {
+      "a": "wemmetsweiler",
+      "b": "schiffweiler",
+      "type": "land"
+    },
+    {
+      "a": "wemmetsweiler",
+      "b": "merchweiler",
+      "type": "land"
+    },
+    {
+      "a": "urexweiler",
+      "b": "berschweiler",
+      "type": "land"
+    },
+    {
+      "a": "urexweiler",
+      "b": "remmesweiler",
+      "type": "land"
+    },
+    {
+      "a": "urexweiler",
+      "b": "dirmingen",
+      "type": "land"
+    },
+    {
+      "a": "urexweiler",
+      "b": "marpingen",
+      "type": "land"
+    },
+    {
+      "a": "alsweiler",
+      "b": "winterbach",
+      "type": "land"
+    },
+    {
+      "a": "alsweiler",
+      "b": "bliesen",
+      "type": "land"
+    },
+    {
+      "a": "alsweiler",
+      "b": "marpingen",
+      "type": "land"
+    },
+    {
+      "a": "berschweiler",
+      "b": "dirmingen",
+      "type": "land"
+    },
+    {
+      "a": "berschweiler",
+      "b": "marpingen",
+      "type": "land"
+    },
+    {
+      "a": "niederlinxweiler",
+      "b": "oberlinxweiler",
+      "type": "land"
+    },
+    {
+      "a": "niederlinxweiler",
+      "b": "remmesweiler",
+      "type": "land"
+    },
+    {
+      "a": "niederlinxweiler",
+      "b": "werschweiler",
+      "type": "land"
+    },
+    {
+      "a": "niederlinxweiler",
+      "b": "ottweiler",
+      "type": "land"
+    },
+    {
+      "a": "oberlinxweiler",
+      "b": "remmesweiler",
+      "type": "land"
+    },
+    {
+      "a": "oberlinxweiler",
+      "b": "winterbach",
+      "type": "land"
+    },
+    {
+      "a": "oberlinxweiler",
+      "b": "werschweiler",
+      "type": "land"
+    },
+    {
+      "a": "oberlinxweiler",
+      "b": "st-wendel",
+      "type": "land"
+    },
+    {
+      "a": "remmesweiler",
+      "b": "marpingen",
+      "type": "land"
+    },
+    {
+      "a": "winterbach",
+      "b": "bliesen",
+      "type": "land"
+    },
+    {
+      "a": "winterbach",
+      "b": "marpingen",
+      "type": "land"
+    },
+    {
+      "a": "winterbach",
+      "b": "st-wendel",
+      "type": "land"
+    },
+    {
+      "a": "werschweiler",
+      "b": "doerrenbach",
+      "type": "land"
+    },
+    {
+      "a": "werschweiler",
+      "b": "st-wendel",
+      "type": "land"
+    },
+    {
+      "a": "urweiler",
+      "b": "st-wendel",
+      "type": "land"
+    },
+    {
+      "a": "bliesen",
+      "b": "st-wendel",
+      "type": "land"
+    },
+    {
+      "a": "neunkirchen",
+      "b": "wiebelskirchen",
+      "type": "land"
+    },
+    {
+      "a": "wiebelskirchen",
+      "b": "hangard",
+      "type": "land"
+    },
+    {
+      "a": "wiebelskirchen",
+      "b": "ottweiler",
+      "type": "land"
+    },
+    {
+      "a": "wiebelskirchen",
+      "b": "schiffweiler",
+      "type": "land"
+    },
+    {
+      "a": "hangard",
+      "b": "muenchwies",
+      "type": "land"
+    },
+    {
+      "a": "dirmingen",
+      "b": "humes",
+      "type": "land"
+    },
+    {
+      "a": "dirmingen",
+      "b": "eppelborn",
+      "type": "land"
+    },
+    {
+      "a": "humes",
+      "b": "wiesbach",
+      "type": "land"
+    },
+    {
+      "a": "humes",
+      "b": "eppelborn",
+      "type": "land"
+    },
+    {
+      "a": "wiesbach",
+      "b": "eppelborn",
+      "type": "land"
+    },
+    {
+      "a": "ottweiler",
+      "b": "schiffweiler",
+      "type": "land"
+    },
+    {
+      "a": "illingen",
+      "b": "merchweiler",
+      "type": "land"
+    }
+  ],
+  "missions": [
+    {
+      "id": "heimat",
+      "name": "Rund um Mainzweiler",
+      "names": {
+        "en": "Around Mainzweiler"
+      },
+      "territories": [
+        "mainzweiler",
+        "urexweiler",
+        "hirzweiler",
+        "welschbach",
+        "remmesweiler",
+        "niederlinxweiler",
+        "ottweiler"
+      ],
+      "text": "Rund um Mainzweiler: Halte Mainzweiler, Urexweiler, Hirzweiler, Welschbach, Remmesweiler, Niederlinxweiler und Ottweiler gleichzeitig.",
+      "texts": {
+        "en": "Around Mainzweiler: hold Mainzweiler, Urexweiler, Hirzweiler, Welschbach, Remmesweiler, Niederlinxweiler and Ottweiler at the same time."
+      }
+    },
+    {
+      "id": "blies",
+      "name": "Entlang der Blies",
+      "names": {
+        "en": "Along the Blies"
+      },
+      "territories": [
+        "bliesen",
+        "st-wendel",
+        "oberlinxweiler",
+        "niederlinxweiler",
+        "ottweiler",
+        "wiebelskirchen",
+        "neunkirchen"
+      ],
+      "text": "Entlang der Blies: Halte Bliesen, St. Wendel, Oberlinxweiler, Niederlinxweiler, Ottweiler, Wiebelskirchen und Neunkirchen gleichzeitig.",
+      "texts": {
+        "en": "Along the Blies: hold Bliesen, St. Wendel, Oberlinxweiler, Niederlinxweiler, Ottweiler, Wiebelskirchen and Neunkirchen at the same time."
+      }
+    },
+    {
+      "id": "ill",
+      "name": "Entlang der Ill",
+      "names": {
+        "en": "Along the Ill"
+      },
+      "territories": [
+        "urexweiler",
+        "dirmingen",
+        "eppelborn",
+        "wustweiler",
+        "hirzweiler",
+        "illingen",
+        "wemmetsweiler"
+      ],
+      "text": "Entlang der Ill: Halte Urexweiler, Dirmingen, Eppelborn, Wustweiler, Hirzweiler, Illingen und Wemmetsweiler gleichzeitig.",
+      "texts": {
+        "en": "Along the Ill: hold Urexweiler, Dirmingen, Eppelborn, Wustweiler, Hirzweiler, Illingen and Wemmetsweiler at the same time."
+      }
+    },
+    {
+      "id": "ostertal",
+      "name": "Das Ostertal",
+      "names": {
+        "en": "The Oster Valley"
+      },
+      "territories": [
+        "werschweiler",
+        "doerrenbach",
+        "fuerth",
+        "steinbach",
+        "hangard",
+        "wiebelskirchen"
+      ],
+      "text": "Das Ostertal: Halte Werschweiler, Dörrenbach, Fürth, Steinbach, Hangard und Wiebelskirchen gleichzeitig.",
+      "texts": {
+        "en": "The Oster Valley: hold Werschweiler, Dörrenbach, Fürth, Steinbach, Hangard and Wiebelskirchen at the same time."
+      }
+    },
+    {
+      "id": "kohle",
+      "name": "Kohle und Eisen",
+      "names": {
+        "en": "Coal and iron"
+      },
+      "territories": [
+        "landsweiler-reden",
+        "heiligenwald",
+        "schiffweiler",
+        "stennweiler",
+        "merchweiler",
+        "neunkirchen"
+      ],
+      "text": "Kohle und Eisen: Halte Landsweiler-Reden, Heiligenwald, Schiffweiler, Stennweiler, Merchweiler und Neunkirchen gleichzeitig.",
+      "texts": {
+        "en": "Coal and iron: hold Landsweiler-Reden, Heiligenwald, Schiffweiler, Stennweiler, Merchweiler and Neunkirchen at the same time."
+      }
+    },
+    {
+      "id": "rathaeuser",
+      "name": "Die Rathäuser",
+      "names": {
+        "en": "The town halls"
+      },
+      "territories": [
+        "ottweiler",
+        "illingen",
+        "schiffweiler",
+        "merchweiler",
+        "marpingen",
+        "st-wendel",
+        "eppelborn",
+        "neunkirchen"
+      ],
+      "text": "Die Rathäuser: Halte Ottweiler, Illingen, Schiffweiler, Merchweiler, Marpingen, St. Wendel, Eppelborn und Neunkirchen gleichzeitig.",
+      "texts": {
+        "en": "The town halls: hold Ottweiler, Illingen, Schiffweiler, Merchweiler, Marpingen, St. Wendel, Eppelborn and Neunkirchen at the same time."
+      }
+    },
+    {
+      "id": "norden",
+      "name": "Die Nordflanke",
+      "names": {
+        "en": "The northern flank"
+      },
+      "territories": [
+        "bliesen",
+        "alsweiler",
+        "winterbach",
+        "urweiler",
+        "marpingen",
+        "st-wendel"
+      ],
+      "text": "Die Nordflanke: Halte Bliesen, Alsweiler, Winterbach, Urweiler, Marpingen und St. Wendel gleichzeitig.",
+      "texts": {
+        "en": "The northern flank: hold Bliesen, Alsweiler, Winterbach, Urweiler, Marpingen and St. Wendel at the same time."
+      }
+    },
+    {
+      "id": "westen",
+      "name": "Die Westflanke",
+      "names": {
+        "en": "The western flank"
+      },
+      "territories": [
+        "eppelborn",
+        "wiesbach",
+        "humes",
+        "dirmingen",
+        "berschweiler",
+        "uchtelfangen"
+      ],
+      "text": "Die Westflanke: Halte Eppelborn, Wiesbach, Humes, Dirmingen, Berschweiler und Uchtelfangen gleichzeitig.",
+      "texts": {
+        "en": "The western flank: hold Eppelborn, Wiesbach, Humes, Dirmingen, Berschweiler and Uchtelfangen at the same time."
+      }
+    },
+    {
+      "id": "osten",
+      "name": "Die Ostflanke",
+      "names": {
+        "en": "The eastern flank"
+      },
+      "territories": [
+        "lautenbach",
+        "muenchwies",
+        "hangard",
+        "doerrenbach",
+        "werschweiler",
+        "urweiler",
+        "fuerth"
+      ],
+      "text": "Die Ostflanke: Halte Lautenbach, Münchwies, Hangard, Dörrenbach, Werschweiler, Urweiler und Fürth gleichzeitig.",
+      "texts": {
+        "en": "The eastern flank: hold Lautenbach, Münchwies, Hangard, Dörrenbach, Werschweiler, Urweiler and Fürth at the same time."
+      }
+    }
+  ]
+}
