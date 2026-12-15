@@ -345,7 +345,7 @@ All settings come as environment variables, with Docker Compose from `.env`. The
 | `RISILANKO_CLIENT_DIR` | `client/dist` | Built browser client |
 | `RISILANKO_ADMIN_PASSWORD` | random | Password for the admin panel |
 | `RISILANKO_DEV_ORIGINS` | empty | Additional allowed WebSocket origins, comma-separated |
-| `RISILANKO_PLAN_SECONDS` | `180` | Planning time per round |
+| `RISILANKO_PLAN_SECONDS` | `180` | Planning time per round; `0` = no time limit (continues once everyone is done), works for all four phase times |
 | `RISILANKO_PLACE_SECONDS` | `180` | Time to place the starting armies |
 | `RISILANKO_REINFORCE_SECONDS` | `180` | Time for the reinforcement phase of each round (place armies, trade cards) |
 | `RISILANKO_MOVE_SECONDS` | `180` | Time for the movement phase at the end of each round (move troops once) |

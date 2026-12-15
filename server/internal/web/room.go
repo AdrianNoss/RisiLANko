@@ -292,6 +292,14 @@ func (s *Room) schedulePhaseLocked() {
 		s.deadline = time.Time{}
 		return
 	}
+	if d <= 0 && g.Phase != game.PhaseReview {
+		// Phasenzeit 0 = ohne Zeitlimit: Die Phase endet erst, wenn alle
+		// verbundenen Spieler abgegeben haben (checkAllSubmittedLocked).
+		s.deadline = time.Time{}
+		s.timer = nil
+		s.botsSubmitLocked()
+		return
+	}
 	s.deadline = time.Now().Add(d)
 	s.botsSubmitLocked()
 	seq := s.phaseSeq

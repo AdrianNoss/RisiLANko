@@ -346,7 +346,7 @@ Alle Einstellungen kommen als Umgebungsvariablen, mit Docker Compose aus der `.e
 | `RISILANKO_CLIENT_DIR` | `client/dist` | Gebauter Browser-Client |
 | `RISILANKO_ADMIN_PASSWORD` | zufällig | Passwort fürs Admin-Panel |
 | `RISILANKO_DEV_ORIGINS` | leer | Zusätzlich erlaubte WebSocket-Origins, kommagetrennt |
-| `RISILANKO_PLAN_SECONDS` | `180` | Planungszeit pro Runde |
+| `RISILANKO_PLAN_SECONDS` | `180` | Planungszeit pro Runde; `0` = ohne Zeitlimit (weiter, sobald alle fertig sind), gilt für alle vier Phasenzeiten |
 | `RISILANKO_PLACE_SECONDS` | `180` | Zeit zum Verteilen der Startarmeen |
 | `RISILANKO_REINFORCE_SECONDS` | `180` | Zeit für die Verstärkungsphase jeder Runde (Nachschub setzen, Karten tauschen) |
 | `RISILANKO_MOVE_SECONDS` | `180` | Zeit für die Bewegungsphase am Ende jeder Runde (einmal Truppen verschieben) |

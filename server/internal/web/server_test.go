@@ -22,6 +22,7 @@ import (
 type testSrv struct {
 	*httptest.Server
 	session string
+	timing  Timing
 }
 
 func testServer(t *testing.T) *testSrv {
@@ -40,7 +41,7 @@ func testServerWith(t *testing.T, timing Timing) *testSrv {
 	s := New(Config{ClientDir: clientDir, AdminPassword: "geheim", Timing: timing}, maps, rejected, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	hs := httptest.NewServer(s.Handler())
 	t.Cleanup(hs.Close)
-	ts := &testSrv{Server: hs}
+	ts := &testSrv{Server: hs, timing: timing}
 	ts.session = createSession(t, ts, "Testpartie", "")["id"]
 	return ts
 }
