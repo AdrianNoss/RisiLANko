@@ -63,16 +63,18 @@ type View struct {
 }
 
 type ClientRules struct {
-	SetSoldiers    int  `json:"setSoldiers"`
-	SetRiders      int  `json:"setRiders"`
-	SetCannons     int  `json:"setCannons"`
-	SetMixed       int  `json:"setMixed"`
-	TerritoryBonus int  `json:"territoryBonus"`
-	MaxSurges      int  `json:"maxSurges"`
-	ReinforceCap   int  `json:"reinforceCap"`
-	ForcedTradeAt  int  `json:"forcedTradeAt"`
-	NoPacts        bool `json:"noPacts,omitempty"`
-	SecretPacts    bool `json:"secretPacts,omitempty"`
+	SetSoldiers    int `json:"setSoldiers"`
+	SetRiders      int `json:"setRiders"`
+	SetCannons     int `json:"setCannons"`
+	SetMixed       int `json:"setMixed"`
+	TerritoryBonus int `json:"territoryBonus"`
+	MaxSurges      int `json:"maxSurges"`
+	ReinforceCap   int `json:"reinforceCap"`
+	// Mindestnachschub, für die Nachschub-Übersicht zu Rundenbeginn
+	MinReinforcement int  `json:"minReinforcement"`
+	ForcedTradeAt    int  `json:"forcedTradeAt"`
+	NoPacts          bool `json:"noPacts,omitempty"`
+	SecretPacts      bool `json:"secretPacts,omitempty"`
 	// Seiten je Auge je Würfelfarbe, damit der Client die Würfel beschriften kann
 	DiceFaces [DiceColors][6]int `json:"diceFaces"`
 }
@@ -90,7 +92,7 @@ func (g *Game) ViewFor(playerID string) View {
 		Variant:     g.Variant,
 		Rules: ClientRules{
 			SetSoldiers: g.Rules.SetSoldiers, SetRiders: g.Rules.SetRiders, SetCannons: g.Rules.SetCannons,
-			SetMixed: g.Rules.SetMixed, TerritoryBonus: g.Rules.TerritoryBonus, MaxSurges: g.Rules.MaxSurges, ReinforceCap: g.Rules.ReinforceCap,
+			SetMixed: g.Rules.SetMixed, TerritoryBonus: g.Rules.TerritoryBonus, MaxSurges: g.Rules.MaxSurges, ReinforceCap: g.Rules.ReinforceCap, MinReinforcement: g.Rules.MinReinforcement,
 			ForcedTradeAt: g.Rules.ForcedTradeAt, NoPacts: g.Rules.NoPacts, SecretPacts: g.Rules.SecretPacts,
 			DiceFaces: g.Rules.Dice.Faces,
 		},

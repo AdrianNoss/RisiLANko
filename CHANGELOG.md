@@ -6,6 +6,9 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 
 ## Unreleased
 
+### Added
+- At the start of every round an overview shows all generals with territories held, continent bonus and reinforcements. Everyone closes it for themselves.
+
 ## 0.3.0 – 2026-12-15
 
 ### Changed

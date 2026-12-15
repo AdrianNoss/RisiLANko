@@ -68,6 +68,8 @@ async function api(p, body) {
 
 // Klickt die Armee-Marke des ersten passenden Gebiets, das kein Fenster verdeckt.
 async function clickTerritory(page, selector, shift = false) {
+  // Nachschub-Übersicht zu Rundenbeginn wegklicken, sie liegt über der Karte.
+  if (await page.locator('#g-supply:not([hidden])').count()) await page.click('#g-supply .supply-ok');
   const ids = await page.locator(selector).evaluateAll((els) => els.map((e) => e.getAttribute('data-territory')));
   for (const id of ids) {
     const box = await page.locator(`circle[data-token="${id}"]`).boundingBox();
@@ -178,6 +180,10 @@ async function autopilot(page) {
   // Verstärkungsphase: Anna setzt ihren Nachschub, alle geben ab und bestätigen.
   await anna.waitForSelector(`#g-phase:has-text("${L('Verstärken')}")`);
   await anna.waitForSelector(`button:has-text("${L('Befehle abgeben')}")`);
+  // Zu Rundenbeginn: Übersicht über Gebiete und Nachschub aller Feldherren.
+  await anna.waitForSelector('#g-supply:not([hidden])');
+  await anna.waitForTimeout(300);
+  await shot(anna, 'nachschub');
   await clickTerritory(anna, '.map-territory.mine', true);
   await anna.waitForTimeout(300);
   await shot(anna, 'verstaerkung');
@@ -411,6 +417,7 @@ async function autopilot(page) {
   // Eingetauscht wird in der Verstärkung zu Beginn der nächsten Runde.
   await cardsPage.waitForSelector(`#g-phase:has-text("${L('Verstärken')}")`, { timeout: 120000 });
   await cardsPage.waitForSelector(`button:has-text("${L('Befehle abgeben')}")`, { timeout: 60000 });
+  if (await cardsPage.locator('#g-supply:not([hidden])').count()) await cardsPage.click('#g-supply .supply-ok');
   await cardsPage.waitForSelector('.card-joker');
   for (const sel of ['.card-kanone >> nth=0', '.card-kanone >> nth=1', '.card-joker']) await cardsPage.click(sel);
   await cardsPage.click('.card-rules summary');

@@ -882,4 +882,10 @@ export const EN: Record<string, string> = {
   "\"{}\" ist eine eingebaute Karte. Bitte unter einer neuen id speichern.": "\"{}\" is a built-in map. Please save under a new id.",
   "Die Kartengrafik ist größer als {} MB.": "The map graphic is larger than {} MB.",
   "Auf dieser Karte wird gerade gespielt. Sie kann erst danach ersetzt werden.": "A game is running on this map. It can only be replaced afterwards.",
+  "Nachschub für Runde {n}": "Reinforcements for round {n}",
+  "Gebiete ÷ 3, mindestens {n}": "Territories ÷ 3, at least {n}",
+  "Nachschub = Gebiete ÷ 3 (abgerundet, mindestens {n}) plus Bonus für ganze Kontinente. Eingetauschte Karten kommen dazu.": "Reinforcements = territories ÷ 3 (rounded down, at least {n}) plus the bonus for whole continents. Traded cards come on top.",
+  "Verstanden": "Got it",
+  "Schließen (Esc)": "Close (Esc)",
+  "Nachschub": "Reinforcements",
 };
