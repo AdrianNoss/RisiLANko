@@ -36,6 +36,8 @@ interface PendingAmount {
   from: string;
   to: string;
   max: number;
+  /** Bereits geplante Armeen; dann ist 0 erlaubt und bricht den Befehl ab. */
+  current?: number;
 }
 
 interface Playback {
@@ -73,7 +75,8 @@ export class GameScreen {
   private dirty = false;
   private sent = false;
   private selected: string | null = null;
-  private pending: PendingAmount | null = null;
+  /** Offene Armeenwahl; beim erneuten Klick auf ein angegriffenes Ziel eine je Angriff dorthin. */
+  private pending: PendingAmount[] = [];
   private cardSelection = new Set<number>();
   private playback: Playback | null = null;
   private clock: number;
@@ -87,9 +90,9 @@ export class GameScreen {
   private spinFinish: (() => void) | null = null;
   private liveStage = 0;
   private readonly onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && (this.selected || this.pending) && !(e.target as HTMLElement | null)?.closest('input, textarea, select')) {
+    if (e.key === 'Escape' && (this.selected || this.pending.length) && !(e.target as HTMLElement | null)?.closest('input, textarea, select')) {
       this.selected = null;
-      this.pending = null;
+      this.pending = [];
       this.render();
       return;
     }
@@ -210,7 +213,7 @@ export class GameScreen {
       this.dirty = false;
       this.sent = !!view.you?.orders;
       this.selected = null;
-      this.pending = null;
+      this.pending = [];
       this.cardSelection.clear();
       const announce: Partial<Record<string, NarratorMoment>> = { planning: 'planning', placement: 'placement', reinforce: 'reinforce', move: 'move' };
       this.announce = announce[view.phase] ?? null;
@@ -577,6 +580,7 @@ export class GameScreen {
     if (this.selected) {
       if (id === this.selected) {
         this.selected = null;
+        this.pending = [];
         this.render();
         return;
       }
@@ -585,9 +589,11 @@ export class GameScreen {
         return;
       }
     }
-    this.pending = null;
+    this.pending = [];
     const own = this.owner(id) === me;
     if (this.view.phase !== 'move' && !own && this.attackedTargets().has(id)) {
+      // Die geplanten Angriffe auf dieses Ziel lassen sich hier ändern, 0 bricht sie ab.
+      this.pending = (this.draft.attacks ?? []).filter((a) => a.to === id).map((a) => ({ kind: 'attack' as const, from: a.from, to: id, max: this.free(a.from) + a.armies, current: a.armies }));
       if (this.surgeMax(id) < 1) {
         this.selected = null;
         this.error = t('Für einen Vorstoß aus {place} muss der Angriff mindestens 2 Armeen haben, eine bleibt nach der Eroberung stehen.', { place: this.tName(id) });
@@ -609,15 +615,19 @@ export class GameScreen {
   private askAmount(from: string, to: string): void {
     const kind = this.pick();
     let max: number;
+    let current: number | undefined;
     if (kind === 'surge') {
       max = this.surgeMax(from);
+      current = (this.draft.surges ?? []).find((s) => s.from === from && s.to === to)?.armies;
     } else if (kind === 'move') {
       max = this.free(from) + (this.draft.move?.from === from ? this.draft.move.armies : 0);
+      current = this.draft.move?.from === from && this.draft.move.to === to ? this.draft.move.armies : undefined;
     } else {
-      max = this.free(from) + ((this.draft.attacks ?? []).find((a) => a.from === from && a.to === to)?.armies ?? 0);
+      current = (this.draft.attacks ?? []).find((a) => a.from === from && a.to === to)?.armies;
+      max = this.free(from) + (current ?? 0);
     }
     if (max <= 0) return;
-    this.pending = { kind, from, to, max };
+    this.pending = [{ kind, from, to, max, current }];
     this.selected = null;
     this.render();
   }
@@ -625,9 +635,9 @@ export class GameScreen {
   private onTerritoryRight(id: string): void {
     if (!this.isPlanning()) return;
     if (!this.isPlacing()) {
-      if (this.selected || this.pending) {
+      if (this.selected || this.pending.length) {
         this.selected = null;
-        this.pending = null;
+        this.pending = [];
         this.render();
       }
       return;
@@ -649,18 +659,34 @@ export class GameScreen {
     this.changed();
   }
 
-  private confirmAmount(amount: number): void {
-    const p = this.pending;
-    if (!p) return;
-    const n = Math.max(1, Math.min(p.max, Math.floor(amount)));
+  private confirmAmount(p: PendingAmount, amount: number): void {
+    const n = Math.max(p.current ? 0 : 1, Math.min(p.max, Math.floor(amount) || 0));
+    if (n === 0) {
+      // 0 Armeen: den geplanten Befehl abbrechen.
+      this.pending = [];
+      this.selected = null;
+      if (p.kind === 'attack') {
+        const a = (this.draft.attacks ?? []).find((x) => x.from === p.from && x.to === p.to);
+        if (a) this.removeAttack(a);
+        else this.render();
+      } else {
+        if (p.kind === 'surge') this.draft.surges = (this.draft.surges ?? []).filter((s) => !(s.from === p.from && s.to === p.to));
+        else this.draft.move = null;
+        this.changed();
+      }
+      return;
+    }
     if (p.kind === 'attack') {
       const rest = (this.draft.attacks ?? []).filter((a) => !(a.from === p.from && a.to === p.to));
       this.draft.attacks = [...rest, { from: p.from, to: p.to, armies: n }];
+      // Weniger Angreifer: Vorstöße aus dem Ziel auf das noch Mögliche kürzen.
+      const room = this.surgeMax(p.to);
+      this.draft.surges = (this.draft.surges ?? []).flatMap((s) => (s.from !== p.to ? [s] : room < 1 ? [] : [{ ...s, armies: Math.min(s.armies, room) }]));
     } else if (p.kind === 'surge') {
       const rest = (this.draft.surges ?? []).filter((s) => !(s.from === p.from && s.to === p.to));
       if (rest.length >= this.view.rules.maxSurges) {
         this.error = t('Höchstens {n} Vorstöße pro Runde.', { n: this.view.rules.maxSurges });
-        this.pending = null;
+        this.pending = [];
         this.render();
         return;
       }
@@ -668,7 +694,9 @@ export class GameScreen {
     } else {
       this.draft.move = { from: p.from, to: p.to, armies: n };
     }
-    this.pending = null;
+    this.pending = [];
+    // Ändert sich ein Angriff, passt die Vorstoß-Auswahl aus dem Ziel womöglich nicht mehr.
+    if (p.kind === 'attack' && this.selected === p.to) this.selected = null;
     this.changed();
   }
 
@@ -1608,7 +1636,7 @@ export class GameScreen {
         ? t('Jetzt das eigene Gebiet anklicken, in das die Truppen aus {place} ziehen sollen.', { place: this.tName(from) })
         : t('Einmal pro Runde: ein eigenes Gebiet anklicken, dann ein eigenes Gebiet, das über eigene Gebiete verbunden ist. Eine Armee bleibt immer stehen.');
     }
-    if (!from) return t('Klick auf ein eigenes Gebiet, aus dem du angreifen willst. Ein erneuter Klick auf ein Gebiet, das du schon angreifst, plant von dort einen Vorstoß.');
+    if (!from) return t('Klick auf ein eigenes Gebiet, aus dem du angreifen willst. Ein erneuter Klick auf ein Gebiet, das du schon angreifst, ändert den Angriff (0 bricht ihn ab) und plant von dort einen Vorstoß.');
     if (this.pick() === 'surge') return t('Vorstoß aus {place}: Jetzt das Nachbargebiet anklicken, in das deine Truppen nach der Eroberung weiterziehen. Andere sehen Vorstöße erst im Kampf.', { place: this.tName(from) });
     return t('Jetzt das Gebiet anklicken, das du von {place} aus angreifen willst.', { place: this.tName(from) });
   }
@@ -1632,15 +1660,18 @@ export class GameScreen {
     const done = this.sent && !this.dirty;
     parts.push(h('button', { class: 'primary bar-btn', title: done ? t('Abgegeben. Änderungen sind bis zum Ablauf der Zeit möglich.') : this.dirty ? t('Noch nicht abgegeben.') : '', onclick: () => this.submit() }, done ? t('Erneut abgeben') : t('Befehle abgeben')));
     if (done) parts.push(h('span', { class: 'ready-chip yes', title: t('Abgegeben. Änderungen sind bis zum Ablauf der Zeit möglich.') }, '✓'));
-    if (this.pending) popups.push(h('div', { class: 'bar-pop' }, this.amountDialog(this.pending)));
+    for (const p of this.pending) popups.push(h('div', { class: 'bar-pop' }, this.amountDialog(p)));
     if (this.error) popups.push(h('div', { class: 'bar-pop' }, h('p', { class: 'error' }, this.error)));
     if (this.showOrders && count > 0) popups.push(h('div', { class: 'bar-pop' }, this.ordersList()));
   }
 
   private amountDialog(p: PendingAmount): HTMLElement {
     const labels = { attack: t('Angriff'), surge: t('Vorstoß'), move: t('Verschieben') };
-    const range = h('input', { type: 'range', min: '1', max: String(p.max), value: String(p.max), 'aria-label': t('Armeen') });
-    const num = h('input', { type: 'number', min: '1', max: String(p.max), value: String(p.max), class: 'amount', 'aria-label': t('Armeen') });
+    // Beim Ändern eines geplanten Befehls steht der bisherige Wert da, 0 bricht ihn ab.
+    const min = p.current ? '0' : '1';
+    const value = String(p.current ?? p.max);
+    const range = h('input', { type: 'range', min, max: String(p.max), value, 'aria-label': t('Armeen') });
+    const num = h('input', { type: 'number', min, max: String(p.max), value, class: 'amount', 'aria-label': t('Armeen') });
     range.addEventListener('input', () => (num.value = range.value));
     num.addEventListener('input', () => (range.value = num.value));
     return h(
@@ -1649,13 +1680,14 @@ export class GameScreen {
         class: 'amount-dialog',
         onsubmit: (e: Event) => {
           e.preventDefault();
-          this.confirmAmount(Number(num.value));
+          this.confirmAmount(p, Number(num.value));
         },
       },
       h('p', {}, h('b', {}, labels[p.kind]), `: ${this.tName(p.from)} → ${this.tName(p.to)}`),
       p.kind !== 'move' && this.breaksPact(p.to) ? h('p', { class: 'pact-warn' }, breakIcon(), this.breakWarning(p.to)) : '',
       h('div', { class: 'row' }, range, num),
-      h('div', { class: 'row' }, h('button', { type: 'submit', class: 'primary' }, t('Übernehmen')), h('button', { type: 'button', onclick: () => { this.pending = null; this.render(); } }, t('Abbrechen'))),
+      p.current ? h('p', { class: 'hint' }, t('0 Armeen bricht den Befehl ab.')) : '',
+      h('div', { class: 'row' }, h('button', { type: 'submit', class: 'primary' }, t('Übernehmen')), h('button', { type: 'button', onclick: () => { this.pending = []; this.render(); } }, t('Abbrechen'))),
     );
   }
 

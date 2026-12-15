@@ -214,6 +214,8 @@ async function autopilot(page) {
   if (attacked && (await clickTerritory(anna, `.map-territory[data-territory="${attacked}"]`)) && (await clickTerritory(anna, '.map-territory.target'))) {
     await anna.click('.amount-dialog button[type=submit]');
   }
+  // Ohne Vorstoß bleibt die Änderung des Angriffs offen: schließen, die Karte soll frei sein.
+  if (await anna.locator('.amount-dialog').count()) await anna.keyboard.press('Escape');
   // Clara meldet sich bereit, damit die Feldherrenliste beide Zustände zeigt.
   await pages[2].click(`button:has-text("${L('Befehle abgeben')}")`);
   await anna.waitForSelector('.g-player .ready-chip.yes');

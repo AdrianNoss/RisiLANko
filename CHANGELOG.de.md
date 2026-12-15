@@ -7,6 +7,9 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 
 ## Unveröffentlicht
 
+### Geändert
+- Ein erneuter Klick auf ein schon angegriffenes Gebiet zeigt den geplanten Angriff; mit 0 Armeen bricht man ihn ab.
+
 ## 0.2.0 – 2026-12-14
 
 ### Geändert
