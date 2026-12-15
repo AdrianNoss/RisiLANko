@@ -268,3 +268,14 @@ pre {
 }
 
 .display { font-size: 5rem; font-variant: small-caps; }
+
+/* Textseiten wie das Änderungsprotokoll */
+.prose { max-width: 46rem; }
+.prose h1 { font-size: clamp(2.2rem, 5vw, 3rem); font-variant: small-caps; margin-bottom: .6rem; }
+.prose > p:first-of-type { color: var(--ink-soft); }
+.prose h2 { font-size: 1.7rem; margin: 2.6rem 0 .4rem; padding-bottom: .3rem; border-bottom: 2px solid var(--line); }
+.prose h3 { font-size: 1.05rem; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); margin: 1.2rem 0 .3rem; }
+.prose ul { padding-left: 1.3rem; }
+.prose li { margin: .3rem 0; }
+.prose code { font-size: .92em; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: .05em .3em; }
+.prose h2:has(+ h2) { display: none; } /* leerer Abschnitt „Unreleased“ */

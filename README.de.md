@@ -66,7 +66,7 @@ Danach öffnen alle im Browser `http://<ip-des-servers>:8080`. Das Admin-Panel l
 - **Admin-Passwort:** steht in der `.env` unter `RISILANKO_ADMIN_PASSWORD`. Ohne Eintrag erzeugt der Server beim Start eins und schreibt es ins Log: `docker compose logs risilanko`.
 - **Anderer Port:** `RISILANKO_PORT` in der `.env` ändern.
 - **Firewall:** Den Port (Standard 8080, TCP) auf dem Server freigeben, unter Linux etwa `sudo ufw allow 8080/tcp`, unter Windows in der Windows-Firewall eine eingehende Regel anlegen.
-- **Feste Version:** Ohne Angabe gilt `latest`. Wer auf einer Version bleiben will, trägt in der `.env` etwa `RISILANKO_IMAGE_TAG=0.2.0` ein (`0.2` folgt den Fehlerbehebungen von 0.2). Alle Versionen stehen unter [Releases](https://github.com/AdrianNoss/RisiLANko/releases).
+- **Feste Version:** Ohne Angabe gilt `latest`. Wer auf einer Version bleiben will, trägt in der `.env` etwa `RISILANKO_IMAGE_TAG=0.2.0` ein (`0.2` folgt den Fehlerbehebungen von 0.2). Alle Versionen stehen unter [Releases](https://github.com/AdrianNoss/RisiLANko/releases), was sich geändert hat, im [Änderungsprotokoll](CHANGELOG.de.md).
 - **Aktualisieren:** `docker compose pull && docker compose up -d`. Rangliste, Admin-Einstellungen, hochgeladene Karten und Musik bleiben in den Volumes erhalten.
 - **Stoppen:** `docker compose down`
 
@@ -466,10 +466,12 @@ Die Bilder in dieser README entstehen mit `node scripts/screenshots/take.cjs` ge
 
 ### Releases und Versionen
 
-Die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/) (`MAJOR.MINOR.PATCH`). Einzige Quelle ist `version` in `client/package.json`; der Info-Knopf zeigt sie, der Server schreibt sie beim Start ins Log und gibt sie mit `risilanko --version` aus. Ein neues Release ist ein Klick auf GitHub, lokal muss nichts laufen:
+Die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/) (`MAJOR.MINOR.PATCH`). Einzige Quelle ist `version` in `client/package.json`; der Info-Knopf zeigt sie, der Server schreibt sie beim Start ins Log und gibt sie mit `risilanko --version` aus. Was sich ändert, steht in [CHANGELOG.de.md](CHANGELOG.de.md) (Deutsch) und [CHANGELOG.md](CHANGELOG.md) (Englisch); die Projektseite zeigt beide unter „Änderungen“. Jede nennenswerte Änderung trägt im selben Pull Request in beiden Dateien eine Zeile unter „Unveröffentlicht“ / „Unreleased“ ein.
+
+Ein neues Release ist ein Klick auf GitHub, lokal muss nichts laufen:
 
 1. Auf GitHub **Actions → Release → Run workflow** öffnen und die Art der Version wählen: `patch` für Fehlerbehebungen, `minor` für neue Funktionen, `major` für einen großen Umbruch. Auf „Run workflow“ klicken.
-2. Der Workflow erhöht die Version in `client/package.json`, committet sie auf `main`, setzt das Tag (etwa `v0.2.0`), veröffentlicht das Release mit automatisch erzeugten Release-Notes und baut danach das Image für `linux/amd64` und `linux/arm64`. Es landet unter `ghcr.io/adriannoss/risilanko` als `0.2.0`, `0.2` und `latest`.
+2. Der Workflow erhöht die Version in `client/package.json`, committet sie auf `main`, macht in beiden Changelogs aus „Unveröffentlicht“ die neue Version, setzt das Tag (etwa `v0.2.0`), veröffentlicht das Release mit den englischen Changelog-Einträgen plus der automatisch erzeugten Liste der Pull Requests als Release-Notes, baut die Projektseite neu und baut danach das Image für `linux/amd64` und `linux/arm64`. Es landet unter `ghcr.io/adriannoss/risilanko` als `0.2.0`, `0.2` und `latest`.
 
 Ein von Hand veröffentlichtes Release bekommt ebenfalls ein Image, sofern sein Tag zur Version in `client/package.json` passt. Ein vorhandenes Release lässt sich neu bauen, indem man beim Starten des Workflows sein Tag (etwa `v0.1.0`) ins Feld „tag“ einträgt.
 

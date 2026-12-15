@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to RisiLANko. Newest version first. Versions follow [Semantic Versioning](https://semver.org/);
+every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/releases) with a ready Docker image
+`ghcr.io/adriannoss/risilanko`. German version: [CHANGELOG.de.md](https://github.com/AdrianNoss/RisiLANko/blob/main/CHANGELOG.de.md).
+
+## Unreleased
+
+## 0.2.0 – 2026-12-14
+
+### Changed
+- The Rambo title now needs at least five opponents.
+- If a fighter does not roll within 10 seconds, the battle view calls “ROLL NOW!”.
+- New versions are released with one click on GitHub (Actions → Release → Run workflow).
+
+## 0.1.1 – 2026-12-14
+
+### Changed
+- The colour die is now a twelve-sided 3D die.
+
+## 0.1.0 – 2026-12-14
+
+First release.
+
+### Added
+- Go server, browser client and lobby, all in one Docker container. Several sessions at once, optionally with a password, and an internal mode that locks the whole server behind a password.
+- Simultaneous turns for up to 10 generals: reinforce, plan attacks, watch the battles, move troops. Confirmations between the phases and a time limit per phase.
+- Hand-drawn parchment map “Earth” with 60 territories, zoom and coloured continents, plus the bonus maps Germany and Saarland with secret missions of their own.
+- Game variants: round limit, secret missions and teams.
+- 3D battle view with colour dice, battle noise and music, all attack types announced, every front shown with arrows.
+- Roll button with auto-roll, retreat and fight-through (can be switched off).
+- Reinforcement cards in their own tab.
+- Alliances and ceasefires, optionally secret.
+- AI opponents in three levels: Stroll, Challenging and Rampage.
+- Field post: chat overlay with team and private messages.
+- Voiced announcer, victory music, confetti and fanfare at the end of a match.
+- Evaluation with charts after the match and the leaderboard of the night with the Rambo title.
+- Rejoin after a lost connection.
+- English and German interface, settings for sound and subtitles.
+- Admin panel: defaults, rules, variants, maps, own music upload and a map editor for SVG graphics.
+- README in English and German, project page, licence AGPL-3.0-or-later.
+- Versioning and a ready Docker image for every release.
