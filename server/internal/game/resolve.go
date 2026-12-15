@@ -8,17 +8,21 @@ import (
 
 // Stufen der Kampfauflösung, in dieser Reihenfolge.
 const (
-	StageBorderClash = 1 // Grenzgefecht: zwei Spieler greifen sich an derselben Grenze an
-	StageMultiFront  = 2 // Mehrfrontenangriff: mehrere Spieler greifen dasselbe Gebiet an
-	StageNormal      = 3 // normaler Angriff
-	StageSurge       = 4 // Vorstoß
+	StageBorderClash  = 1 // Grenzgefecht: zwei Spieler greifen sich an derselben Grenze an
+	StageSpoils       = 2 // Kriegsbeute: mehrere Spieler greifen dasselbe Gebiet an
+	StageMassInvasion = 3 // Masseninvasion: ein Spieler greift aus mehreren Gebieten an
+	StageNormal       = 4 // normaler Angriff aus einem Gebiet
+	StageSurge        = 5 // Vorstoß
+	StageFinal        = 6 // Schlussgefechte: Angriff und Vorstoß auf dasselbe Gebiet
 )
 
 // Event ist ein Schritt der Rundenauflösung, so wie ihn alle sehen.
 type Event struct {
 	Kind string `json:"kind"` // reinforce, march, clash, battle, move, card, eliminated, victory
-	// Stufe bei Kämpfen (1 bis 4)
+	// Stufe bei Kämpfen (1 bis 6)
 	Stage int `json:"stage,omitempty"`
+	// Der Kampf ist ein Vorstoß (auch in den Schlussgefechten).
+	Surge bool `json:"surge,omitempty"`
 	// Angreifer oder handelnder Spieler
 	Player string `json:"player,omitempty"`
 	// Verteidiger oder Gegner im Grenzgefecht
@@ -148,6 +152,7 @@ const (
 type LiveBattle struct {
 	Kind     string   `json:"kind"` // clash, battle oder spoils
 	Stage    int      `json:"stage"`
+	Surge    bool     `json:"surge,omitempty"`
 	Attacker string   `json:"attacker"`
 	Defender string   `json:"defender"`
 	From     []string `json:"from"`
@@ -424,10 +429,19 @@ func (g *Game) Resolve(roller Roller, emit func(Event)) {
 		}
 	}
 
+	// Reihenfolge: Grenzgefechte, Kriegsbeute (mehrere Spieler auf ein
+	// Gebiet), Masseninvasionen, Angriffe, Vorstöße. Trifft ein Vorstoß mit
+	// einem Angriff eines einzelnen Spielers auf dasselbe Gebiet, kämpfen
+	// beide erst ganz am Schluss der Runde (Schlussgefechte).
+	surges := r.plannedSurges(orders)
+	late := map[string]bool{}
+	for _, pl := range surges {
+		late[pl.s.To] = true
+	}
 	r.borderClashes(forces)
 	r.multiFront(forces)
-	r.normal(forces)
-	r.surges(orders)
+	deferred := r.normal(forces, late)
+	r.surges(surges, deferred)
 	r.finishRound()
 	g.Live = nil
 }
@@ -501,7 +515,7 @@ func (r *resolution) clash(a, b *force) {
 // startLive macht einen Kampf zum laufenden Kampf, den alle sehen.
 func (r *resolution) startLive(ev Event, canRetreat bool) *LiveBattle {
 	live := &LiveBattle{
-		Kind: ev.Kind, Stage: ev.Stage, Attacker: ev.Player, Defender: ev.Opponent,
+		Kind: ev.Kind, Stage: ev.Stage, Surge: ev.Surge, Attacker: ev.Player, Defender: ev.Opponent,
 		From: ev.From, Target: ev.Target,
 		StartArmies: ev.Armies, StartDefenders: ev.Defenders, Armies: ev.Armies, Defenders: ev.Defenders,
 		Rolls: []Roll{}, CanRetreat: canRetreat,
@@ -575,7 +589,7 @@ func (r *resolution) multiFront(forces []*force) {
 		}
 		for _, f := range friends {
 			f.syncParts()
-			r.battle(StageMultiFront, f.player, f.sources, id, f.parts)
+			r.battle(StageSpoils, false, f.player, f.sources, id, f.parts)
 			f.done = true
 		}
 	}
@@ -589,7 +603,7 @@ func (r *resolution) multiFront(forces []*force) {
 func (r *resolution) joint(target string, forces []*force) {
 	t := r.g.Territories[target]
 	defender := t.Owner
-	ev := Event{Kind: "battle", Stage: StageMultiFront, Player: forces[0].player, Opponent: defender, Target: target, Defenders: t.Armies}
+	ev := Event{Kind: "battle", Stage: StageSpoils, Player: forces[0].player, Opponent: defender, Target: target, Defenders: t.Armies}
 	for _, f := range forces {
 		f.syncParts()
 		ev.From = append(ev.From, f.sources...)
@@ -730,7 +744,7 @@ func (r *resolution) spoils(target string, left []*force) ([]*force, *Event) {
 		if pending != nil {
 			r.add(*pending)
 		}
-		ev := Event{Kind: "spoils", Stage: StageMultiFront, Player: champ.player, Opponent: ch.player, From: ch.sources, Target: target, Armies: champ.armies, Defenders: ch.armies}
+		ev := Event{Kind: "spoils", Stage: StageSpoils, Player: champ.player, Opponent: ch.player, From: ch.sources, Target: target, Armies: champ.armies, Defenders: ch.armies}
 		live := r.startLive(ev, false)
 		for champ.armies > 0 && ch.armies > 0 {
 			r.roller.Next(live)
@@ -769,25 +783,41 @@ func (r *resolution) spoils(target string, left []*force) ([]*force, *Event) {
 	}
 	if pending == nil {
 		// Nur Verbündete oder alle Gegner schon gefallen: kein Gefecht mehr.
-		pending = &Event{Kind: "spoils", Stage: StageMultiFront, Player: champ.player, Target: target, Winner: champ.player}
+		pending = &Event{Kind: "spoils", Stage: StageSpoils, Player: champ.player, Target: target, Winner: champ.player}
 	}
 	return out, pending
 }
 
-func (r *resolution) normal(forces []*force) {
-	var rest []*force
+// normal: Masseninvasionen (ein Spieler aus mehreren Gebieten) vor Angriffen
+// aus einem Gebiet, jeweils die größten Kämpfe zuerst. Angriffe auf ein Ziel
+// in late laufen noch nicht; sie kommen nach Ziel geordnet zurück.
+func (r *resolution) normal(forces []*force, late map[string]bool) map[string][]*force {
+	var mass, single []*force
+	deferred := map[string][]*force{}
 	for _, f := range forces {
-		if !f.done {
-			rest = append(rest, f)
+		switch {
+		case f.done:
+		case late[f.target]:
+			deferred[f.target] = append(deferred[f.target], f)
+		case len(f.sources) > 1:
+			mass = append(mass, f)
+		default:
+			single = append(single, f)
 		}
 	}
 	size := func(f *force) int { return f.armies + r.g.Territories[f.target].Armies }
-	sort.SliceStable(rest, func(i, j int) bool { return size(rest[i]) > size(rest[j]) })
-	for _, f := range rest {
-		f.syncParts()
-		r.battle(StageNormal, f.player, f.sources, f.target, f.parts)
-		f.done = true
+	for _, step := range []struct {
+		stage int
+		list  []*force
+	}{{StageMassInvasion, mass}, {StageNormal, single}} {
+		sort.SliceStable(step.list, func(i, j int) bool { return size(step.list[i]) > size(step.list[j]) })
+		for _, f := range step.list {
+			f.syncParts()
+			r.battle(step.stage, false, f.player, f.sources, f.target, f.parts)
+			f.done = true
+		}
 	}
+	return deferred
 }
 
 // surgeBreach prüft, ob ein Vorstoß von player auf target einen Pakt bricht, und
@@ -800,35 +830,66 @@ func (r *resolution) surgeBreach(player, target string) {
 	}
 }
 
-// surges: Vorstöße laufen nur, wenn das Startgebiet jetzt dem Spieler gehört,
-// mit höchstens den dort angekommenen Armeen (eine bleibt zurück).
-func (r *resolution) surges(orders map[string]*Orders) {
-	type planned struct {
-		player string
-		s      Surge
-	}
-	var list []planned
+type plannedSurge struct {
+	player string
+	s      Surge
+}
+
+// plannedSurges: alle geplanten Vorstöße, die größten zuerst.
+func (r *resolution) plannedSurges(orders map[string]*Orders) []plannedSurge {
+	var list []plannedSurge
 	for _, p := range r.g.Players {
 		if o, ok := orders[p.ID]; ok {
 			for _, s := range o.Surges {
-				list = append(list, planned{p.ID, s})
+				list = append(list, plannedSurge{p.ID, s})
 			}
 		}
 	}
 	sort.SliceStable(list, func(i, j int) bool { return list[i].s.Armies > list[j].s.Armies })
+	return list
+}
+
+// surges: erst die Vorstöße ohne Konkurrenz, dann die Schlussgefechte: je
+// Ziel zuerst die zurückgestellten Angriffe, danach die Vorstöße dorthin.
+func (r *resolution) surges(list []plannedSurge, deferred map[string][]*force) {
+	var targets []string
 	for _, pl := range list {
-		src := r.g.Territories[pl.s.From]
-		if src.Owner != pl.player {
-			continue
+		if _, ok := deferred[pl.s.To]; !ok {
+			r.surge(StageSurge, pl)
+		} else if !slices.Contains(targets, pl.s.To) {
+			targets = append(targets, pl.s.To)
 		}
-		n := min(pl.s.Armies, src.Armies-1)
-		if n < 1 {
-			continue
-		}
-		src.Armies -= n
-		r.surgeBreach(pl.player, pl.s.To)
-		r.battle(StageSurge, pl.player, []string{pl.s.From}, pl.s.To, []int{n})
 	}
+	for _, target := range targets {
+		fs := deferred[target]
+		sort.SliceStable(fs, func(i, j int) bool { return fs[i].armies > fs[j].armies })
+		for _, f := range fs {
+			f.syncParts()
+			r.battle(StageFinal, false, f.player, f.sources, f.target, f.parts)
+			f.done = true
+		}
+		for _, pl := range list {
+			if pl.s.To == target {
+				r.surge(StageFinal, pl)
+			}
+		}
+	}
+}
+
+// surge: ein Vorstoß läuft nur, wenn das Startgebiet jetzt dem Spieler
+// gehört, mit höchstens den dort angekommenen Armeen (eine bleibt zurück).
+func (r *resolution) surge(stage int, pl plannedSurge) {
+	src := r.g.Territories[pl.s.From]
+	if src.Owner != pl.player {
+		return
+	}
+	n := min(pl.s.Armies, src.Armies-1)
+	if n < 1 {
+		return
+	}
+	src.Armies -= n
+	r.surgeBreach(pl.player, pl.s.To)
+	r.battle(stage, true, pl.player, []string{pl.s.From}, pl.s.To, []int{n})
 }
 
 // applyMoves führt am Ende der Bewegungsphase alle Verschiebungen aus.
@@ -859,7 +920,7 @@ func (g *Game) applyMoves() {
 // höchsten Würfel werden paarweise verglichen, Gleichstand gewinnt der
 // Verteidiger. Gekämpft wird, bis eine Seite keine Armeen mehr hat. Gehört
 // das Ziel inzwischen dem Angreifer, ziehen die Armeen einfach ein.
-func (r *resolution) battle(stage int, player string, sources []string, target string, parts []int) {
+func (r *resolution) battle(stage int, surge bool, player string, sources []string, target string, parts []int) {
 	parts = slices.Clone(parts)
 	armies := 0
 	for _, n := range parts {
@@ -869,7 +930,7 @@ func (r *resolution) battle(stage int, player string, sources []string, target s
 		return
 	}
 	t := r.g.Territories[target]
-	ev := Event{Kind: "battle", Stage: stage, Player: player, Opponent: t.Owner, From: sources, Target: target, Armies: armies, Defenders: t.Armies}
+	ev := Event{Kind: "battle", Stage: stage, Surge: surge, Player: player, Opponent: t.Owner, From: sources, Target: target, Armies: armies, Defenders: t.Armies}
 	if len(parts) > 1 {
 		ev.Parts = slices.Clone(parts)
 	}

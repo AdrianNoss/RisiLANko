@@ -17,6 +17,7 @@ hugo --minify --panicOnWarning  # vor dem Commit
 | `i18n/{en,de}.yaml` | Texte der Seite |
 | `data/features.yaml` | große Funktionen mit Screenshot (Feld `shot` = Dateiname in `docs/screenshots/`) |
 | `data/more.yaml`, `round.yaml`, `ai.yaml`, `gallery.yaml`, `install.yaml` | weitere Abschnitte der Startseite (Felder `de`/`en`) |
+| `../CHANGELOG.md`, `../CHANGELOG.de.md` | Seite `/changelog/` bzw. `/de/changelog/` (per Mount, Titel per `cascade` in `content/_index.*.md`) |
 | `themes/risilanko/` | Layouts, CSS, Lightbox-Skript, Strich-Icons |
 
 Bilder kommen per Mount direkt aus dem Repo: Screenshots aus `docs/screenshots/` (Deutsch) und

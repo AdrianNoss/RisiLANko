@@ -32,6 +32,13 @@ disableKinds = ["taxonomy", "term", "section", "RSS"]
 [[module.mounts]]
   source = "content"
   target = "content"
+# Änderungsprotokoll: die beiden CHANGELOG-Dateien im Repo werden zur Seite /changelog/ und /de/changelog/
+[[module.mounts]]
+  source = "../CHANGELOG.md"
+  target = "content/changelog.en.md"
+[[module.mounts]]
+  source = "../CHANGELOG.de.md"
+  target = "content/changelog.de.md"
 [[module.mounts]]
   source = "static"
   target = "static"

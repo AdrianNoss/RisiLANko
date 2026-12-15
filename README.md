@@ -66,7 +66,7 @@ Then everyone opens `http://<server-ip>:8080` in the browser. The admin panel is
 - **Admin password:** set in `.env` as `RISILANKO_ADMIN_PASSWORD`. Without it, the server generates one at startup and writes it to the log: `docker compose logs risilanko`.
 - **Different port:** change `RISILANKO_PORT` in `.env`.
 - **Firewall:** open the port (default 8080, TCP) on the server, on Linux for example `sudo ufw allow 8080/tcp`, on Windows with an inbound rule in Windows Firewall.
-- **Fixed version:** without anything set, `latest` is used. To stay on one version, set for example `RISILANKO_IMAGE_TAG=0.2.0` in `.env` (`0.2` follows the bug-fix releases of 0.2). All versions are listed under [Releases](https://github.com/AdrianNoss/RisiLANko/releases).
+- **Fixed version:** without anything set, `latest` is used. To stay on one version, set for example `RISILANKO_IMAGE_TAG=0.2.0` in `.env` (`0.2` follows the bug-fix releases of 0.2). All versions are listed under [Releases](https://github.com/AdrianNoss/RisiLANko/releases); what changed is in the [changelog](CHANGELOG.md).
 - **Update:** `docker compose pull && docker compose up -d`. Rankings, admin settings, uploaded maps and music are kept in volumes.
 - **Stop:** `docker compose down`
 
@@ -161,9 +161,11 @@ The rules live in `server/internal/game`. Resolution in short:
 | Stage | When | What happens |
 | --- | --- | --- |
 | Border clash | two players attack each other across the same border | both attacking armies throw one colour die each, on a tie both lose; the winner moves on in a later stage against the defenders left behind |
-| Multi-front attack | several players attack the same territory | all attackers fight the defender together, each army with its own die; if the territory falls, the survivors roll for the spoils |
-| Attack | one attacker against one territory | colour die against colour die, ties go to the attacker; fought to the end or until retreat |
+| Spoils of war | several players attack the same territory | all attackers fight the defender together, each army with its own die; if the territory falls, the survivors roll for the spoils |
+| Mass invasion | one player attacks the same target from several territories | all starting territories fight together, each with its own die |
+| Attack | one attacker from one territory against one territory | colour die against colour die, ties go to the attacker; fought to the end or until retreat |
 | Surge | follow-up attack from a territory you want to conquer this round | only runs after a successful conquest, with at most the armies that arrived there; hidden from others until then |
+| Final battle | a territory is the target of a surge and also of an attack or mass invasion | both battles only run at the very end of the round, the attack first, then the surge |
 
 Zoom the map with the mouse wheel or the buttons at the bottom right, and pan it by dragging with the mouse button held down.
 
@@ -171,7 +173,7 @@ Armies in an attack order no longer defend their starting territory. Attacks by 
 
 ### Reinforcement cards
 
-The cards have their own tab "Cards" (K key) at the bottom centre. Each card shows a territory and a unit: soldier, rider or cannon. There are also two jokers that show all three units. Whoever conquers at least one territory in a round draws a card at the end of the round. You trade in during reinforcement at the start of each round by clicking three cards and choosing "Trade in set":
+The cards have their own tab "Cards" (K key) at the bottom centre. Each card shows a territory and a unit: soldier, rider or cannon. There are also two jokers that show all three units. Whoever conquers at least one territory in a round draws a card at the end of the round. To trade in, click three cards and choose "Trade in set". You can trade at any time: during reinforcement the armies are available right away, in any other phase they are credited at the next reinforcement (the cards tab shows them as "Already traded").
 
 | Set | Armies |
 | --- | --- |
@@ -180,9 +182,11 @@ The cards have their own tab "Cards" (K key) at the bottom centre. Each card sho
 | 3 cannons | 8 |
 | one soldier, one rider and one cannon | 10 |
 
-A joker stands in for any unit; the best possible set counts. If a traded card shows one of your territories, 2 armies are added there; the card then carries a green "+2". Whoever starts a round with 5 or more cards automatically trades in the best set. Whoever eliminates an opponent takes over their cards. The panel header shows how many cards you have and whether a set is possible.
+A joker stands in for any unit; the best possible set counts. If a traded card shows one of your territories, 2 armies are added there; the card then carries a green "+2". Whoever starts a round with 5 or more cards automatically trades in the best set. Whoever eliminates an opponent takes over their cards. The panel header shows how many cards you have and whether a set is possible. As long as a set can be traded, the collapsed tab flashes and shows a ⇄ symbol so nobody misses it.
 
 <p align="center"><img src="docs/screenshots/en/karten.jpg" alt="Cards tab with soldier, rider, cannon and joker" width="90%"></p>
+
+<p align="center"><img src="docs/screenshots/en/karten-hinweis.jpg" alt="Collapsed cards tab flashing with the ⇄ symbol because a set can be traded" width="50%"></p>
 
 ### Game variants
 
@@ -465,10 +469,12 @@ The images in this README are made with `node scripts/screenshots/take.cjs` agai
 
 ### Releases and versions
 
-Version numbers follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). The one source is `version` in `client/package.json`; the info button shows it, the server logs it at startup and prints it with `risilanko --version`. A new release takes one click on GitHub, nothing needs to run locally:
+Version numbers follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). The one source is `version` in `client/package.json`; the info button shows it, the server logs it at startup and prints it with `risilanko --version`. What changed is recorded in [CHANGELOG.md](CHANGELOG.md) (English) and [CHANGELOG.de.md](CHANGELOG.de.md) (German); the project page shows both under "Changelog". Every change worth mentioning adds a line under "Unreleased" / "Unveröffentlicht" in both files in the same pull request.
+
+A new release takes one click on GitHub, nothing needs to run locally:
 
 1. On GitHub, open **Actions → Release → Run workflow** and choose the kind of version: `patch` for bug fixes, `minor` for new features, `major` for a big change. Click "Run workflow".
-2. The workflow raises the version in `client/package.json`, commits it to `main`, sets the tag (for example `v0.2.0`), publishes the release with automatically generated release notes and then builds the image for `linux/amd64` and `linux/arm64`. It is pushed to `ghcr.io/adriannoss/risilanko` as `0.2.0`, `0.2` and `latest`.
+2. The workflow raises the version in `client/package.json`, commits it to `main`, turns "Unreleased" in both changelogs into the new version, sets the tag (for example `v0.2.0`), publishes the release with the English changelog entries plus the automatically generated list of pull requests as release notes, rebuilds the project page and then builds the image for `linux/amd64` and `linux/arm64`. It is pushed to `ghcr.io/adriannoss/risilanko` as `0.2.0`, `0.2` and `latest`.
 
 A release published by hand also gets an image, as long as its tag matches the version in `client/package.json`. To rebuild an existing release, enter its tag (for example `v0.1.0`) in the "tag" field when running the workflow.
 

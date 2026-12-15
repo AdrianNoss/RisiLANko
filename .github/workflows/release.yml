@@ -3,8 +3,9 @@
 # Normaler Weg: Actions → Release → „Run workflow“, Art der Version wählen
 # (patch = Fehlerbehebung, minor = neue Funktionen, major = großer Umbruch).
 # Der Workflow erhöht die Version in client/package.json, committet sie auf main,
-# setzt das Tag v1.2.3, legt das GitHub-Release mit automatischen Notizen an und
-# schiebt das Image als ghcr.io/adriannoss/risilanko:1.2.3, :1.2 und :latest.
+# macht in CHANGELOG.md und CHANGELOG.de.md aus „Unreleased“/„Unveröffentlicht“ die neue Version,
+# setzt das Tag v1.2.3, legt das GitHub-Release an (Notizen: englische Changelog-Einträge plus
+# automatische PR-Liste), baut die Projektseite neu und schiebt das Image als ghcr.io/adriannoss/risilanko:1.2.3, :1.2 und :latest.
 #
 # Ein von Hand veröffentlichtes Release baut ebenfalls ein Image, wenn sein Tag
 # zur Version in client/package.json passt. Mit „tag“ lässt sich ein vorhandenes
@@ -30,6 +31,7 @@ on:
 permissions:
   contents: write
   packages: write
+  actions: write # Projektseite nach dem Release neu bauen (Changelog)
 
 concurrency:
   group: release
@@ -56,12 +58,15 @@ jobs:
           cd client
           version=$(npm version "$BUMP" --no-git-tag-version | sed 's/^v//')
           cd ..
+          scripts/changelog-release.sh "$version" > "$RUNNER_TEMP/notes.md"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "Version $version"
           git tag "v$version"
           git push origin HEAD:main "v$version"
-          gh release create "v$version" --title "RisiLANko $version" --generate-notes --verify-tag
+          gh release create "v$version" --title "RisiLANko $version" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes --verify-tag
+          # Pushes mit dem Workflow-Token starten keine anderen Workflows, also die Seite ausdrücklich neu bauen
+          gh workflow run pages.yml --ref main
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
       - id: out

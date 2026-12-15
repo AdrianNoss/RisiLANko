@@ -220,11 +220,11 @@ func TestMultiFrontStrongestFirst(t *testing.T) {
 	mustSubmit(t, g, "ben", Orders{Attacks: []Attack{{From: "c", To: "b", Armies: 6}}})
 	g.EndPhase()
 	battles := eventsOf(g, "battle")
-	if len(battles) < 1 || battles[0].Stage != StageMultiFront || battles[0].Player != "anna" {
+	if len(battles) < 1 || battles[0].Stage != StageSpoils || battles[0].Player != "anna" {
 		t.Fatalf("stärkster Angreifer zuerst, Stufe 2: %+v", battles)
 	}
 	for _, b := range battles {
-		if b.Stage != StageMultiFront {
+		if b.Stage != StageSpoils {
 			t.Fatalf("alle Kämpfe um b sind Mehrfrontenangriffe: %+v", b)
 		}
 	}
@@ -505,4 +505,40 @@ func TestReinforceCapPerTerritory(t *testing.T) {
 	ben.Budget = 14
 	expectReject(t, g, "ben", Orders{Reinforce: map[string]int{"d": 8}}, "höchstens 7")
 	mustSubmit(t, g, "ben", Orders{Reinforce: map[string]int{"d": 7, "e": 7}})
+}
+
+func TestTradeNowBanksUntilNextReinforcement(t *testing.T) {
+	g := planningGame(t, 2, map[string]TerritoryState{"a": {"anna", 3}, "b": {"anna", 1}, "c": {"ben", 1}, "d": {"ben", 1}, "e": {"ben", 1}})
+	anna := g.Player("anna")
+	anna.Cards = []Card{{1, "a", Soldier}, {2, "c", Rider}, {3, "d", Cannon}, {4, "e", Soldier}}
+	if err := g.TradeNow("anna", [3]int{1, 2, 4}); err == nil {
+		t.Fatal("ungültiger Satz muss abgelehnt werden")
+	}
+	if err := g.TradeNow("anna", [3]int{1, 2, 9}); err == nil {
+		t.Fatal("fremde Karte muss abgelehnt werden")
+	}
+	if err := g.TradeNow("anna", [3]int{1, 2, 3}); err != nil {
+		t.Fatalf("Tausch in der Planung: %v", err)
+	}
+	if len(anna.Cards) != 1 || anna.Budget != 0 || g.Territories["a"].Armies != 3 {
+		t.Fatalf("Karten weg, aber noch kein Nachschub: %d Karten, Budget %d, a %d", len(anna.Cards), anna.Budget, g.Territories["a"].Armies)
+	}
+	if v := g.ViewFor("anna"); v.You.Banked != g.Rules.SetMixed+g.Rules.TerritoryBonus {
+		t.Fatalf("Ansicht zeigt %d gutgeschrieben", v.You.Banked)
+	}
+	g.EndPhase() // Auflösung ohne Angriffe
+	g.EndPhase() // Rückblick -> Bewegung
+	g.EndPhase() // Bewegung -> neue Runde
+	if g.Phase != PhaseReinforce {
+		t.Fatalf("Verstärkung erwartet, %s", g.Phase)
+	}
+	if want := g.Reinforcement("anna") + g.Rules.SetMixed; anna.Budget != want {
+		t.Fatalf("Nachschub %d erwartet, %d", want, anna.Budget)
+	}
+	if g.Territories["a"].Armies != 3+g.Rules.TerritoryBonus || anna.Banked != 0 || anna.BankedBonus != nil {
+		t.Fatalf("Gebietsbonus auf a erwartet: %d", g.Territories["a"].Armies)
+	}
+	if err := g.TradeNow("anna", [3]int{1, 2, 3}); err == nil {
+		t.Fatal("in der Verstärkung wird über die Befehle getauscht")
+	}
 }

@@ -404,6 +404,14 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .ready-chip.offline { background: #f2d4cf; border-color: #f2d4cf; color: #6b1d16; }
 .win-badge { white-space: nowrap; margin-right: 0.4rem; padding: 2px 8px; border-radius: 8px; font-size: 0.72rem; font-weight: 500; background: var(--surface-highest); color: var(--on-surface-variant); }
 .win-badge.done { background: #cfe5c4; color: #1f4a1a; }
+/* Karten-Reiter: Satz eintauschbar -> blinkt, solange der Reiter eingeklappt ist */
+.trade-ready .win-badge { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.trade-ready.collapsed .win-head { animation: trade-glow 1.2s ease-in-out infinite; }
+.trade-ready.collapsed .win-badge { animation: trade-blink 1.2s ease-in-out infinite; }
+@keyframes trade-glow { 50% { background: color-mix(in srgb, var(--primary) 22%, transparent); } }
+@keyframes trade-blink { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .trade-ready.collapsed .win-head, .trade-ready.collapsed .win-badge { animation: none; } }
+.hint.banked { color: var(--primary); font-weight: 500; }
 .g-player.mine { background: var(--primary-container); color: var(--on-primary-container); }
 .g-player.out { opacity: 0.45; }
 .g-player.out .g-player-name { text-decoration: line-through; }

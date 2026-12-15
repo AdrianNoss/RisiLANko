@@ -18,16 +18,24 @@
       { "text": "Die Heere prallen an den Grenzen aufeinander!" }
     ],
     "stage2": [
+      { "text": "Kriegsbeute!" },
+      { "text": "Kriegsbeute! Die Sieger kämpfen um das Land!" }
+    ],
+    "stage3": [
       { "text": "Masseninvasionen!" },
       { "text": "Von allen Seiten wird angegriffen!" }
     ],
-    "stage3": [
+    "stage4": [
       { "text": "Die Angriffe beginnen." },
       { "text": "Zum Angriff!" }
     ],
-    "stage4": [
+    "stage5": [
       { "text": "Vorstöße!" },
       { "text": "Die Sieger stoßen weiter vor!" }
+    ],
+    "stage6": [
+      { "text": "Die letzten Gefechte!" },
+      { "text": "Die letzten Gefechte der Runde!" }
     ],
     "battleClash": [
       { "text": "Grenzgefecht!" },
@@ -97,16 +105,24 @@
       { "text": "The armies collide at the frontier!" }
     ],
     "stage2": [
+      { "text": "Spoils of war!" },
+      { "text": "Spoils of war! The victors turn on each other!" }
+    ],
+    "stage3": [
       { "text": "Mass invasions!" },
       { "text": "Attacks from every side!" }
     ],
-    "stage3": [
+    "stage4": [
       { "text": "The attacks begin." },
       { "text": "Charge!" }
     ],
-    "stage4": [
+    "stage5": [
       { "text": "Surge attacks!" },
       { "text": "The victors push onward!" }
+    ],
+    "stage6": [
+      { "text": "Final battles!" },
+      { "text": "The final battles of the round!" }
     ],
     "battleClash": [
       { "text": "Border clash!" },

@@ -78,6 +78,7 @@ export type ClientMessage =
   | { t: 'backToLobby' }
   | { t: 'dice'; action: 'roll' | 'retreat' | 'blitz' }
   /** Bündnisse: offer (an to für rounds Runden), accept/decline (Angebot von to), withdraw (eigenes Angebot an to) */
+  | { t: 'trade'; cards: [number, number, number] }
   | { t: 'pact'; action: 'offer' | 'accept' | 'decline' | 'withdraw'; to: string; rounds?: number }
   /** Bestätigt das offene Tor (Gate) */
   | { t: 'confirm' };
@@ -170,8 +171,10 @@ export interface JointForce {
 export interface GameEvent {
   /** breach: player bricht den Pakt mit opponent (Angriff auf target) */
   kind: 'reinforce' | 'march' | 'breach' | 'clash' | 'battle' | 'spoils' | 'move' | 'card' | 'eliminated' | 'victory';
-  /** 1 Grenzgefecht, 2 Mehrfrontenangriff, 3 normaler Angriff, 4 Vorstoß */
+  /** 1 Grenzgefecht, 2 Kriegsbeute (mehrere Spieler auf ein Gebiet), 3 Masseninvasion, 4 normaler Angriff, 5 Vorstoß, 6 Schlussgefecht (Angriff und Vorstoß auf dasselbe Gebiet) */
   stage?: number;
+  /** Der Kampf ist ein Vorstoß. */
+  surge?: boolean;
   player?: string;
   opponent?: string;
   from?: string[];
@@ -198,6 +201,7 @@ export interface GameEvent {
 export interface LiveBattle {
   kind: 'clash' | 'battle' | 'spoils';
   stage: number;
+  surge?: boolean;
   attacker: string;
   defender: string;
   from: string[];
@@ -267,7 +271,7 @@ export interface GameView {
   before?: Record<string, TerritoryState>;
   events?: GameEvent[];
   live?: LiveBattle;
-  you?: { playerId: string; cards: Card[]; budget: number; orders: Orders | null; mission?: Mission; offers?: PactOffer[] };
+  you?: { playerId: string; cards: Card[]; budget: number; banked?: number; orders: Orders | null; mission?: Mission; offers?: PactOffer[] };
   rules: { setSoldiers: number; setRiders: number; setCannons: number; setMixed: number; territoryBonus: number; maxSurges: number; forcedTradeAt: number; reinforceCap?: number; noPacts?: boolean; secretPacts?: boolean; diceFaces?: number[][] };
   /** Verlauf aller Runden, nur nach Partieende */
   history?: RoundStats[];
