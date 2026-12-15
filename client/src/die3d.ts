@@ -4,7 +4,7 @@ import { h } from './dom.ts';
 /**
  * Zwölfseitiger Farbwürfel (Dodekaeder) als CSS-3D: zwölf fünfeckige Flächen,
  * beschriftet nach der Würfeltabelle seiner Farbe. Beim Rollen taumelt er um
- * alle drei Achsen und kommt mit dem gewürfelten Auge nach vorn zum Liegen.
+ * alle drei Achsen und bleibt mit dem gewürfelten Auge gerade nach vorn stehen.
  */
 
 type Vec = [number, number, number];
@@ -24,7 +24,7 @@ const sub = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 interface Face {
-  /** Achsen der Fläche: x zur ersten Ecke, z = Außennormale */
+  /** Achsen der Fläche: y von der ersten Ecke weg (CSS: y nach unten), z = Außennormale, x = y × z */
   x: Vec;
   y: Vec;
   z: Vec;
@@ -50,8 +50,9 @@ const FACES: Face[] = (() => {
     const corners = [...verts].sort((p, q) => dot(q, n) - dot(p, n)).slice(0, 5);
     const c = corners.reduce<Vec>((s, p) => [s[0] + p[0] / 5, s[1] + p[1] / 5, s[2] + p[2] / 5], [0, 0, 0]);
     const z = n;
-    const x = norm(sub(corners[0]!, c));
-    const y = cross(z, x);
+    // Eine Ecke zeigt nach oben (CSS-y nach unten), damit Fünfeck und Zahl aufrecht stehen.
+    const y = norm(sub(c, corners[0]!));
+    const x = cross(y, z);
     const r = Math.hypot(...sub(corners[0]!, c)) * scale;
     const size = 2 * r;
     const clip = corners
@@ -128,10 +129,10 @@ export function die3d(value: number, color: number | undefined, state: DieState,
   const hits = labels.map((v, k) => (v === value ? k : -1)).filter((k) => k >= 0);
   const front = hits[Math.floor(rnd() * hits.length)] ?? 0;
   const f = FACES[front]!;
-  // Liegelage: die gewürfelte Fläche zeigt nach vorn, leicht gekippt, damit man den Körper sieht.
-  const tx = -10 - rnd() * 6;
-  const ty = (rnd() < 0.5 ? -1 : 1) * (8 + rnd() * 7);
-  const tz = (rnd() - 0.5) * 20;
+  // Liegelage: die gewürfelte Fläche zeigt gerade nach vorn, Spitze oben, Zahl aufrecht und gut lesbar.
+  const tx = 0;
+  const ty = 0;
+  const tz = 0;
   const base: Mat = [f.x, f.y, f.z];
   const rest = `matrix3d(${[0, 1, 2].flatMap((j) => [f.x[j]!, f.y[j]!, f.z[j]!, 0]).map((v) => +v.toFixed(5)).join(',')},0,0,0,1)`;
   const to = `rotateX(${tx.toFixed(1)}deg) rotateY(${ty.toFixed(1)}deg) rotateZ(${tz.toFixed(1)}deg) ${rest}`;
