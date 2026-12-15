@@ -6,6 +6,8 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 
 ## Unreleased
 
+## 0.3.0 – 2026-12-15
+
 ### Changed
 - Clicking a territory you already attack again shows the planned attack; setting 0 armies cancels it.
 
