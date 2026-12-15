@@ -272,7 +272,7 @@ export interface GameView {
   events?: GameEvent[];
   live?: LiveBattle;
   you?: { playerId: string; cards: Card[]; budget: number; banked?: number; orders: Orders | null; mission?: Mission; offers?: PactOffer[] };
-  rules: { setSoldiers: number; setRiders: number; setCannons: number; setMixed: number; territoryBonus: number; maxSurges: number; forcedTradeAt: number; reinforceCap?: number; noPacts?: boolean; secretPacts?: boolean; diceFaces?: number[][] };
+  rules: { setSoldiers: number; setRiders: number; setCannons: number; setMixed: number; territoryBonus: number; maxSurges: number; forcedTradeAt: number; reinforceCap?: number; minReinforcement?: number; noPacts?: boolean; secretPacts?: boolean; diceFaces?: number[][] };
   /** Verlauf aller Runden, nur nach Partieende */
   history?: RoundStats[];
   /** Bündnisse: alle geschlossenen Pakte (laufend und kommend), öffentlich */

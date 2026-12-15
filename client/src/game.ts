@@ -89,7 +89,13 @@ export class GameScreen {
   private spinLanded = 0;
   private spinFinish: (() => void) | null = null;
   private liveStage = 0;
+  /** Runde, deren Nachschub-Übersicht ich weggeklickt habe */
+  private supplyClosed = -1;
   private readonly onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && this.supplyOpen() && !(e.target as HTMLElement | null)?.closest('input, textarea, select')) {
+      this.closeSupply();
+      return;
+    }
     if (e.key === 'Escape' && (this.selected || this.pending.length) && !(e.target as HTMLElement | null)?.closest('input, textarea, select')) {
       this.selected = null;
       this.pending = [];
@@ -148,7 +154,7 @@ export class GameScreen {
       h(
         'div',
         { class: 'game' },
-        h('section', { class: 'g-map' }, h('div', { id: 'g-map', class: 'map' }), h('div', { id: 'g-battle', class: 'battle', hidden: true }, this.stage.ok ? this.stage.el : '', h('div', { id: 'g-battle-ui' })), h('div', { id: 'g-gate', class: 'gate-card panel', hidden: true })),
+        h('section', { class: 'g-map' }, h('div', { id: 'g-map', class: 'map' }), h('div', { id: 'g-battle', class: 'battle', hidden: true }, this.stage.ok ? this.stage.el : '', h('div', { id: 'g-battle-ui' })), h('div', { id: 'g-gate', class: 'gate-card panel', hidden: true }), h('div', { id: 'g-supply', class: 'supply-card panel', role: 'dialog', 'aria-label': t('Nachschub'), hidden: true })),
         // Streifen über der Karte: links Feldherren, Mitte Runde, rechts Befehle.
         // Ein Flex-Layout teilt den Platz, damit sich nichts überlappt.
         h(
@@ -1422,6 +1428,69 @@ export class GameScreen {
     this.renderLive();
     this.renderGate();
     this.placeGate();
+    this.renderSupply();
+  }
+
+  // --- Nachschub-Übersicht zu Rundenbeginn ---
+
+  /** Zu Beginn jeder Runde, bevor verstärkt wird: wer wie viele Gebiete hält und wie viel Nachschub das bringt. */
+  private supplyOpen(): boolean {
+    return !!this.view && this.view.phase === 'reinforce' && !this.gate && this.view.round > 0 && this.supplyClosed !== this.view.round;
+  }
+
+  private closeSupply(): void {
+    this.supplyClosed = this.view.round;
+    this.renderSupply();
+  }
+
+  private renderSupply(): void {
+    const box = document.getElementById('g-supply');
+    if (!box) return;
+    if (!this.supplyOpen() || !this.map) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    const held = this.continentsHeld(this.view.territories);
+    const rows = this.view.players
+      .filter((p) => !p.eliminated)
+      .map((p) => {
+        const continents = this.map!.continents.filter((c) => held.get(c.id) === p.id);
+        return { p, continents, bonus: continents.reduce((n, c) => n + c.bonus, 0) };
+      })
+      .sort((a, b) => b.p.income - a.p.income || b.p.territories - a.p.territories || a.p.name.localeCompare(b.p.name));
+    const me = this.playerId();
+    const min = this.view.rules.minReinforcement ?? 3;
+    const close = h('button', { type: 'button', class: 'primary supply-ok' }, t('Verstanden'));
+    close.addEventListener('click', () => this.closeSupply());
+    const x = h('button', { type: 'button', class: 'supply-x', title: t('Schließen (Esc)'), 'aria-label': t('Schließen') }, '×');
+    x.addEventListener('click', () => this.closeSupply());
+    box.replaceChildren(
+      x,
+      h('h2', {}, t('Nachschub für Runde {n}', { n: this.view.round })),
+      h(
+        'table',
+        { class: 'supply-table' },
+        h('thead', {}, h('tr', {}, h('th', {}, t('Feldherr')), h('th', {}, t('Gebiete')), h('th', { title: t('Gebiete ÷ 3, mindestens {n}', { n: min }) }, t('÷ 3')), h('th', {}, t('Kontinente')), h('th', {}, t('Nachschub')))),
+        h(
+          'tbody',
+          {},
+          ...rows.map(({ p, continents, bonus }) =>
+            h(
+              'tr',
+              { class: p.id === me ? 'mine' : '', style: `--player: ${colorById(p.color)?.hex ?? '#888'}` },
+              h('td', { class: 'supply-name' }, p.name),
+              h('td', {}, String(p.territories)),
+              h('td', {}, String(p.income - bonus)),
+              h('td', { title: continents.map((c) => `${c.name} +${c.bonus}`).join('\n') }, bonus ? `+${bonus}` : '–'),
+              h('td', { class: 'supply-income' }, `+${p.income}`),
+            ),
+          ),
+        ),
+      ),
+      h('p', { class: 'hint' }, t('Nachschub = Gebiete ÷ 3 (abgerundet, mindestens {n}) plus Bonus für ganze Kontinente. Eingetauschte Karten kommen dazu.', { n: min })),
+      h('div', { class: 'row supply-controls' }, close),
+    );
   }
 
   private renderClock(): void {

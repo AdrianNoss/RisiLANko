@@ -5,6 +5,8 @@
   alt: { de: "Lobby mit Plätzen, Farben und Spielvariante", en: "Lobby with seats, colours and game variant" }
 - shot: verstaerkung
   alt: { de: "Verstärkungsphase", en: "Reinforcement phase" }
+- shot: nachschub
+  alt: { de: "Nachschub-Übersicht zu Rundenbeginn", en: "Reinforcement overview at the start of a round" }
 - shot: kampfansage
   alt: { de: "Kampfansage, beide nehmen den Kampf an", en: "Battle announcement, both accept the fight" }
 - shot: karten
