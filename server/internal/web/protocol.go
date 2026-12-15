@@ -27,6 +27,7 @@ type clientMessage struct {
 	Team    int            `json:"team,omitempty"`    // setTeam
 	Variant *lobby.Variant `json:"variant,omitempty"` // setVariant
 	Rounds  int            `json:"rounds,omitempty"`  // pact: Laufzeit eines Angebots
+	Cards   []int          `json:"cards,omitempty"`   // trade: drei Karten-IDs
 	Level   string         `json:"level,omitempty"`   // bot: KI-Stufe
 	// reclaim: getrennter Spieler, dessen Platz diese Verbindung übernimmt
 	PlayerID string `json:"playerId,omitempty"`

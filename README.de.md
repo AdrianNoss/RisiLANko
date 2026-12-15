@@ -173,7 +173,7 @@ Armeen in einem Angriffsbefehl verteidigen ihr Startgebiet nicht mehr. Angriffe 
 
 ### Nachschubkarten
 
-Die Karten haben ihren eigenen Reiter „Karten“ (Taste K) unten in der Mitte. Jede Karte zeigt ein Gebiet und eine Einheit: Soldat, Reiter oder Kanone. Dazu kommen zwei Joker, die alle drei Einheiten zeigen. Wer in einer Runde mindestens ein Gebiet erobert, zieht am Ende der Runde eine Karte. Eingetauscht wird wie bei Risiko in der Verstärkung zu Beginn jeder Runde, indem man drei Karten anklickt und „Satz eintauschen“ wählt:
+Die Karten haben ihren eigenen Reiter „Karten“ (Taste K) unten in der Mitte. Jede Karte zeigt ein Gebiet und eine Einheit: Soldat, Reiter oder Kanone. Dazu kommen zwei Joker, die alle drei Einheiten zeigen. Wer in einer Runde mindestens ein Gebiet erobert, zieht am Ende der Runde eine Karte. Eingetauscht wird, indem man drei Karten anklickt und „Satz eintauschen“ wählt. Das geht jederzeit: In der Verstärkung stehen die Armeen sofort bereit, in jeder anderen Phase werden sie erst in der nächsten Verstärkung gutgeschrieben (der Reiter zeigt sie bis dahin als „Schon eingetauscht“).
 
 | Satz | Armeen |
 | --- | --- |
@@ -182,9 +182,11 @@ Die Karten haben ihren eigenen Reiter „Karten“ (Taste K) unten in der Mitte.
 | 3 Kanonen | 8 |
 | je ein Soldat, Reiter und eine Kanone | 10 |
 
-Ein Joker ersetzt jede Einheit, es zählt der beste mögliche Satz. Zeigt eine eingetauschte Karte ein eigenes Gebiet, kommen dort 2 Armeen dazu; die Karte trägt dann ein grünes „+2“. Wer eine Runde mit 5 oder mehr Karten beginnt, tauscht automatisch den besten Satz ein. Wer einen Gegner ausschaltet, übernimmt dessen Karten. Der Fensterkopf zeigt, wie viele Karten man hat und ob ein Satz möglich ist.
+Ein Joker ersetzt jede Einheit, es zählt der beste mögliche Satz. Zeigt eine eingetauschte Karte ein eigenes Gebiet, kommen dort 2 Armeen dazu; die Karte trägt dann ein grünes „+2“. Wer eine Runde mit 5 oder mehr Karten beginnt, tauscht automatisch den besten Satz ein. Wer einen Gegner ausschaltet, übernimmt dessen Karten. Der Fensterkopf zeigt, wie viele Karten man hat und ob ein Satz möglich ist. Solange ein Satz eingetauscht werden kann, blinkt der eingeklappte Reiter und zeigt das Symbol ⇄, damit niemand ihn übersieht.
 
 <p align="center"><img src="docs/screenshots/karten.jpg" alt="Reiter Karten mit Soldat, Reiter, Kanone und Joker" width="90%"></p>
+
+<p align="center"><img src="docs/screenshots/karten-hinweis.jpg" alt="Eingeklappter Karten-Reiter blinkt mit dem Symbol ⇄, weil ein Satz eingetauscht werden kann" width="50%"></p>
 
 ### Spielvarianten
 

@@ -1665,15 +1665,22 @@ export class GameScreen {
     const win = this.windows[0];
     if (!body || !win || !this.view) return;
     const cards = this.view.you?.cards ?? [];
-    // Eingetauscht wird in der Verstärkungsphase zu Beginn jeder Runde.
-    const planning = this.view.phase === 'reinforce' && this.isPlanning();
-    const traded = new Set((this.draft.trades ?? []).flat());
+    // In der Verstärkung läuft der Tausch über die Befehle (Nachschub sofort),
+    // sonst wird sofort eingetauscht und der Nachschub kommt in der nächsten Verstärkung.
+    const ph = this.view.phase;
+    const reinforcing = ph === 'reinforce' && this.isPlanning();
+    const tradeNow = (ph === 'planning' || ph === 'resolving' || ph === 'review' || ph === 'move') && !!this.view.you && !this.me()?.eliminated;
+    const planning = reinforcing || tradeNow;
+    const traded = new Set(reinforcing ? (this.draft.trades ?? []).flat() : []);
     const open = cards.filter((c) => !traded.has(c.id));
-    const selected = [...this.cardSelection].filter((id) => !traded.has(id));
+    const selected = [...this.cardSelection].filter((id) => !traded.has(id) && cards.some((c) => c.id === id));
     const byId = new Map(cards.map((c) => [c.id, c]));
     const value = selected.length === 3 ? this.setValue(selected.map((id) => byId.get(id)?.symbol)) : 0;
     const best = planning ? this.bestSetValue(open) : 0;
-    win.setBadge(cards.length ? (best > 0 ? t('{n} · Satz +{v}', { n: open.length, v: best }) : String(open.length)) : '', best > 0);
+    win.setBadge(cards.length ? (best > 0 ? t('⇄ {n} · Satz +{v}', { n: open.length, v: best }) : String(open.length)) : '', best > 0);
+    // Tausch möglich: Reiter blinkt, bis eingetauscht ist.
+    win.root.classList.toggle('trade-ready', best > 0);
+    const banked = this.view.you?.banked ?? 0;
 
     const r = this.view.rules;
     const card = (c: Card) => {
@@ -1713,20 +1720,25 @@ export class GameScreen {
                 class: 'primary',
                 disabled: value === 0,
                 onclick: () => {
-                  this.draft.trades = [...(this.draft.trades ?? []), selected as [number, number, number]];
+                  const set = selected as [number, number, number];
                   this.cardSelection.clear();
-                  this.changed();
+                  if (reinforcing) {
+                    this.draft.trades = [...(this.draft.trades ?? []), set];
+                    this.changed();
+                  } else {
+                    this.conn.send({ t: 'trade', cards: set });
+                    this.render();
+                  }
                 },
               },
-              value > 0 ? t('Satz eintauschen (+{n})', { n: value }) : selected.length === 3 ? t('Kein gültiger Satz') : t('Drei Karten wählen ({n}/3)', { n: selected.length }),
+              value > 0 ? (reinforcing ? t('Satz eintauschen (+{n})', { n: value }) : t('Satz eintauschen (+{n} in der nächsten Verstärkung)', { n: value })) : selected.length === 3 ? t('Kein gültiger Satz') : t('Drei Karten wählen ({n}/3)', { n: selected.length }),
             ),
             traded.size ? h('span', { class: 'hint' }, t('Eingetauscht: +{n} Armeen', { n: this.tradeValue() })) : '',
           ),
         );
-      } else if (this.view.you) {
-        parts.push(h('p', { class: 'hint' }, t('Eingetauscht wird in der Verstärkung zu Beginn jeder Runde.')));
       }
     }
+    if (banked > 0) parts.push(h('p', { class: 'hint banked' }, t('Schon eingetauscht: +{n} Armeen kommen in der nächsten Verstärkung dazu.', { n: banked })));
     const rule = (symbols: CardSymbol[], v: number) =>
       h('li', {}, h('span', { class: 'rule-icons' }, ...symbols.map((s) => unitArt(s, 'rule-art'))), h('b', {}, `+${v}`));
     parts.push(
@@ -1745,7 +1757,7 @@ export class GameScreen {
         h(
           'p',
           { class: 'hint' },
-          t('Ein Joker ersetzt jede Einheit. Zeigt eine eingetauschte Karte ein Gebiet von dir, kommen dort {n} Armeen dazu. Wer eine Runde mit {k} oder mehr Karten beginnt, tauscht automatisch.', { n: r.territoryBonus, k: r.forcedTradeAt }),
+          t('Ein Joker ersetzt jede Einheit. Zeigt eine eingetauschte Karte ein Gebiet von dir, kommen dort {n} Armeen dazu. Wer eine Runde mit {k} oder mehr Karten beginnt, tauscht automatisch. Eintauschen geht jederzeit; außerhalb der Verstärkung kommt der Nachschub erst in der nächsten Verstärkung.', { n: r.territoryBonus, k: r.forcedTradeAt }),
         ),
       ),
     );

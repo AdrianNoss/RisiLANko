@@ -78,6 +78,7 @@ export type ClientMessage =
   | { t: 'backToLobby' }
   | { t: 'dice'; action: 'roll' | 'retreat' | 'blitz' }
   /** Bündnisse: offer (an to für rounds Runden), accept/decline (Angebot von to), withdraw (eigenes Angebot an to) */
+  | { t: 'trade'; cards: [number, number, number] }
   | { t: 'pact'; action: 'offer' | 'accept' | 'decline' | 'withdraw'; to: string; rounds?: number }
   /** Bestätigt das offene Tor (Gate) */
   | { t: 'confirm' };
@@ -270,7 +271,7 @@ export interface GameView {
   before?: Record<string, TerritoryState>;
   events?: GameEvent[];
   live?: LiveBattle;
-  you?: { playerId: string; cards: Card[]; budget: number; orders: Orders | null; mission?: Mission; offers?: PactOffer[] };
+  you?: { playerId: string; cards: Card[]; budget: number; banked?: number; orders: Orders | null; mission?: Mission; offers?: PactOffer[] };
   rules: { setSoldiers: number; setRiders: number; setCannons: number; setMixed: number; territoryBonus: number; maxSurges: number; forcedTradeAt: number; reinforceCap?: number; noPacts?: boolean; secretPacts?: boolean; diceFaces?: number[][] };
   /** Verlauf aller Runden, nur nach Partieende */
   history?: RoundStats[];

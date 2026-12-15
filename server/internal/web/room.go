@@ -117,6 +117,24 @@ func (s *Room) submitOrders(playerID string, o *game.Orders) error {
 	return nil
 }
 
+// tradeNow tauscht drei Karten außerhalb der Verstärkung ein; der Nachschub
+// kommt in der nächsten Verstärkungsphase.
+func (s *Room) tradeNow(playerID string, cards []int) error {
+	s.gameMu.Lock()
+	defer s.gameMu.Unlock()
+	if s.game == nil {
+		return errors.New("Es läuft keine Partie.")
+	}
+	if len(cards) != 3 {
+		return errors.New("Ein Satz hat drei Karten.")
+	}
+	if err := s.game.TradeNow(playerID, [3]int{cards[0], cards[1], cards[2]}); err != nil {
+		return err
+	}
+	s.broadcastGameLocked()
+	return nil
+}
+
 // pact verarbeitet Bündnis-Aktionen: offer (an to für rounds Runden),
 // accept, decline (Angebot von to) und withdraw (eigenes Angebot an to).
 func (s *Room) pact(playerID, action, to string, rounds int) error {
