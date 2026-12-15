@@ -1,4 +1,4 @@
-"""Gebietseinteilung der Karten "Deutschland" und "Saarland".
+"""Gebietseinteilung der Karten "Deutschland", "Saarland" und "Mainzweiler und Umgebung".
 
 Jedes Gebiet besteht aus Landkreisen (Deutschland) oder Gemeinden
 (Saarland). Ein Kreisname passt auch mit vorangestelltem "Landkreis " oder
@@ -185,4 +185,74 @@ SL_MISSIONS = {
     "bliesgau": ("Biosphäre Bliesgau", "Bliesgau biosphere", "kleinblittersdorf mandelbachtal gersheim blieskastel kirkel st-ingbert"),
     "herz": ("Das Herz des Saarlandes", "The heart of the Saarland", "lebach eppelborn illingen marpingen tholey schmelz heusweiler"),
     "saargau": ("Der Saargau", "The Saargau", "perl mettlach merzig wallerfangen rehlingen-siersburg ueberherrn"),
+}
+
+# --- Mainzweiler und Umgebung --------------------------------------------------
+# Gebiete aus Ortsteilen (Overture "locality"). "Name@lon,lat" wählt bei
+# doppelten Namen den Ortsteil an dieser Stelle. "rest:Gemeinde" ist die ganze
+# Gemeinde abzüglich aller anderen Gebiete der Karte und der mit "-Name"
+# ausgenommenen Ortsteile (die bleiben Umland).
+
+MZ_CONTINENTS = {
+    "ottweiler": ("Ottweiler", "Ottweiler"),
+    "illtal": ("Illtal", "Ill Valley"),
+    "grubenland": ("Grubenland", "Mining Country"),
+    "marpingen": ("Marpingen", "Marpingen"),
+    "st-wendel": ("St. Wendeler Land", "St. Wendel Country"),
+    "neunkirchen": ("Neunkirchen", "Neunkirchen"),
+    "eppelborn": ("Eppelborn", "Eppelborn"),
+}
+
+# Gebiet: (Kontinent, Name, Ortsteile). Englische Namen = deutsche.
+MZ_TERRITORIES = {
+    "mainzweiler": ("ottweiler", "Mainzweiler", "Mainzweiler"),
+    "ottweiler": ("ottweiler", "Ottweiler", "rest:Ottweiler"),
+    "steinbach": ("ottweiler", "Steinbach", "Steinbach@7.21,49.41"),
+    "fuerth": ("ottweiler", "Fürth", "Fürth"),
+    "lautenbach": ("ottweiler", "Lautenbach", "Lautenbach"),
+    "illingen": ("illtal", "Illingen", "rest:Illingen"),
+    "hirzweiler": ("illtal", "Hirzweiler", "Hirzweiler"),
+    "welschbach": ("illtal", "Welschbach", "Welschbach"),
+    "wustweiler": ("illtal", "Wustweiler", "Wustweiler"),
+    "huettigweiler": ("illtal", "Hüttigweiler", "Hüttigweiler"),
+    "uchtelfangen": ("illtal", "Uchtelfangen", "Uchtelfangen"),
+    "schiffweiler": ("grubenland", "Schiffweiler", "rest:Schiffweiler"),
+    "stennweiler": ("grubenland", "Stennweiler", "Stennweiler"),
+    "heiligenwald": ("grubenland", "Heiligenwald", "Heiligenwald"),
+    "landsweiler-reden": ("grubenland", "Landsweiler-Reden", "Landsweiler-Reden"),
+    "merchweiler": ("grubenland", "Merchweiler", "rest:Merchweiler"),
+    "wemmetsweiler": ("grubenland", "Wemmetsweiler", "Wemmetsweiler"),
+    "marpingen": ("marpingen", "Marpingen", "rest:Marpingen"),
+    "urexweiler": ("marpingen", "Urexweiler", "Urexweiler"),
+    "alsweiler": ("marpingen", "Alsweiler", "Alsweiler"),
+    "berschweiler": ("marpingen", "Berschweiler", "Berschweiler@7.02,49.44"),
+    "st-wendel": ("st-wendel", "St. Wendel", "rest:Sankt Wendel; -Baltersweiler; -Hoof; -Leitersweiler; -Marth; -Niederkirchen; -Osterbrücken; -Saal; -Bubach@7.276,49.461"),
+    "niederlinxweiler": ("st-wendel", "Niederlinxweiler", "Niederlinxweiler"),
+    "oberlinxweiler": ("st-wendel", "Oberlinxweiler", "Oberlinxweiler"),
+    "remmesweiler": ("st-wendel", "Remmesweiler", "Remmesweiler"),
+    "winterbach": ("st-wendel", "Winterbach", "Winterbach"),
+    "werschweiler": ("st-wendel", "Werschweiler", "Werschweiler"),
+    "doerrenbach": ("st-wendel", "Dörrenbach", "Dörrenbach"),
+    "urweiler": ("st-wendel", "Urweiler", "Urweiler"),
+    "bliesen": ("st-wendel", "Bliesen", "Bliesen"),
+    "neunkirchen": ("neunkirchen", "Neunkirchen", "Neunkirchen@7.188,49.321"),
+    "wiebelskirchen": ("neunkirchen", "Wiebelskirchen", "Wiebelskirchen"),
+    "hangard": ("neunkirchen", "Hangard", "Hangard"),
+    "muenchwies": ("neunkirchen", "Münchwies", "Münchwies"),
+    "eppelborn": ("eppelborn", "Eppelborn", "rest:Eppelborn; -Habach; -Bubach-Calmesweiler"),
+    "dirmingen": ("eppelborn", "Dirmingen", "Dirmingen"),
+    "humes": ("eppelborn", "Humes", "Humes; Hierscheid"),
+    "wiesbach": ("eppelborn", "Wiesbach", "Wiesbach@6.977,49.371"),
+}
+
+MZ_MISSIONS = {
+    "heimat": ("Rund um Mainzweiler", "Around Mainzweiler", "mainzweiler urexweiler hirzweiler welschbach remmesweiler niederlinxweiler ottweiler"),
+    "blies": ("Entlang der Blies", "Along the Blies", "bliesen st-wendel oberlinxweiler niederlinxweiler ottweiler wiebelskirchen neunkirchen"),
+    "ill": ("Entlang der Ill", "Along the Ill", "urexweiler dirmingen eppelborn wustweiler hirzweiler illingen wemmetsweiler"),
+    "ostertal": ("Das Ostertal", "The Oster Valley", "werschweiler doerrenbach fuerth steinbach hangard wiebelskirchen"),
+    "kohle": ("Kohle und Eisen", "Coal and iron", "landsweiler-reden heiligenwald schiffweiler stennweiler merchweiler neunkirchen"),
+    "rathaeuser": ("Die Rathäuser", "The town halls", "ottweiler illingen schiffweiler merchweiler marpingen st-wendel eppelborn neunkirchen"),
+    "norden": ("Die Nordflanke", "The northern flank", "bliesen alsweiler winterbach urweiler marpingen st-wendel"),
+    "westen": ("Die Westflanke", "The western flank", "eppelborn wiesbach humes dirmingen berschweiler uchtelfangen"),
+    "osten": ("Die Ostflanke", "The eastern flank", "lautenbach muenchwies hangard doerrenbach werschweiler urweiler fuerth"),
 }

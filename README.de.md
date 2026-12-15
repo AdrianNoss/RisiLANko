@@ -29,7 +29,7 @@
 
 - **Gleichzug statt Warten:** Alle planen gleichzeitig und verdeckt, dann löst der Server die Runde in vier Kampfstufen auf. Keiner sitzt eine halbe Stunde daneben.
 - **Bis zu 10 Feldherren** pro Partie, beliebig viele Partien gleichzeitig auf einem Server
-- **Drei Pergamentkarten:** „Erde“ mit 60 Gebieten in 7 Kontinenten, als Bonus „Deutschland“ mit 64 Gebieten in 9 Regionen und „Saarland“ mit 50 Gemeinden in 6 Kreisen, jeweils mit Regionsbonus, eigenen geheimen Missionen, Zoom und Verschieben
+- **Vier Pergamentkarten:** „Erde“ mit 60 Gebieten in 7 Kontinenten, als Bonus „Deutschland“ mit 64 Gebieten in 9 Regionen, „Saarland“ mit 50 Gemeinden in 6 Kreisen und „Mainzweiler und Umgebung“ mit 38 Dörfern in 7 Regionen, jeweils mit Regionsbonus, eigenen geheimen Missionen, Zoom und Verschieben
 - **Kampfansicht für alle:** ein kleines 3D-Diorama mit Holzfiguren, Farbwürfeln, Würfeln-Knopf und Rückzug
 - **Spielvarianten:** Weltherrschaft, Rundenlimit mit Punkten, geheime Missionen, Teams
 - **KI-Gegner in drei Stufen:** „Spaziergang“, „Herausfordernd“ und „Amok“ füllen freie Plätze, im Admin-Panel freizugeben
@@ -199,16 +199,20 @@ Der Gastgeber wählt in der Lobby die Siegbedingung und ob in Teams gespielt wir
 | Geheime Mission | wer sein geheimes Ziel zuerst erfüllt (Gebiete halten, starke Gebiete halten, zwei Kontinente beherrschen, einen Gegner besiegen oder eine Kartenmission wie „Die Hanse“ erfüllen); erfüllen es mehrere in derselben Runde, gewinnt, wer mehr Gebiete hat. Fällt der Gegner durch andere, gibt es ein Ersatzziel. Die Zielgrößen richten sich nach der Spielerzahl. |
 | Teams (zusätzlich, bis zu 5 Teams) | Teams gewinnen gemeinsam, greifen sich nicht an und dürfen Armeen ins Teamgebiet verschieben; beim Rundenlimit zählt die Summe der Teampunkte. Nicht mit geheimen Missionen kombinierbar. |
 
-### Karten Deutschland und Saarland
+### Karten Deutschland, Saarland und Mainzweiler
 
-Neben der „Erde“ wählt der Gastgeber in der Lobby zwei weitere Karten. **Deutschland** teilt die 16 Länder in 64 Gebiete aus ganzen Landkreisen (Schleswig, Ruhrgebiet, Allgäu, …) und 9 Regionen mit Bonus. Das **Saarland** spielt sich auf 50 Gebieten, eines je Gemeinde (Ensdorf und Bous sowie Quierschied und Friedrichsthal sind zusammengelegt), die 6 Kreise sind die Regionen.
+Neben der „Erde“ wählt der Gastgeber in der Lobby drei weitere Karten. **Deutschland** teilt die 16 Länder in 64 Gebiete aus ganzen Landkreisen (Schleswig, Ruhrgebiet, Allgäu, …) und 9 Regionen mit Bonus. Das **Saarland** spielt sich auf 50 Gebieten, eines je Gemeinde (Ensdorf und Bous sowie Quierschied und Friedrichsthal sind zusammengelegt), die 6 Kreise sind die Regionen. **Mainzweiler und Umgebung** zoomt ganz nah heran: 38 Dörfer rund um Mainzweiler bei Ottweiler, von Bliesen bis Neunkirchen und von Eppelborn bis Lautenbach, jedes mit einem Punkt an seinem Ortskern, in 7 Regionen wie Illtal, Grubenland oder St. Wendeler Land.
 
-Jede der beiden Karten bringt 9 eigene geheime Missionen mit: alle genannten Gebiete gleichzeitig halten, etwa „Die Hanse“, „Entlang der Elbe“ oder „Die Weinbaugebiete“ in Deutschland, „Entlang der Saar“, „Kohle und Stahl“ oder „Der Saargau“ im Saarland. Kartenmissionen kommen doppelt so oft wie die anderen Arten und lassen sich im Admin-Panel abschalten. Wer seine Mission aufklappt, sieht die geforderten Gebiete auf der Karte golden umrandet.
+Jede der drei Karten bringt 9 eigene geheime Missionen mit: alle genannten Gebiete gleichzeitig halten, etwa „Die Hanse“, „Entlang der Elbe“ oder „Die Weinbaugebiete“ in Deutschland, „Entlang der Saar“, „Kohle und Stahl“ oder „Der Saargau“ im Saarland, „Rund um Mainzweiler“, „Entlang der Ill“ oder „Das Ostertal“ rund um Mainzweiler. Kartenmissionen kommen doppelt so oft wie die anderen Arten und lassen sich im Admin-Panel abschalten. Wer seine Mission aufklappt, sieht die geforderten Gebiete auf der Karte golden umrandet.
 
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/karte-deutschland.jpg" alt="Karte Deutschland mit aufgeklappter Kartenmission"></td>
     <td width="50%"><img src="docs/screenshots/karte-saarland.jpg" alt="Karte Saarland mit aufgeklappter Kartenmission"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/karte-mainzweiler.jpg" alt="Karte Mainzweiler und Umgebung mit aufgeklappter Kartenmission"></td>
+    <td width="50%"></td>
   </tr>
 </table>
 
@@ -306,7 +310,7 @@ Schlachtlärm, Musketen, Kanonen und Musik entstehen im Browser; Schreie und Jub
 Unter `/admin` stellt der Admin alles für den Abend ein. Jeder Block hat einen eigenen Speichern-Knopf. Alles Gespeicherte liegt in `einstellungen.json` im Datenordner (`RISILANKO_DATA_DIR`) und übersteht Neustarts.
 
 - **Voreinstellungen:** eingebaut sind „Standard“, „Schnelle Runde“ (90 s je Phase, Auto-Würfeln nach 5 s, kleine Kämpfe unter 5 Armeen ohne Knopf, Rundenlimit 8) und „Langer Abend“ (300 s je Phase, keine Grenze für Bestätigungen, Rundenlimit 20). Den aktuellen Stand kann man als eigene Voreinstellung speichern, später laden, überschreiben, umbenennen oder löschen.
-- **Spielvarianten:** Rundenlimit, Geheime Missionen, Teams, KI-Gegner und Bündnisse an oder aus, Bündnisse öffentlich oder geheim; Spanne und Startwert des Rundenlimits; welche Missionsarten verteilt werden (auch die Kartenmissionen von Deutschland und Saarland) und wie groß die Ziele sind.
+- **Spielvarianten:** Rundenlimit, Geheime Missionen, Teams, KI-Gegner und Bündnisse an oder aus, Bündnisse öffentlich oder geheim; Spanne und Startwert des Rundenlimits; welche Missionsarten verteilt werden (auch die Kartenmissionen von Deutschland, Saarland und Mainzweiler) und wie groß die Ziele sind.
 - **Spielregeln:** Armeen je Kartensatz, Gebietsbonus, Zwangstausch, Mindestnachschub, Verstärkungsgrenze, Vorstöße pro Runde und Startarmeen je Spielerzahl. Gilt ab der nächsten Partie.
 - **Zeiten und Kampfablauf:** Phasenzeiten, Auto-Würfeln, kleine Kämpfe, Bestätigungen, Durchkämpfen; unter „Erweitert“ Rückblick, Blinkzeit und Pause nach Kampfansagen.
 - **Farbwürfel:** Seiten je Auge, Armeegrenzen und Verluste je Farbe.
@@ -420,11 +424,11 @@ pip install shapely numpy pillow
 python3 scripts/map/build_erde.py
 ```
 
-„Deutschland“ und „Saarland“ zeichnet `scripts/map/build_regional.py`. Die Einteilung (welche Landkreise oder Gemeinden ein Gebiet bilden, Regionen, Missionen) steht in `scripts/map/regional_data.py`. Das Skript berechnet Nachbarschaften aus den gemeinsamen Grenzen, den Regionsbonus aus Größe und Zahl der Grenzgebiete und schreibt `map.json` samt Missionen und die Grafik. Kreis- und Gemeindegrenzen, Flüsse und Seen im Saarland stammen aus den [Overture Maps](https://overturemaps.org) (Daten von OpenStreetMap, © OpenStreetMap-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/)), Nachbarländer, Flüsse und Seen rund um Deutschland von Natural Earth:
+„Deutschland“, „Saarland“ und „Mainzweiler und Umgebung“ zeichnet `scripts/map/build_regional.py`. Die Einteilung (welche Landkreise, Gemeinden oder Ortsteile ein Gebiet bilden, Regionen, Missionen) steht in `scripts/map/regional_data.py`. Das Skript berechnet Nachbarschaften aus den gemeinsamen Grenzen, den Regionsbonus aus Größe und Zahl der Grenzgebiete und schreibt `map.json` samt Missionen und die Grafik. Kreis-, Gemeinde- und Ortsteilgrenzen, Ortsmittelpunkte, Flüsse und Seen im Saarland stammen aus den [Overture Maps](https://overturemaps.org) (Daten von OpenStreetMap, © OpenStreetMap-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/)), Nachbarländer, Flüsse und Seen rund um Deutschland von Natural Earth:
 
 ```sh
 pip install shapely numpy pillow pyarrow fsspec aiohttp
-python3 scripts/map/build_regional.py            # beide Karten, oder nur: deutschland / saarland
+python3 scripts/map/build_regional.py            # alle drei Karten, oder nur: deutschland / saarland / mainzweiler
 ```
 
 Kartenmissionen stehen optional in `map.json`; `text` ist der Auftrag auf Deutsch, `texts` enthält Übersetzungen:
@@ -483,7 +487,7 @@ Builds ohne Versionsangabe (lokales `docker compose up --build`, `go build`) mel
 
 ## Eigenständigkeit
 
-RisiLANko ist ein eigenständiges Spiel. Namen, Karte, Gebietsaufteilung, Grafiken, Banner und Töne sind eigene Entwürfe oder frei lizenziert (Küstendaten von Natural Earth, gemeinfrei; Kreis- und Gemeindegrenzen der Karten Deutschland und Saarland © OpenStreetMap-Mitwirkende, ODbL; Schreie und Jubel CC0, siehe `client/public/audio/sfx/CREDITS.md`). Aus anderen Spielen wird nichts übernommen.
+RisiLANko ist ein eigenständiges Spiel. Namen, Karte, Gebietsaufteilung, Grafiken, Banner und Töne sind eigene Entwürfe oder frei lizenziert (Küstendaten von Natural Earth, gemeinfrei; Kreis-, Gemeinde- und Ortsteilgrenzen der Karten Deutschland, Saarland und Mainzweiler © OpenStreetMap-Mitwirkende, ODbL; Schreie und Jubel CC0, siehe `client/public/audio/sfx/CREDITS.md`). Aus anderen Spielen wird nichts übernommen.
 
 ## Lizenz
 

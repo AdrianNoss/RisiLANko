@@ -198,7 +198,7 @@ func TestRandomVariantGames(t *testing.T) {
 		{Mode: ModeRounds, RoundLimit: 6, Teams: true},
 	}
 	maps := []*gamemap.Map{l.Map}
-	for _, id := range []string{"deutschland", "saarland"} {
+	for _, id := range []string{"deutschland", "saarland", "mainzweiler"} {
 		r, err := gamemap.LoadDir(filepath.Join("..", "..", "..", "maps", id))
 		if err != nil {
 			t.Fatal(err)
