@@ -220,11 +220,11 @@ func TestMultiFrontStrongestFirst(t *testing.T) {
 	mustSubmit(t, g, "ben", Orders{Attacks: []Attack{{From: "c", To: "b", Armies: 6}}})
 	g.EndPhase()
 	battles := eventsOf(g, "battle")
-	if len(battles) < 1 || battles[0].Stage != StageMultiFront || battles[0].Player != "anna" {
+	if len(battles) < 1 || battles[0].Stage != StageSpoils || battles[0].Player != "anna" {
 		t.Fatalf("stärkster Angreifer zuerst, Stufe 2: %+v", battles)
 	}
 	for _, b := range battles {
-		if b.Stage != StageMultiFront {
+		if b.Stage != StageSpoils {
 			t.Fatalf("alle Kämpfe um b sind Mehrfrontenangriffe: %+v", b)
 		}
 	}

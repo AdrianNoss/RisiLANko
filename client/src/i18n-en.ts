@@ -506,6 +506,7 @@ export const EN: Record<string, string> = {
   "Grenzgefechte": "Border clashes",
   "Masseninvasionen": "Mass invasions",
   "Normale Angriffe": "Standard attacks",
+  "Schlussgefechte": "Final battles",
   "Angriffe": "Attacks",
   "Vorstöße": "Surge attacks",
   "Gleich beginnt der erste Kampf.": "The first battle is about to begin.",

@@ -170,8 +170,10 @@ export interface JointForce {
 export interface GameEvent {
   /** breach: player bricht den Pakt mit opponent (Angriff auf target) */
   kind: 'reinforce' | 'march' | 'breach' | 'clash' | 'battle' | 'spoils' | 'move' | 'card' | 'eliminated' | 'victory';
-  /** 1 Grenzgefecht, 2 Mehrfrontenangriff, 3 normaler Angriff, 4 Vorstoß */
+  /** 1 Grenzgefecht, 2 Kriegsbeute (mehrere Spieler auf ein Gebiet), 3 Masseninvasion, 4 normaler Angriff, 5 Vorstoß, 6 Schlussgefecht (Angriff und Vorstoß auf dasselbe Gebiet) */
   stage?: number;
+  /** Der Kampf ist ein Vorstoß. */
+  surge?: boolean;
   player?: string;
   opponent?: string;
   from?: string[];
@@ -198,6 +200,7 @@ export interface GameEvent {
 export interface LiveBattle {
   kind: 'clash' | 'battle' | 'spoils';
   stage: number;
+  surge?: boolean;
   attacker: string;
   defender: string;
   from: string[];

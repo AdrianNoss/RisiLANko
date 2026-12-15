@@ -21,6 +21,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const ROLL_NOW_AFTER = 10_000;
 /** … spätestens so viele ms vor dem automatischen Wurf */
 const ROLL_NOW_BEFORE_AUTO = 3000;
+/** Merker in der Wiedergabe: die Bewegungsphase wurde schon angesagt (höher als jede Kampfstufe). */
+const MOVE_STAGE = 99;
 /** Was ein gewähltes Gebiet in der Planung bedeutet: Angriff von dort, Vorstoß von dort oder Verschieben. */
 type Pick = 'attack' | 'surge' | 'move';
 type Board = Record<string, TerritoryState>;
@@ -778,8 +780,8 @@ export class GameScreen {
         this.render();
         return;
       case 'move':
-        if (pb.stage !== 5) {
-          pb.stage = 5;
+        if (pb.stage !== MOVE_STAGE) {
+          pb.stage = MOVE_STAGE;
           this.narrate('move');
         }
         wait = 700;
@@ -864,7 +866,7 @@ export class GameScreen {
     const joint = (ev.joint ?? []).map((j) => ({ ...j }));
     // Armeen je Front (Startgebiet), wenn der Server sie mitschickt.
     const parts = ev.parts ? [...ev.parts] : joint.every((j) => j.parts) && joint.length ? joint.flatMap((j) => j.parts!) : undefined;
-    const title = this.battleTitle(ev.kind, ev.stage, ev.from ?? [], ev.target, joint.length > 0);
+    const title = this.battleTitle(ev.kind, ev.surge, ev.from ?? [], ev.target, joint.length > 0);
     const side = (p: PublicPlayer | undefined, n: number, dice: number[], loss: number, colors: number[] = [], label?: string) =>
       h(
         'div',
@@ -933,7 +935,7 @@ export class GameScreen {
           const who = ev.joint.flatMap((j, i) => [i > 0 ? ', ' : '', name(j.player), ` (${j.armies})`]);
           return h('li', {}, ...tNodes('Masseninvasion von {who} auf {place} ({d}), {result}', { who: h('span', {}, ...who), place: this.tName(ev.target), d: ev.defenders ?? 0, result: ev.spoils ? t('gefallen.') : ev.winner === ev.opponent ? t('abgewehrt.') : t('erobert.') }));
         }
-        return h('li', {}, ...tNodes('{stage}: {a} ({n}) auf {place} ({d}), {result}', { stage: this.attackName(ev.kind, ev.stage, ev.from ?? [], false), a: name(ev.player), n: ev.armies ?? 0, place: this.tName(ev.target), d: ev.defenders ?? 0, result: ev.retreat ? t('Rückzug.') : ev.winner === ev.player ? t('erobert.') : t('abgewehrt.') }));
+        return h('li', {}, ...tNodes('{stage}: {a} ({n}) auf {place} ({d}), {result}', { stage: this.attackName(ev.kind, ev.surge, ev.from ?? [], false), a: name(ev.player), n: ev.armies ?? 0, place: this.tName(ev.target), d: ev.defenders ?? 0, result: ev.retreat ? t('Rückzug.') : ev.winner === ev.player ? t('erobert.') : t('abgewehrt.') }));
       case 'move':
         return h('li', {}, ...tNodes('{a} zieht {n} nach {place}.', { a: name(ev.player), n: ev.armies ?? 0, place: this.tName(ev.target) }));
       case 'card':
@@ -947,20 +949,20 @@ export class GameScreen {
     }
   }
 
-  private battleTitle(kind: string, stage: number | undefined, from: string[], target: string | undefined, joint: boolean): string {
+  private battleTitle(kind: string, surge: boolean | undefined, from: string[], target: string | undefined, joint: boolean): string {
     if (kind === 'clash') return t('Grenzgefecht zwischen {a} und {b}', { a: this.tName(target), b: this.tName(from[0]) });
     if (kind === 'spoils') return t('Kriegsbeute: Kampf um {place}', { place: this.tName(target) });
-    const prefix = this.attackName(kind, stage, from, joint);
+    const prefix = this.attackName(kind, surge, from, joint);
     return `${prefix}: ${from.map((f) => this.tName(f)).join(' + ')} → ${this.tName(target)}`;
   }
 
   /** Angriffsart wie im Vorbild: Normaler Angriff, Grenzgefecht, Masseninvasion, Kriegsbeute, Vorstoß. */
-  private attackName(kind: string, stage: number | undefined, from: string[], joint: boolean): string {
+  private attackName(kind: string, surge: boolean | undefined, from: string[], joint: boolean): string {
     if (kind === 'clash') return STAGE_NAMES[1] ?? t('Grenzgefecht');
-    if (kind === 'spoils') return t('Kriegsbeute');
-    if (stage === 4) return STAGE_NAMES[4] ?? t('Vorstoß');
-    if (joint || from.length > 1) return STAGE_NAMES[2] ?? t('Masseninvasion');
-    return STAGE_NAMES[3] ?? t('Angriff');
+    if (kind === 'spoils') return STAGE_NAMES[2] ?? t('Kriegsbeute');
+    if (surge) return STAGE_NAMES[5] ?? t('Vorstoß');
+    if (joint || from.length > 1) return STAGE_NAMES[3] ?? t('Masseninvasion');
+    return STAGE_NAMES[4] ?? t('Angriff');
   }
 
   /** Namen aller Angreifer eines gemeinsamen Angriffs mit ihren Armeen. */
@@ -1036,7 +1038,7 @@ export class GameScreen {
   private battleMoment(live: LiveBattle): NarratorMoment {
     if (live.kind === 'clash') return 'battleClash';
     if (live.kind === 'spoils') return 'battleSpoils';
-    if (live.stage === 4) return 'battleSurge';
+    if (live.surge) return 'battleSurge';
     // Masseninvasion: mehrere Feldherren oder mehrere eigene Gebiete gegen ein Ziel.
     if (live.joint?.length || live.from.length > 1) return 'battleJoint';
     return 'battleAttack';
@@ -1053,9 +1055,9 @@ export class GameScreen {
     }
     box.hidden = false;
     if (gate.kind === 'stage') {
-      const titles: Record<number, string> = { 1: t('Grenzgefechte'), 2: t('Masseninvasionen'), 3: t('Normale Angriffe'), 4: t('Vorstöße') };
+      const titles: Record<number, string> = { 1: t('Grenzgefechte'), 2: t('Kriegsbeute'), 3: t('Masseninvasionen'), 4: t('Normale Angriffe'), 5: t('Vorstöße'), 6: t('Schlussgefechte') };
       box.title = t('Gleich beginnt der erste Kampf.');
-      box.replaceChildren(h('h2', {}, titles[gate.stage ?? 3] ?? ''));
+      box.replaceChildren(h('h2', {}, titles[gate.stage ?? 4] ?? ''));
       return;
     }
     const players = gate.players ?? [];
@@ -1082,8 +1084,8 @@ export class GameScreen {
         return h('span', { class: 'gate-side', style: `--player: ${colorById(pp?.color ?? '')?.hex ?? '#888'}` }, label ?? pp?.name ?? t('Neutral'), h('b', {}, ` ${n}`), r === undefined ? '' : h('span', { class: r ? 'gate-tick yes' : 'gate-tick' }, r ? ' ✓' : ' …'));
       };
       // Kurz halten: die Gebiete blinken auf der Karte, ihre Namen stehen im Tooltip.
-      const kind = this.attackName(live.kind, live.stage, live.from, !!live.joint?.length);
-      box.title = `${this.battleTitle(live.kind, live.stage, live.from, live.target, !!live.joint?.length)}\n${players.length ? t('Die Kampfansicht öffnet sich, wenn beide Seiten bereit sind.') : t('Gleich beginnt der Kampf.')}`;
+      const kind = this.attackName(live.kind, live.surge, live.from, !!live.joint?.length);
+      box.title = `${this.battleTitle(live.kind, live.surge, live.from, live.target, !!live.joint?.length)}\n${players.length ? t('Die Kampfansicht öffnet sich, wenn beide Seiten bereit sind.') : t('Gleich beginnt der Kampf.')}`;
       box.replaceChildren(
         h('h2', {}, kind),
         h('span', { class: 'gate-versus' }, side(live.attacker, live.armies, this.jointLabel(live.joint ?? [])), h('span', { class: 'hint' }, ` ${t('gegen')} `), side(live.defender, live.defenders)),
@@ -1232,7 +1234,7 @@ export class GameScreen {
     }
     const attacker = this.player(live.attacker);
     const defender = this.player(live.defender);
-    const title = this.battleTitle(live.kind, live.stage, live.from, live.target, !!live.joint?.length);
+    const title = this.battleTitle(live.kind, live.surge, live.from, live.target, !!live.joint?.length);
     const side = (p: PublicPlayer | undefined, n: number, dice: number[], loss: number, ready: boolean, colors: number[] = []) => {
       const hex = colorById(p?.color ?? '')?.hex ?? '#888';
       return h(

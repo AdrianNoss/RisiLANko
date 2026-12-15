@@ -110,11 +110,11 @@ export function say(moment: NarratorMoment, vars: Record<string, string> = {}): 
 }
 
 const STAGES: Record<NarratorLang, Record<number, string>> = {
-  de: { 1: 'Grenzgefecht', 2: 'Masseninvasion', 3: 'Normaler Angriff', 4: 'Vorstoß' },
-  en: { 1: 'Border clash', 2: 'Mass invasion', 3: 'Standard attack', 4: 'Surge attack' },
+  de: { 1: 'Grenzgefecht', 2: 'Kriegsbeute', 3: 'Masseninvasion', 4: 'Normaler Angriff', 5: 'Vorstoß' },
+  en: { 1: 'Border clash', 2: 'Spoils of war', 3: 'Mass invasion', 4: 'Standard attack', 5: 'Surge attack' },
 };
 
-/** Namen der Kampfstufen in der Sprache der Oberfläche. */
+/** Namen der Angriffsarten (nach Kampfstufe) in der Sprache der Oberfläche. */
 export const STAGE_NAMES = STAGES[lang()];
 
 onMasterChange(() => {
