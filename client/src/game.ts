@@ -1552,7 +1552,7 @@ export class GameScreen {
         this.celebrationTimer = window.setTimeout(() => {
           this.endCelebration?.();
           openSummary(this.view, (id) => place(this.tName(id)));
-        }, celebrating ? 7000 : 1500);
+        }, celebrating ? 12000 : 1500);
       }
       if (this.lobby?.hostId === this.playerId()) parts.push(h('button', { class: 'bar-btn', onclick: () => this.conn.send({ t: 'backToLobby' }) }, t('Zurück in die Lobby')));
       const missions = this.view.variant?.mode === 'mission' ? this.view.players.filter((p) => p.mission) : [];

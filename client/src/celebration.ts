@@ -67,7 +67,7 @@ interface Piece {
   color: string;
 }
 
-/** Konfetti fällt etwa acht Sekunden lang, die ersten fünf kommt Nachschub. */
+/** Konfetti fällt etwa 13 Sekunden lang, die ersten zehn kommt Nachschub. */
 function confetti(canvas: HTMLCanvasElement, colors: string[]): () => void {
   const g = canvas.getContext('2d');
   if (!g) return () => {};
@@ -112,8 +112,8 @@ function confetti(canvas: HTMLCanvasElement, colors: string[]): () => void {
     const age = (now - start) / 1000;
     if (canvas.clientWidth !== w || canvas.clientHeight !== hgt) resize();
     // Regen von oben, dichter am Anfang
-    if (age < 5) {
-      rain += dt * (w / 9) * (1 - age / 6);
+    if (age < 10) {
+      rain += dt * (w / 9) * (1 - age / 11);
       const n = Math.floor(rain);
       rain -= n;
       spawn(n, false);
