@@ -51,13 +51,14 @@ func env(key, fallback string) string {
 	return fallback
 }
 
+// secondsEnv liest eine Phasenzeit; 0 = ohne Zeitlimit.
 func secondsEnv(log *slog.Logger, key string, fallback time.Duration) time.Duration {
 	v := os.Getenv(key)
 	if v == "" {
 		return fallback
 	}
 	n, err := strconv.Atoi(v)
-	if err != nil || n < 5 {
+	if err != nil || (n < 5 && n != 0) {
 		log.Warn("Ungültige Sekundenangabe, nehme Standard", "variable", key, "wert", v)
 		return fallback
 	}

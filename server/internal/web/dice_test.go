@@ -59,8 +59,13 @@ func startTwoPlayerGameOn(t *testing.T, ts *testSrv) (a, b *wsClient, view map[s
 				confirmed = true
 			}
 			if gate == nil && v["phase"] == next && confirmed {
-				if m["deadline"].(float64) == 0 {
-					t.Fatalf("%s braucht eine Uhr", next)
+				// Phasenzeit 0 = ohne Zeitlimit, sonst läuft eine Uhr.
+				limit := ts.timing.Reinforce
+				if next == "planning" {
+					limit = ts.timing.Planning
+				}
+				if (m["deadline"].(float64) != 0) != (limit > 0) {
+					t.Fatalf("%s: Uhr %v passt nicht zur Phasenzeit %v", next, m["deadline"], limit)
 				}
 				if next == "planning" {
 					return a, b, v

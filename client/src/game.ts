@@ -1505,10 +1505,16 @@ export class GameScreen {
     if (gateClock) gateClock.textContent = gateText;
     const el = document.getElementById('g-clock');
     if (!el) return;
+    el.classList.remove('urgent');
     if (!this.deadline) {
-      el.textContent = '';
+      // Phasenzeit 0 im Admin-Panel: Befehlsphase ohne Zeitlimit.
+      const p = this.view?.phase;
+      const unlimited = (p === 'planning' || p === 'placement' || p === 'reinforce' || p === 'move') && !this.gate;
+      el.textContent = unlimited ? '∞' : '';
+      el.title = unlimited ? t('Ohne Zeitlimit: weiter, sobald alle fertig sind') : '';
       return;
     }
+    el.title = '';
     const left = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000));
     el.textContent = `${left} s`;
     el.classList.toggle('urgent', left <= 10 && this.isPlanning());
@@ -1621,7 +1627,7 @@ export class GameScreen {
         this.celebrationTimer = window.setTimeout(() => {
           this.endCelebration?.();
           openSummary(this.view, (id) => place(this.tName(id)));
-        }, celebrating ? 7000 : 1500);
+        }, celebrating ? 12000 : 1500);
       }
       if (this.lobby?.hostId === this.playerId()) parts.push(h('button', { class: 'bar-btn', onclick: () => this.conn.send({ t: 'backToLobby' }) }, t('Zurück in die Lobby')));
       const missions = this.view.variant?.mode === 'mission' ? this.view.players.filter((p) => p.mission) : [];

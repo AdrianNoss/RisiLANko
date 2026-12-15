@@ -10,6 +10,9 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 ### Neu
 - Zu Beginn jeder Runde zeigt eine Übersicht alle Feldherren mit gehaltenen Gebieten, Kontinentbonus und Nachschub. Jeder klickt sie für sich weg.
 
+### Geändert
+- Phasenzeiten (Aufstellung, Verstärkung, Planung, Bewegung) lassen sich im Admin-Panel auf 0 stellen: ohne Zeitlimit, die Phase endet, sobald alle fertig sind.
+
 ## 0.3.0 – 2026-12-15
 
 ### Geändert

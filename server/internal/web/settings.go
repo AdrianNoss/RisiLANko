@@ -134,11 +134,18 @@ func (v GameSettings) validate() error {
 		}
 		return nil
 	}
+	// Phasenzeiten: 0 = ohne Zeitlimit, die Phase endet, wenn alle fertig sind.
+	phase := func(name string, n int) error {
+		if n != 0 && (n < 10 || n > 600) {
+			return fmt.Errorf("%s muss 0 (ohne Zeitlimit) oder zwischen 10 und 600 liegen.", name)
+		}
+		return nil
+	}
 	for _, err := range []error{
-		check("Die Planungszeit", v.PlanSeconds, 10, 600),
-		check("Die Aufstellungszeit", v.PlaceSeconds, 10, 600),
-		check("Die Verstärkungszeit", v.ReinforceSeconds, 10, 600),
-		check("Die Bewegungszeit", v.MoveSeconds, 10, 600),
+		phase("Die Planungszeit", v.PlanSeconds),
+		phase("Die Aufstellungszeit", v.PlaceSeconds),
+		phase("Die Verstärkungszeit", v.ReinforceSeconds),
+		phase("Die Bewegungszeit", v.MoveSeconds),
 		check("Die Wartezeit fürs automatische Würfeln", v.AutoDiceSeconds, 0, 120),
 		check("Die Grenze für kleine Kämpfe", v.SmallBattle, 0, 100),
 		check("Die Wartezeit auf Bestätigungen", v.ConfirmSeconds, 0, 600),
