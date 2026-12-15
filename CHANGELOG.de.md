@@ -1,0 +1,43 @@
+# Änderungen
+
+Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen folgen der
+[semantischen Versionierung](https://semver.org/lang/de/); jede Version ist ein
+[GitHub-Release](https://github.com/AdrianNoss/RisiLANko/releases) mit fertigem Docker-Image
+`ghcr.io/adriannoss/risilanko`. Englische Fassung: [CHANGELOG.md](https://github.com/AdrianNoss/RisiLANko/blob/main/CHANGELOG.md).
+
+## Unveröffentlicht
+
+## 0.2.0 – 2026-12-14
+
+### Geändert
+- Den Rambo-Titel gibt es erst ab fünf Gegnern.
+- Würfelt ein Kämpfer 10 Sekunden lang nicht, ruft die Kampfansicht „ROLL JETZT!“.
+- Neue Versionen erscheinen per Klick auf GitHub (Actions → Release → Run workflow).
+
+## 0.1.1 – 2026-12-14
+
+### Geändert
+- Der Farbwürfel ist jetzt ein zwölfseitiger 3D-Würfel.
+
+## 0.1.0 – 2026-12-14
+
+Erste Version.
+
+### Neu
+- Go-Server, Browser-Client und Lobby, alles in einem Docker-Container. Mehrere Sessions gleichzeitig, wahlweise mit Passwort, und ein interner Modus, der den ganzen Server hinter ein Passwort legt.
+- Gleichzug für bis zu 10 Feldherren: verstärken, Angriffe planen, Kämpfe ansehen, Truppen bewegen. Bestätigungen zwischen den Phasen und ein Zeitlimit je Phase.
+- Gezeichnete Pergamentkarte „Erde“ mit 60 Gebieten, Zoom und farbigen Kontinenten, dazu die Bonuskarten Deutschland und Saarland mit eigenen geheimen Missionen.
+- Spielvarianten: Rundenlimit, geheime Missionen und Teams.
+- Kampfansicht in 3D mit Farbwürfeln, Kampflärm und Musik, Ansage aller Angriffsarten, alle Fronten mit Pfeilen.
+- Würfeln-Knopf mit Auto-Würfeln, Rückzug und Durchkämpfen (abschaltbar).
+- Nachschubkarten im eigenen Reiter.
+- Bündnisse und Waffenstillstand, wahlweise geheim.
+- KI-Gegner in drei Stufen: Spaziergang, Herausfordernd und Amok.
+- Feldpost: Chat-Overlay mit Team- und Privatnachrichten.
+- Vertonter Sprecher, Siegesmusik, Konfetti und Fanfare am Partieende.
+- Auswertung mit Grafen nach der Partie und Rangliste des Abends mit Rambo-Titel.
+- Wiedereinstieg nach Verbindungsabbruch.
+- Oberfläche auf Englisch und Deutsch, Einstellungen für Ton und Untertitel.
+- Admin-Panel: Voreinstellungen, Spielregeln, Varianten, Landkarten, eigene Musik und Karteneditor für SVG-Grafiken.
+- README auf Englisch und Deutsch, Projektseite, Lizenz AGPL-3.0-or-later.
+- Versionierung und fertiges Docker-Image bei jedem Release.

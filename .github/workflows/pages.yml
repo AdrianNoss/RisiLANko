@@ -1,15 +1,15 @@
 # Projektseite (website/, Hugo) bauen und auf GitHub Pages veröffentlichen.
 # Einmalig in den Repo-Einstellungen: Settings → Pages → Source „GitHub Actions“.
-# Auslöser: Push auf main mit Änderungen an der Seite oder an Bildern, die sie aus dem Repo einbindet; von Hand.
+# Auslöser: Push auf main mit Änderungen an der Seite, am Changelog oder an Bildern, die sie aus dem Repo einbindet; von Hand.
 
 name: Projektseite
 
 on:
   push:
     branches: [main]
-    paths: ["website/**", "docs/**", "maps/erde/map.svg", "client/public/*.png", ".github/workflows/pages.yml"]
+    paths: ["website/**", "CHANGELOG.md", "CHANGELOG.de.md", "docs/**", "maps/erde/map.svg", "client/public/*.png", ".github/workflows/pages.yml"]
   pull_request:
-    paths: ["website/**", ".github/workflows/pages.yml"]
+    paths: ["website/**", "CHANGELOG.md", "CHANGELOG.de.md", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
