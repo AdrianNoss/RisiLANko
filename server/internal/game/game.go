@@ -249,6 +249,45 @@ func (g *Game) trade(p *Player, ids [3]int) (int, string) {
 	return g.Rules.SetValue(set), bonusAt
 }
 
+// TradeNow tauscht einen Satz sofort ein, in jeder Phase außer der
+// Verstärkung (dort läuft der Tausch über die Befehle). Die Armeen und der
+// Gebietsbonus kommen erst in der nächsten Verstärkungsphase dazu.
+func (g *Game) TradeNow(playerID string, ids [3]int) error {
+	p := g.Player(playerID)
+	if p == nil || p.Eliminated {
+		return errors.New("Du spielst in dieser Partie nicht mit.")
+	}
+	switch g.Phase {
+	case PhaseReinforce:
+		return errors.New("In der Verstärkung wird über die Befehle eingetauscht.")
+	case PhasePlanning, PhaseResolving, PhaseReview, PhaseMove:
+	default:
+		return errors.New("Gerade kann nicht eingetauscht werden.")
+	}
+	hand := map[int]Card{}
+	for _, c := range p.Cards {
+		hand[c.ID] = c
+	}
+	var set [3]Card
+	for i, id := range ids {
+		c, ok := hand[id]
+		if !ok {
+			return errors.New("Diese Karten kannst du nicht eintauschen.")
+		}
+		delete(hand, id)
+		set[i] = c
+	}
+	if g.Rules.SetValue(set) == 0 {
+		return errors.New("Ein Satz braucht drei gleiche Einheiten oder je einen Soldaten, Reiter und eine Kanone (Joker zählen für jede).")
+	}
+	value, bonusAt := g.trade(p, ids)
+	p.Banked += value
+	if bonusAt != "" {
+		p.BankedBonus = append(p.BankedBonus, bonusAt)
+	}
+	return nil
+}
+
 // bestSet sucht den wertvollsten gültigen Satz in einer Hand.
 func (g *Game) bestSet(cards []Card) ([3]int, bool) {
 	best, found, bestValue := [3]int{}, false, 0
@@ -286,7 +325,17 @@ func (g *Game) startRound() {
 	g.expirePacts()
 	for _, p := range g.Active() {
 		p.Orders, p.Submitted = nil, false
-		p.Budget = g.Reinforcement(p.ID)
+		p.Budget = g.Reinforcement(p.ID) + p.Banked
+		// Gebietsbonus aus früheren Tauschs: auf das Gebiet, wenn es noch
+		// gehört, sonst zum freien Nachschub.
+		for _, id := range p.BankedBonus {
+			if t := g.Territories[id]; t != nil && t.Owner == p.ID {
+				t.Armies += g.Rules.TerritoryBonus
+			} else {
+				p.Budget += g.Rules.TerritoryBonus
+			}
+		}
+		p.Banked, p.BankedBonus = 0, nil
 		for len(p.Cards) >= g.Rules.ForcedTradeAt {
 			set, ok := g.bestSet(p.Cards)
 			if !ok {

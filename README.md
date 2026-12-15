@@ -171,7 +171,7 @@ Armies in an attack order no longer defend their starting territory. Attacks by 
 
 ### Reinforcement cards
 
-The cards have their own tab "Cards" (K key) at the bottom centre. Each card shows a territory and a unit: soldier, rider or cannon. There are also two jokers that show all three units. Whoever conquers at least one territory in a round draws a card at the end of the round. You trade in during reinforcement at the start of each round by clicking three cards and choosing "Trade in set":
+The cards have their own tab "Cards" (K key) at the bottom centre. Each card shows a territory and a unit: soldier, rider or cannon. There are also two jokers that show all three units. Whoever conquers at least one territory in a round draws a card at the end of the round. To trade in, click three cards and choose "Trade in set". You can trade at any time: during reinforcement the armies are available right away, in any other phase they are credited at the next reinforcement (the cards tab shows them as "Already traded").
 
 | Set | Armies |
 | --- | --- |
@@ -180,9 +180,11 @@ The cards have their own tab "Cards" (K key) at the bottom centre. Each card sho
 | 3 cannons | 8 |
 | one soldier, one rider and one cannon | 10 |
 
-A joker stands in for any unit; the best possible set counts. If a traded card shows one of your territories, 2 armies are added there; the card then carries a green "+2". Whoever starts a round with 5 or more cards automatically trades in the best set. Whoever eliminates an opponent takes over their cards. The panel header shows how many cards you have and whether a set is possible.
+A joker stands in for any unit; the best possible set counts. If a traded card shows one of your territories, 2 armies are added there; the card then carries a green "+2". Whoever starts a round with 5 or more cards automatically trades in the best set. Whoever eliminates an opponent takes over their cards. The panel header shows how many cards you have and whether a set is possible. As long as a set can be traded, the collapsed tab flashes and shows a ⇄ symbol so nobody misses it.
 
 <p align="center"><img src="docs/screenshots/en/karten.jpg" alt="Cards tab with soldier, rider, cannon and joker" width="90%"></p>
+
+<p align="center"><img src="docs/screenshots/en/karten-hinweis.jpg" alt="Collapsed cards tab flashing with the ⇄ symbol because a set can be traded" width="50%"></p>
 
 ### Game variants
 
