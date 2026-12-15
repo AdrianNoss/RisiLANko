@@ -558,7 +558,7 @@ async function autopilot(page) {
   await gustav.waitForTimeout(400);
   await shot(gustav, 'ki-partie');
 
-  // Karten Deutschland und Saarland: Geheime Mission mit KI-Gegnern, die
+  // Karten Deutschland, Saarland und Mainzweiler: Geheime Mission mit KI-Gegnern, die
   // Kartenmission ist aufgeklappt und ihre Gebiete leuchten. Für die Bilder
   // sind nur Kartenmissionen erlaubt.
   {
@@ -573,6 +573,7 @@ async function autopilot(page) {
   for (const [mapId, name, bots, file] of [
     ['deutschland', 'Hanna', ['amok', 'herausfordernd', 'spaziergang', 'herausfordernd', 'amok'], 'karte-deutschland'],
     ['saarland', 'Jakob', ['herausfordernd', 'amok', 'spaziergang'], 'karte-saarland'],
+    ['mainzweiler', 'Adrian', ['herausfordernd', 'amok', 'spaziergang', 'herausfordernd', 'amok'], 'karte-mainzweiler'],
   ]) {
     const tisch = await api('/api/sessions', { name: X(`Partie ${mapId}`, `Game ${mapId}`) });
     const p = await newPage();
@@ -584,7 +585,7 @@ async function autopilot(page) {
     await p.click('#seats li:nth-child(1) button');
     await p.waitForTimeout(200);
     await p.selectOption('#map-select select', mapId);
-    await p.waitForSelector(`#map-title:has-text("${mapId === 'deutschland' ? X('Deutschland', 'Germany') : 'Saarland'}")`);
+    await p.waitForSelector(`#map-title:has-text("${{ deutschland: X('Deutschland', 'Germany'), saarland: 'Saarland', mainzweiler: 'Mainzweiler' }[mapId]}")`);
     await p.selectOption('#variant select', 'mission');
     for (const [i, level] of bots.entries()) {
       await p.selectOption(`#seats li:nth-child(${i + 2}) select.bot-select`, level);

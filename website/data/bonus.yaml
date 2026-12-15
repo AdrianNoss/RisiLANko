@@ -1,4 +1,4 @@
-# Bonuskarten Deutschland und Saarland (Bilder in docs/screenshots ohne .jpg).
+# Bonuskarten Deutschland, Saarland und Mainzweiler (Bilder in docs/screenshots ohne .jpg).
 - shot: karte-deutschland
   title: { de: "Deutschland", en: "Germany" }
   alt: { de: "Karte Deutschland mit aufgeklappter Kartenmission", en: "Germany map with an open map mission" }
@@ -17,3 +17,12 @@
   missions:
     de: ["Entlang der Saar", "Entlang der Blies", "Kohle und Stahl", "Hochwald und Bostalsee", "An der Grenze zu Frankreich", "Die Kreisstädte", "Biosphäre Bliesgau", "Das Herz des Saarlandes", "Der Saargau"]
     en: ["Along the Saar", "Along the Blies", "Coal and steel", "Hochwald and Lake Bostal", "Along the French border", "The district towns", "Bliesgau biosphere", "The heart of the Saarland", "The Saargau"]
+- shot: karte-mainzweiler
+  title: { de: "Mainzweiler und Umgebung", en: "Mainzweiler and Surroundings" }
+  alt: { de: "Karte Mainzweiler und Umgebung mit aufgeklappter Kartenmission", en: "Mainzweiler and Surroundings map with an open map mission" }
+  text:
+    de: "38 Dörfer rund um Mainzweiler bei Ottweiler, jedes mit einem Punkt an seinem Ortskern, in 7 Regionen vom Illtal bis ins St. Wendeler Land. Hier kämpft man um die Nachbarschaft."
+    en: "38 villages around Mainzweiler near Ottweiler, each with a dot at its village centre, in 7 regions from the Ill Valley to St. Wendel Country. Here you fight for the neighbourhood."
+  missions:
+    de: ["Rund um Mainzweiler", "Entlang der Blies", "Entlang der Ill", "Das Ostertal", "Kohle und Eisen", "Die Rathäuser", "Die Nordflanke", "Die Westflanke", "Die Ostflanke"]
+    en: ["Around Mainzweiler", "Along the Blies", "Along the Ill", "The Oster Valley", "Coal and iron", "The town halls", "The northern flank", "The western flank", "The eastern flank"]
