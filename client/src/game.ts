@@ -167,7 +167,7 @@ export class GameScreen {
           'div',
           { class: 'top-strip' },
           h('div', { class: 'strip-side strip-left' }, h('ol', { id: 'g-players', class: 'top-bar top-left panel', 'aria-label': t('Feldherren') })),
-          h('header', { class: 'game-bar panel' }, h('span', { id: 'g-round' }), h('span', { id: 'g-phase' }), h('span', { id: 'g-clock', class: 'clock' }), h('span', { id: 'g-narrator', class: 'narrator' })),
+          h('header', { class: 'game-bar panel' }, h('span', { id: 'g-round' }), h('span', { id: 'g-phase' }), h('span', { id: 'g-clock', class: 'clock' }), h('span', { id: 'g-pause' }), h('span', { id: 'g-narrator', class: 'narrator' })),
           h('div', { class: 'strip-side strip-right' }, h('div', { class: 'top-bar top-right panel g-side', 'aria-label': t('Befehle') }, h('div', { id: 'g-side', class: 'bar-row' }), h('div', { id: 'g-pops', class: 'bar-pops' }))),
         ),
         h('div', { class: 'bottom-dock' }, ...this.windows.map((w) => w.root)),
@@ -1437,6 +1437,7 @@ export class GameScreen {
     $('#g-round').textContent = this.view.round > 0 ? (limit ? t('Runde {n} von {max}', { n: this.view.round, max: limit }) : t('Runde {n}', { n: this.view.round })) : t('Aufstellung');
     $('#g-phase').textContent = this.gate?.kind === 'reinforce' ? t('Lage ansehen') : phaseNames[this.view.phase];
     this.renderClock();
+    this.renderPause();
     this.renderPlayers();
     this.paintMap();
     this.renderSide();
@@ -1446,6 +1447,33 @@ export class GameScreen {
     this.renderGate();
     this.placeGate();
     this.renderSupply();
+  }
+
+  /** Der Gastgeber kann die Partie jederzeit unterbrechen; sie wird gespeichert und lässt sich später fortsetzen. */
+  private renderPause(): void {
+    const el = document.getElementById('g-pause');
+    if (!el) return;
+    const host = this.lobby?.hostId === this.playerId() && this.view.phase !== 'finished';
+    el.replaceChildren(
+      host
+        ? h(
+            'button',
+            {
+              class: 'icon-btn pause-btn',
+              title: t('Partie unterbrechen und speichern'),
+              'aria-label': t('Partie unterbrechen und speichern'),
+              onclick: () => {
+                const fighting = this.view.phase === 'resolving' || this.view.phase === 'review';
+                const question = fighting
+                  ? t('Partie unterbrechen? Sie wird gespeichert und lässt sich später in der Lobby fortsetzen. Weil gerade gekämpft wird, geht es dann mit der Planung dieser Runde weiter.')
+                  : t('Partie unterbrechen? Sie wird gespeichert und lässt sich später in der Lobby fortsetzen.');
+                if (window.confirm(question)) this.conn.send({ t: 'pauseGame' });
+              },
+            },
+            '⏸',
+          )
+        : '',
+    );
   }
 
   // --- Nachschub-Übersicht zu Rundenbeginn ---

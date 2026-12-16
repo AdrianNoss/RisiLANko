@@ -34,6 +34,7 @@
 - **Spielvarianten:** Weltherrschaft, Rundenlimit mit Punkten, geheime Missionen, Teams
 - **KI-Gegner in drei Stufen:** „Spaziergang“, „Herausfordernd“ und „Amok“ füllen freie Plätze, im Admin-Panel freizugeben
 - **Auswertung nach der Partie:** Rangliste und Grafen über Gebiete, Armeen, Nachschub, Verluste und Eroberungen für alle
+- **Partie speichern und fortsetzen:** Der Gastgeber unterbricht eine lange Partie, am nächsten Abend geht sie weiter, auch nach einem Neustart des Servers
 - **Rangliste des Abends:** Siege, Eroberungen und Titel wie „Rambo des Abends“ über alle Partien, bleibt über Neustarts erhalten
 - **Ewige Bestenliste:** Siege, Rambo-Titel und Lieblingskarten über alle Abende hinweg
 - **Feldpost:** Chat an alle, ans Team oder privat, als einfahrbares Fenster
@@ -141,6 +142,10 @@ Unter Windows (PowerShell) die Variablen vorher mit `$env:RISILANKO_ADMIN_PASSWO
 3. Sind alle bereit, startet der Gastgeber. Wer zwischendurch den Browser neu lädt oder kurz die Verbindung verliert, landet automatisch wieder auf seinem Platz (der Browser merkt sich dafür je Session ein Token). Wer ohne dieses Token zurückkommt, etwa von einem anderen Gerät oder aus einem privaten Fenster, sieht die Partie zunächst als Zuschauer und wählt über „Platz zurückholen“ den eigenen getrennten Feldherrn; in der Lobby reicht dafür derselbe Name. Solange ein Spieler verbunden ist, kann niemand seinen Platz übernehmen.
 
    <p align="center"><img src="docs/screenshots/wiedereinstieg.jpg" alt="Zuschauer holt den Platz eines getrennten Feldherrn zurück" width="80%"></p>
+
+4. Eine lange Partie muss nicht an einem Abend fertig werden. Der Server speichert jede Partie zu Beginn jeder Phase und bei jedem abgegebenen Befehl im Datenordner (`spielstaende/`). Der Gastgeber unterbricht sie mit ⏸ neben der Uhr; alle landen in der Lobby, und die Partie steht dort unter „Gespeicherte Partien“ mit Karte, Runde, Phase und Feldherren. Mit „Fortsetzen“ geht sie in dieser oder einer neuen Session weiter, auch nach einem Neustart des Servers oder wenn die Session inzwischen geschlossen wurde. Wer dabei mit demselben Namen in der Lobby ist, sitzt sofort wieder auf seinem Platz, die anderen holen sich ihren Platz wie oben mit ihrem Namen zurück; KI-Gegner sitzen von selbst wieder. Die laufende Phase beginnt mit voller Zeit von vorn, Befehle daraus werden neu abgegeben. Wird gerade gekämpft, geht es mit der Planung dieser Runde weiter. Eine entschiedene Partie löscht ihren Spielstand; der Gastgeber kann alte Stände auch selbst löschen.
+
+   <p align="center"><img src="docs/screenshots/spielstaende.jpg" alt="Lobby nach dem Unterbrechen mit der Liste der gespeicherten Partien" width="80%"></p>
 
 Während der Partie gehört der ganze Bildschirm der Karte. Im Streifen über der Karte stehen links die Feldherren und rechts die Befehle als feste Leisten neben der Rundenanzeige; sie verdecken keine Gebiete und müssen nicht aufgeklappt werden. Bei jedem Feldherrn steht während der Planung, ob er noch plant (…) oder bereit ist (✓), vorne zählt die Leiste mit, wie viele schon bereit sind; Gebiete, Armeen, Nachschub und Karten zeigt der Tooltip. Sitzen viele am Tisch, kürzt die Leiste zuerst die Namen und zeigt bei bis zu 10 Feldherren nur noch die Wappen mit den Anfangsbuchstaben und einem Punkt für die Bereitschaft. Auf schmalen Bildschirmen (unter 1400 px) steht die Rundenanzeige in einer eigenen Zeile darüber. Die Befehlsleiste zeigt, was als Nächstes zu tun ist, wie viele Befehle geplant sind (Klick klappt die Liste darunter auf) und den Knopf zum Abgeben; die Armeenwahl für einen Angriff erscheint kurz darunter. Unten neben den Nachschubkarten (Taste K) liegen der Bericht der Runde (Taste R) und die Bündnisse (Taste B), beide standardmäßig zugeklappt. Die Feldpost (Taste C) fährt rechts ein.
 
@@ -390,7 +395,7 @@ Alle Einstellungen kommen als Umgebungsvariablen, mit Docker Compose aus der `.e
 | `RISILANKO_SESSION_IDLE` | `30` | Minuten, nach denen eine leere Session verschwindet, wenn eine Partie läuft (Zeit für den Wiedereinstieg) oder noch niemand drin war |
 | `RISILANKO_LOBBY_GRACE` | `60` | Sekunden, nach denen eine Session geschlossen wird, wenn niemand mehr in der Lobby ist und keine Partie läuft |
 | `RISILANKO_MUSIC_DIR` | `music` | Ordner für eigene Musik aus dem Admin-Panel (im Container `/app/music`); `-` schaltet eigene Musik ab |
-| `RISILANKO_DATA_DIR` | `data` | Datenordner für Rangliste, ewige Bestenliste, Admin-Einstellungen und hochgeladene Karten (im Container `/app/data`); `-` hält alles nur im Speicher bis zum Neustart |
+| `RISILANKO_DATA_DIR` | `data` | Datenordner für Rangliste, ewige Bestenliste, Spielstände, Admin-Einstellungen und hochgeladene Karten (im Container `/app/data`); `-` hält alles nur im Speicher bis zum Neustart |
 | `RISILANKO_SERVER_PASSWORD` | leer | Interner Modus: Startseite und Sessions nur mit diesem Passwort; leer = offen. Im Admin-Panel änderbar (gilt bis zum Neustart) |
 
 Zeiten, Varianten, Regeln und Session-Grenzen lassen sich außerdem im Admin-Panel ändern (siehe oben). Nur das Server-Passwort aus dem Admin-Panel gilt weiterhin bis zum Neustart.

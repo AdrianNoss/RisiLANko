@@ -10,7 +10,7 @@ import { installGlobalKeys, settingsButton } from './settingsdialog.ts';
 import { easterEgg } from './sound.ts';
 import { renderGone, renderPasswordGate, renderServerGate, sessionUrl, startHome } from './home.ts';
 import { loadMapInto } from './mapview.ts';
-import type { BotLevel, Gate, GameView, LobbyState, ServerMessage, SessionInfo, Variant, VictoryMode } from './protocol.ts';
+import type { BotLevel, Gate, GameView, LobbyState, SaveInfo, ServerMessage, SessionInfo, Variant, VictoryMode } from './protocol.ts';
 
 /** Session aus der Adresse /s/<id>; leer = Startseite mit allen Sessions. */
 const sessionId = /^\/s\/([a-z0-9]{1,32})\/?$/.exec(location.pathname)?.[1] ?? '';
@@ -19,6 +19,8 @@ const state = {
   playerId: '',
   name: '',
   lobby: null as LobbyState | null,
+  saves: [] as SaveInfo[],
+  notice: '',
   status: 'verbinde' as ConnectionStatus,
   error: '',
   chat: [] as ChatLine[],
@@ -54,6 +56,7 @@ function handleMessage(msg: ServerMessage): void {
       break;
     case 'lobby':
       state.lobby = msg.state;
+      if (!msg.state.inGame) state.saves = msg.saves ?? [];
       state.name = findName(msg.state) ?? state.name;
       state.error = '';
       break;
@@ -61,6 +64,9 @@ function handleMessage(msg: ServerMessage): void {
       state.chat.push(msg);
       state.chatTotal++;
       if (state.chat.length > 200) state.chat.shift();
+      break;
+    case 'notice':
+      if (msg.kind === 'paused') state.notice = t('Die Partie ist unterbrochen und gespeichert. Der Gastgeber setzt sie unter „Gespeicherte Partien“ fort, auch nach einem Neustart des Servers.');
       break;
     case 'easterEgg':
       void easterEgg(msg.name);
@@ -74,6 +80,7 @@ function handleMessage(msg: ServerMessage): void {
       break;
     case 'game':
       state.game = msg.view;
+      if (msg.view) state.notice = '';
       state.deadline = msg.deadline;
       state.gate = msg.gate ?? null;
       state.noBlitz = !!msg.noBlitz;
@@ -170,7 +177,75 @@ function render(): void {
   renderSeats(state.lobby);
   renderControls(state.lobby);
   renderVariant(state.lobby);
+  renderSaves(state.lobby);
   void renderMap(state.lobby);
+}
+
+/** Gespeicherte Partien: Der Gastgeber setzt eine fort oder löscht sie. */
+function renderSaves(lobby: LobbyState): void {
+  const box = $('#saves');
+  const isHost = lobby.hostId === state.playerId;
+  const notice = state.notice ? h('p', { class: 'notice' }, state.notice) : '';
+  if (state.saves.length === 0) {
+    box.replaceChildren(notice);
+    return;
+  }
+  const when = (ms: number) => new Date(ms).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const phases: Record<string, string> = { placement: t('Startarmeen verteilen'), reinforce: t('Verstärken'), planning: t('Planung'), move: t('Truppen verschieben') };
+  const mapName = (s: SaveInfo) => {
+    const m = lobby.maps.find((x) => x.id === s.mapId);
+    return m ? localName(m) : s.mapName;
+  };
+  box.replaceChildren(
+    notice,
+    h('h2', {}, t('Gespeicherte Partien')),
+    h(
+      'ul',
+      { class: 'saves' },
+      ...state.saves.map((s) => {
+        const mode = MODE_NAMES[s.variant.mode] ?? s.variant.mode;
+        return h(
+          'li',
+          { class: `save${s.running ? ' running' : ''}` },
+          h(
+            'div',
+            { class: 'save-head' },
+            h('b', {}, s.session),
+            h('span', { class: 'save-when' }, when(s.saved)),
+          ),
+          h('div', { class: 'save-meta' }, t('{map} · Runde {round}, {phase} · {mode}', { map: mapName(s), round: s.round, phase: phases[s.phase] ?? s.phase, mode: s.variant.teams ? `${mode}, ${t('in Teams')}` : mode })),
+          h(
+            'div',
+            { class: 'save-players' },
+            ...s.players.map((p) => {
+              const c = colorById(p.color);
+              return h('span', { class: `save-player${p.eliminated ? ' out' : ''}`, style: `--player: ${c?.hex ?? '#888'}`, title: p.bot ? t('KI-Gegner: {level}', { level: BOT_NAMES[p.bot] }) : p.name }, p.name);
+            }),
+          ),
+          s.running
+            ? h('p', { class: 'hint' }, t('Läuft gerade in einer Session.'))
+            : isHost
+              ? h(
+                  'div',
+                  { class: 'row' },
+                  h('button', { class: 'primary', onclick: () => conn.send({ t: 'resumeGame', saveId: s.id }) }, t('Fortsetzen')),
+                  h(
+                    'button',
+                    {
+                      class: 'text',
+                      onclick: () => {
+                        if (window.confirm(t('Spielstand „{name}“ (Runde {round}) löschen?', { name: s.session, round: s.round }))) conn.send({ t: 'deleteSave', saveId: s.id });
+                      },
+                    },
+                    t('Löschen'),
+                  ),
+                )
+              : '',
+        );
+      }),
+    ),
+    h('p', { class: 'hint' }, isHost ? t('Beim Fortsetzen übernehmen die Feldherren der Partie die Plätze. Wer hier mit demselben Namen sitzt, ist sofort wieder dabei, die anderen holen sich ihren Platz mit ihrem Namen zurück.') : t('Der Gastgeber kann eine gespeicherte Partie fortsetzen.')),
+  );
 }
 
 function renderJoin(): HTMLElement {
@@ -205,6 +280,7 @@ function renderLobbyFrame(): HTMLElement {
       { class: 'panel map-panel' },
       h('div', { class: 'map-head' }, h('h2', { id: 'map-title' }, t('Karte')), h('div', { id: 'map-select' })),
       h('div', { id: 'map', class: 'map' }),
+      h('div', { id: 'saves' }),
     ),
     h(
       'section',
