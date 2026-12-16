@@ -263,6 +263,13 @@ async function autopilot(page) {
   await shot(clara, 'einstellungen');
   await clara.click(`button:has-text("${L('Fertig')}")`);
 
+  // Tastenkürzel: Taste ? öffnet die Einstellungen bei der Übersicht.
+  await clara.keyboard.press('?');
+  await clara.waitForSelector('.settings-dialog[open]');
+  await clara.waitForTimeout(300);
+  await shot(clara, 'tastenkuerzel');
+  await clara.click(`button:has-text("${L('Fertig')}")`);
+
   // Info-Dialog mit Version, Autor und GitHub-Link
   await clara.click('.info-btn');
   await clara.waitForSelector('.info-dialog[open]');

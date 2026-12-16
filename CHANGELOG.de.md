@@ -9,8 +9,10 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 
 ### Neu
 - Zu Beginn jeder Runde zeigt eine Übersicht alle Feldherren mit gehaltenen Gebieten, Kontinentbonus und Nachschub. Jeder klickt sie für sich weg.
+- Tastenkürzel: Umschalt-Klick aufs Ziel plant Angriff, Vorstoß oder Verschieben gleich mit allen Armeen, Enter gibt die Befehle ab, M schaltet den Ton, + und − ändern die Gesamtlautstärke, ? zeigt alle Kürzel im Einstellungsdialog. Im Mengen-Dialog ist die Zahl zum Eintippen markiert.
 
 ### Geändert
+- Verstärken: Umschalt-Klick setzt jetzt alle übrigen Armeen (bisher fünf), Strg-Klick setzt fünf, Umschalt-Rechtsklick nimmt alle eines Gebiets zurück.
 - Phasenzeiten (Aufstellung, Verstärkung, Planung, Bewegung) lassen sich im Admin-Panel auf 0 stellen: ohne Zeitlimit, die Phase endet, sobald alle fertig sind.
 
 ## 0.3.0 – 2026-12-15

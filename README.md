@@ -146,7 +146,7 @@ During the match the whole screen belongs to the map. In the strip above the map
 ## Rules
 
 1. Create or join a session on the home page. In the lobby everyone takes a seat and clicks "Ready". The host (whoever joined first) starts.
-2. Territories are dealt at random. Everyone places their starting armies at the same time (click an own territory, Shift-click places five, right-click takes one back). You have 3 minutes. Then all placed armies flash on the map, and the first round starts only when everyone has clicked "Continue".
+2. Territories are dealt at random. Everyone places their starting armies at the same time (click an own territory, Shift-click places all remaining armies, Ctrl-click five, right-click takes one back, Shift-right-click all of them). You have 3 minutes. Then all placed armies flash on the map, and the first round starts only when everyone has clicked "Continue".
 3. Every round starts with an overview of all generals: territories held, continent bonus and the resulting reinforcements; everyone closes it for themselves. Then comes reinforcement: everyone places their new armies and trades in cards at the same time. At most 5 new armies may go on one territory; if your territories are not enough for that, the limit rises accordingly (about 7 per territory with 13 armies and 2 territories). Armies you don't place land on random own territories, also within that limit. Then the new armies flash for everyone, everyone confirms, and the orders phase begins: everyone plans attacks and surges at the same time and in secret. You give orders with a click sequence: first your own territory you attack from, then the target, then confirm the number of armies. Clicking a territory you are already attacking again shows the planned attack: you can change its armies there, and 0 cancels it. From that territory you can also plan a surge (click the target, pick armies; one army stays behind after the conquest). Every phase ends when everyone has submitted or time runs out (3 minutes each by default).
 4. The server resolves the round: march out, border clashes, spoils of war, mass invasions, standard attacks, surges, final battles. Each battle opens the battle view for everyone: a small 3D diorama with wooden figures (foot soldier 1, rider 10, cannon 20), volleys, smoke, falling casualties, battle noise, screams and cheers. The dice are colour dice: every attacking army throws its own 12-sided die (a dodecahedron with pips 1 to 6, with different frequencies per colour; it tumbles in 3D around all axes and comes to rest with the rolled face straight to the front and the number upright) against the defender's one die, even when a player attacks from several territories (each starting territory is a separate army); ties go to the attacker. The bigger the army, the stronger the colour (white, yellow, orange, red, black). Whoever loses a comparison loses as many armies on that front as the weakest die of the throw shows; if the defender beats everyone, every attacking army loses (white 1 to black 5); when an army shrinks below a threshold it rolls the weaker colour from the next throw on. If several players attack the same territory, they fight the defender together, each army with its own die; if the territory falls, the surviving attackers roll among themselves for the spoils of war. The table can be changed in the admin panel. Attacker and defender press "Roll" (or the space bar) for every throw; the dice roll when both are ready. Anyone who doesn't press in time or is disconnected rolls automatically (after 8 seconds by default). Anyone who hasn't rolled for 10 seconds gets a big flashing "ROLL NOW!"; if auto-roll is set shorter, it flashes 3 seconds before. The attacker can choose "Fight it out" (can be switched off in the admin panel) or "Retreat" at any time; on retreat the remaining armies return to their starting territory.
 
@@ -281,6 +281,8 @@ On top of that there is battle noise (clashing swords, occasional muskets and no
 
 <p align="center"><img src="docs/screenshots/en/einstellungen.jpg" alt="Settings dialog for sound, narrator, battle noise and music" width="70%"></p>
 
+Keys **M** (sound on/off) and **+ / −** (master volume) work everywhere, even with the dialog closed.
+
 Right next to it, the info button (ⓘ) shows the version, the author and a link to the project page on GitHub. The version number comes from `client/package.json`.
 
 <p align="center"><img src="docs/screenshots/en/info.jpg" alt="Info dialog with version, author and link to GitHub" width="70%"></p>
@@ -288,6 +290,27 @@ Right next to it, the info button (ⓘ) shows the version, the author and a link
 **Your own music:** in the admin panel under "Music" the admin uploads their own tracks (MP3, OGG, Opus, M4A, AAC, FLAC, WAV or WebM, up to 100 MB per file, by file picker or drag and drop). There they can be played, renamed and deleted. One track can be chosen as **victory music**: it plays once at the end of the match as soon as the winner is certain, and not in the normal playlist. During the match each browser plays the tracks in random order, optionally alternating with the built-in march; the settings dialog shows what is playing and a button skips to the next track. The files live in the server's music folder (`RISILANKO_MUSIC_DIR`, in the container the volume `music` at `/app/music`) and survive restarts and updates. Files you put into the folder by hand are picked up at the next start.
 
 <p align="center"><img src="docs/screenshots/en/admin-musik.jpg" alt="Admin panel with uploaded music tracks" width="80%"></p>
+
+### Keyboard shortcuts
+
+The settings dialog also lists all keyboard shortcuts; the **?** key (or F1) opens it right there.
+
+| Key | Action |
+|---|---|
+| Shift-click | Reinforce: place all remaining armies on the territory |
+| Ctrl-click | Reinforce: place five armies |
+| Right-click / Shift-right-click | Reinforce: take one / all armies back |
+| Shift-click on the target | Attack, surge or move with all available armies, without the amount dialog |
+| Enter | Submit orders (in the amount dialog: confirm the number, which is already selected for typing) |
+| Esc | Clear selection, close the amount dialog or the supply overview |
+| Space | Roll dice or continue |
+| K / R / B | Cards, report, alliances |
+| C | Field post |
+| M | Sound on or off |
+| + / − | Master volume up or down by 10 % |
+| ? | Shortcut overview |
+
+<p align="center"><img src="docs/screenshots/en/tastenkuerzel.jpg" alt="Keyboard shortcuts in the settings dialog" width="70%"></p>
 
 ### Language
 
