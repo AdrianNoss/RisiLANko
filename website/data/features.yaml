@@ -78,6 +78,14 @@
     de: "Siege, Eroberungen und Titel über alle Partien der Nacht: Rambo des Abends, Feldherr des Abends, Scharfrichter und Pechvogel."
     en: "Wins, conquests and titles across every game of the night: Rambo of the night, General of the night, Executioner and Hard luck."
   alt: { de: "Rangliste des Abends mit Titeln", en: "Tonight's leaderboard with titles" }
+- id: saves
+  icon: hourglass
+  shot: spielstaende
+  title: { de: "Partie speichern und fortsetzen", en: "Save and continue" }
+  text:
+    de: "Der Gastgeber unterbricht eine lange Partie, und am nächsten Abend geht sie weiter, auch nach einem Neustart des Servers. Jeder holt sich seinen Platz mit seinem Namen zurück."
+    en: "The host pauses a long game and it carries on the next night, even after a server restart. Everyone gets their seat back with their name."
+  alt: { de: "Lobby mit gespeicherten Partien", en: "Lobby with saved games" }
 - id: admin
   icon: gear
   shot: admin

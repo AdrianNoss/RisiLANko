@@ -58,6 +58,14 @@ type Room struct {
 
 	// Wird mit der entschiedenen Partie aufgerufen (Rangliste), gameMu gehalten.
 	onFinish func(*game.Game)
+
+	// Spielstände (saves.go): Ablage, id des Stands der laufenden Partie,
+	// Beginn der Partie und zuletzt gemeldete Runde/Phase.
+	saves          *saveStore
+	saveID         string
+	gameStarted    time.Time
+	lastSavePhase  string
+	onSavesChanged func()
 }
 
 type client struct {

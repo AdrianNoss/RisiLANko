@@ -7,6 +7,7 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 ## Unreleased
 
 ### Added
+- Save and continue matches: the server keeps saving every match in its data folder. The host pauses it with ⏸ and continues it later from the lobby under "Saved games", even after a server restart. Players with the same name are back on their seats right away.
 - At the start of every round an overview shows all generals with territories held, continent bonus and reinforcements. Everyone closes it for themselves.
 
 ### Changed
