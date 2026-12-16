@@ -1574,3 +1574,7 @@ p.pact-warn { display: flex; margin: 0 0 0.4rem; }
 .ed-continents input.dice-num { width: 3.4rem; }
 .ed-problems { margin: 0; padding-left: 1.1rem; font-size: 0.85rem; max-height: 16rem; overflow: auto; }
 .ed-side .setting input:not([type='checkbox']) { width: 100%; }
+
+/* Umschalter Rangliste: heute Abend / ewige Bestenliste */
+.lb-switch { display: grid; gap: 0.9rem; }
+.lb-tabs { justify-self: start; }
