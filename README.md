@@ -36,6 +36,7 @@
 - **Match summary:** ranking and charts of territories, armies, reinforcements, losses and conquests for everyone
 - **Tonight's leaderboard:** wins, conquests and titles like "Rambo of the night" across all matches, kept across restarts
 - **Projector mode:** a spectator screen for the beamer with a big map, battles, announcements and a live ranking, without giving away any secrets
+- **Hall of fame:** wins, Rambo titles and favourite maps across all nights
 - **Field post:** chat to everyone, to your team or privately, as a slide-in panel
 - **Alliances:** a ceasefire between two generals for a few rounds, public or secret; whoever breaks it is branded a pact breaker for all to see
 - **Narrator and sound:** announcements by an English narrator (text also in German), battle noise and march music or your own music uploaded in the admin panel, all of it can be switched off
@@ -272,6 +273,14 @@ The leaderboard is on the home page and opens after each match via "Tonight's le
 
 <p align="center"><img src="docs/screenshots/en/rangliste.jpg" alt="Tonight's leaderboard with titles such as Rambo of the night" width="90%"></p>
 
+### Hall of fame
+
+Next to "Tonight" the leaderboard has a **Hall of fame** tab. It counts every decided match just like tonight's leaderboard, but "New night" doesn't clear it: nights, matches, wins and win rate, Rambos and the best Rambo, how often someone was **General of the night** and **Rambo of the night**, and their **favourite map** (the map with the most matches). Titles of the current night already count; they are credited for good when a new night starts in the admin panel. At the top there are honours: **Record winner**, **Eternal Rambo** (most "Rambo of the night" titles), **Best Rambo of all time**, **Regular** (most nights) and the group's **favourite map**.
+
+The list is stored as `bestenliste.json` in the data folder next to the leaderboard. The first start with this version takes over a night already in progress. In the admin panel "Delete hall of fame" removes it after asking.
+
+<p align="center"><img src="docs/screenshots/en/bestenliste.jpg" alt="Hall of fame with record winner, eternal Rambo and favourite map" width="90%"></p>
+
 ### Projector mode
 
 For the beamer or a big TV in the room: "Projector" in the app bar next to the session link opens the session in a new window as a spectator screen (address `/s/<code>?beamer`). One click on "Start full screen with sound" switches to full screen and allows the narrator and battle noise (browsers only play sound after a click); F toggles full screen.
@@ -375,7 +384,7 @@ All settings come as environment variables, with Docker Compose from `.env`. The
 | `RISILANKO_SESSION_IDLE` | `30` | Minutes after which an empty session disappears if a match is running (time to rejoin) or nobody has entered yet |
 | `RISILANKO_LOBBY_GRACE` | `60` | Seconds after which a session closes when nobody is left in the lobby and no match is running |
 | `RISILANKO_MUSIC_DIR` | `music` | Folder for your own music from the admin panel (in the container `/app/music`); `-` switches own music off |
-| `RISILANKO_DATA_DIR` | `data` | Data folder for leaderboard, admin settings and uploaded maps (in the container `/app/data`); `-` keeps everything in memory until restart |
+| `RISILANKO_DATA_DIR` | `data` | Data folder for leaderboard, hall of fame, admin settings and uploaded maps (in the container `/app/data`); `-` keeps everything in memory until restart |
 | `RISILANKO_SERVER_PASSWORD` | empty | Internal mode: home page and sessions only with this password; empty = open. Can be changed in the admin panel (applies until restart) |
 
 Times, variants, rules and session limits can also be changed in the admin panel (see above). Only the server password from the admin panel still applies just until restart.

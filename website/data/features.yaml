@@ -86,6 +86,14 @@
     de: "Ein Klick auf „Beamer“ öffnet die Partie als Zuschauerbild: große Karte, jeder Kampf, die Ansagen des Sprechers und eine Live-Rangliste. Geheimes bleibt geheim."
     en: "One click on “Projector” opens the match as a spectator screen: big map, every battle, the narrator's calls and a live ranking. Secrets stay secret."
   alt: { de: "Beamer-Ansicht mit großer Karte und Live-Rangliste", en: "Projector view with a big map and live ranking" }
+- id: halloffame
+  icon: scroll
+  shot: bestenliste
+  title: { de: "Ewige Bestenliste", en: "Hall of fame" }
+  text:
+    de: "Über alle Abende: Siege, wie oft jemand Feldherr oder Rambo des Abends war, der beste Rambo aller Zeiten und die Lieblingskarten."
+    en: "Across all nights: wins, how often someone was General or Rambo of the night, the best Rambo of all time and favourite maps."
+  alt: { de: "Ewige Bestenliste mit Ehrentiteln", en: "Hall of fame with honours" }
 - id: admin
   icon: gear
   shot: admin

@@ -8,6 +8,7 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 
 ### Added
 - Projector mode: "Projector" in the app bar opens the match as a spectator screen for everyone in the room, with a big map, battles, announcements and a live ranking. Cards, planned attacks, secret pacts and missions stay hidden.
+- Hall of fame: next to tonight's leaderboard, a tab with wins, "General/Rambo of the night" titles and favourite maps across all nights. "New night" no longer loses them.
 - At the start of every round an overview shows all generals with territories held, continent bonus and reinforcements. Everyone closes it for themselves.
 
 ### Changed

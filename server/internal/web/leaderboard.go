@@ -181,6 +181,10 @@ func (s *Server) handleLeaderboard(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *Server) handleAdminLeaderboardReset(w http.ResponseWriter, _ *http.Request) {
+	// Titel des Abends erst in die ewige Bestenliste, dann leeren.
+	if err := s.hallOfFame.closeEvening(s.leaderboard.snapshot()); err != nil {
+		s.log.Error("Ewige Bestenliste nicht gespeichert", "err", err)
+	}
 	if err := s.leaderboard.reset(); err != nil {
 		s.log.Error("Rangliste nicht gespeichert", "err", err)
 		writeError(w, http.StatusInternalServerError, "Die Rangliste ließ sich nicht speichern.")
@@ -194,5 +198,8 @@ func (s *Server) handleAdminLeaderboardReset(w http.ResponseWriter, _ *http.Requ
 func (s *Server) gameFinished(g *game.Game) {
 	if err := s.leaderboard.record(g, time.Now()); err != nil {
 		s.log.Error("Rangliste nicht gespeichert", "err", err)
+	}
+	if err := s.hallOfFame.record(g, time.Now()); err != nil {
+		s.log.Error("Ewige Bestenliste nicht gespeichert", "err", err)
 	}
 }

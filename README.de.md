@@ -36,6 +36,7 @@
 - **Auswertung nach der Partie:** Rangliste und Grafen über Gebiete, Armeen, Nachschub, Verluste und Eroberungen für alle
 - **Rangliste des Abends:** Siege, Eroberungen und Titel wie „Rambo des Abends“ über alle Partien, bleibt über Neustarts erhalten
 - **Beamer-Modus:** Zuschauerbild für den Beamer mit großer Karte, Kämpfen, Ansagen und Live-Rangliste, ohne Geheimes zu verraten
+- **Ewige Bestenliste:** Siege, Rambo-Titel und Lieblingskarten über alle Abende hinweg
 - **Feldpost:** Chat an alle, ans Team oder privat, als einfahrbares Fenster
 - **Bündnisse:** Waffenstillstand zwischen zwei Feldherren für ein paar Runden, öffentlich oder geheim; wer ihn bricht, steht für alle sichtbar als Paktbrecher da
 - **Sprecher und Klang:** Ansagen eines englischen Sprechers (Text auch auf Deutsch), Kampflärm und Marschmusik oder eigene Musik per Upload im Admin-Panel, alles abschaltbar
@@ -272,6 +273,14 @@ Die Rangliste steht auf der Startseite und öffnet sich nach jeder Partie über 
 
 <p align="center"><img src="docs/screenshots/rangliste.jpg" alt="Rangliste des Abends mit Titeln wie Rambo des Abends" width="90%"></p>
 
+### Ewige Bestenliste
+
+Neben „Heute Abend“ zeigt die Rangliste den Reiter **Ewige Bestenliste**. Sie zählt jede entschiedene Partie wie die Rangliste des Abends, wird aber bei „Neuer Abend“ nicht geleert: Abende, Partien, Siege und Siegquote, Rambos und der beste Rambo, dazu wie oft jemand **Feldherr des Abends** und **Rambo des Abends** war und seine **Lieblingskarte** (die Karte mit den meisten Partien). Die Titel des laufenden Abends zählen schon mit; endgültig gutgeschrieben werden sie, wenn im Admin-Panel ein neuer Abend beginnt. Oben stehen Ehrentitel: **Rekordsieger**, **Ewiger Rambo** (die meisten Titel „Rambo des Abends“), **Bester Rambo aller Zeiten**, **Stammgast** (die meisten Abende) und die **Lieblingskarte** der Runde.
+
+Die Liste liegt als `bestenliste.json` im Datenordner neben der Rangliste. Beim ersten Start mit dieser Version wird ein schon laufender Abend übernommen. Im Admin-Panel löscht „Ewige Bestenliste löschen“ sie nach einer Rückfrage.
+
+<p align="center"><img src="docs/screenshots/bestenliste.jpg" alt="Ewige Bestenliste mit Rekordsieger, Ewigem Rambo und Lieblingskarte" width="90%"></p>
+
 ### Beamer-Modus
 
 Für den Beamer oder einen großen Fernseher im Raum: „Beamer“ in der App-Leiste neben dem Session-Link öffnet die Session in einem neuen Fenster als Zuschauerbild (Adresse `/s/<code>?beamer`). Ein Klick auf „Vollbild mit Ton starten“ schaltet auf Vollbild und erlaubt Sprecher und Kampflärm (Browser spielen Ton erst nach einem Klick); F schaltet das Vollbild um.
@@ -376,7 +385,7 @@ Alle Einstellungen kommen als Umgebungsvariablen, mit Docker Compose aus der `.e
 | `RISILANKO_SESSION_IDLE` | `30` | Minuten, nach denen eine leere Session verschwindet, wenn eine Partie läuft (Zeit für den Wiedereinstieg) oder noch niemand drin war |
 | `RISILANKO_LOBBY_GRACE` | `60` | Sekunden, nach denen eine Session geschlossen wird, wenn niemand mehr in der Lobby ist und keine Partie läuft |
 | `RISILANKO_MUSIC_DIR` | `music` | Ordner für eigene Musik aus dem Admin-Panel (im Container `/app/music`); `-` schaltet eigene Musik ab |
-| `RISILANKO_DATA_DIR` | `data` | Datenordner für Rangliste, Admin-Einstellungen und hochgeladene Karten (im Container `/app/data`); `-` hält alles nur im Speicher bis zum Neustart |
+| `RISILANKO_DATA_DIR` | `data` | Datenordner für Rangliste, ewige Bestenliste, Admin-Einstellungen und hochgeladene Karten (im Container `/app/data`); `-` hält alles nur im Speicher bis zum Neustart |
 | `RISILANKO_SERVER_PASSWORD` | leer | Interner Modus: Startseite und Sessions nur mit diesem Passwort; leer = offen. Im Admin-Panel änderbar (gilt bis zum Neustart) |
 
 Zeiten, Varianten, Regeln und Session-Grenzen lassen sich außerdem im Admin-Panel ändern (siehe oben). Nur das Server-Passwort aus dem Admin-Panel gilt weiterhin bis zum Neustart.
