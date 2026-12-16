@@ -78,6 +78,7 @@ type Server struct {
 
 	music       *musicStore
 	leaderboard *leaderboardStore
+	hallOfFame  *hallOfFameStore
 }
 
 func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejected, log *slog.Logger) *Server {
@@ -114,6 +115,11 @@ func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejecte
 		log.Error("Rangliste nicht lesbar, beginne leer", "dir", cfg.DataDir, "err", err)
 	}
 	s.leaderboard = lb
+	hf, err := openHallOfFame(cfg.DataDir, lb.snapshot())
+	if err != nil {
+		log.Error("Ewige Bestenliste nicht lesbar, beginne leer", "dir", cfg.DataDir, "err", err)
+	}
+	s.hallOfFame = hf
 	if err := s.setServerPassword(cfg.ServerPassword); err != nil {
 		log.Error("Server-Passwort nicht übernommen", "err", err)
 	}
@@ -196,6 +202,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /maps/{id}/map.svg", s.requireServer(s.handleMapSVG))
 	mux.HandleFunc("GET /api/leaderboard", s.requireServer(s.handleLeaderboard))
 	mux.HandleFunc("DELETE /api/admin/leaderboard", s.requireAdmin(s.handleAdminLeaderboardReset))
+	mux.HandleFunc("GET /api/halloffame", s.requireServer(s.handleHallOfFame))
+	mux.HandleFunc("DELETE /api/admin/halloffame", s.requireAdmin(s.handleAdminHallOfFameReset))
 	mux.HandleFunc("GET /api/music", s.requireServer(s.handleMusicList))
 	mux.HandleFunc("GET /music/{id}", s.requireServer(s.handleMusicFile))
 	mux.HandleFunc("POST /api/admin/music", s.requireAdmin(s.handleAdminMusicUpload))
@@ -409,6 +417,7 @@ func (s *Server) handleAdminOverview(w http.ResponseWriter, _ *http.Request) {
 		"settings":     settings,
 		"music":        s.adminMusic(),
 		"leaderboard":  s.leaderboard.snapshot(),
+		"hallOfFame":   s.hallOfFame.snapshot(s.leaderboard.snapshot()),
 	})
 }
 

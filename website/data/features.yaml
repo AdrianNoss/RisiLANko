@@ -78,6 +78,14 @@
     de: "Siege, Eroberungen und Titel über alle Partien der Nacht: Rambo des Abends, Feldherr des Abends, Scharfrichter und Pechvogel."
     en: "Wins, conquests and titles across every game of the night: Rambo of the night, General of the night, Executioner and Hard luck."
   alt: { de: "Rangliste des Abends mit Titeln", en: "Tonight's leaderboard with titles" }
+- id: halloffame
+  icon: scroll
+  shot: bestenliste
+  title: { de: "Ewige Bestenliste", en: "Hall of fame" }
+  text:
+    de: "Über alle Abende: Siege, wie oft jemand Feldherr oder Rambo des Abends war, der beste Rambo aller Zeiten und die Lieblingskarten."
+    en: "Across all nights: wins, how often someone was General or Rambo of the night, the best Rambo of all time and favourite maps."
+  alt: { de: "Ewige Bestenliste mit Ehrentiteln", en: "Hall of fame with honours" }
 - id: admin
   icon: gear
   shot: admin
