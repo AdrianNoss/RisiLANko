@@ -4,11 +4,13 @@
 //   cd client && npm run build && cd ..
 //   cd server && go build -o /tmp/risilanko ./cmd/risilanko && cd ..
 //   DATA=$(mktemp -d) && cp scripts/screenshots/rangliste-demo.json $DATA/rangliste.json
+//   cp scripts/screenshots/bestenliste-demo.json $DATA/bestenliste.json
 //   RISILANKO_MAPS_DIR=maps RISILANKO_CLIENT_DIR=client/dist RISILANKO_ADMIN_PASSWORD=test \
 //     RISILANKO_DICE_SECONDS=4 RISILANKO_MUSIC_DIR=$(mktemp -d) RISILANKO_DATA_DIR=$DATA /tmp/risilanko &
 //
 // rangliste-demo.json ist ein ausgedachter Abend mit vier Partien, damit die
-// Rangliste auf Startseite und im Dialog nicht leer ist.
+// Rangliste auf Startseite und im Dialog nicht leer ist; bestenliste-demo.json
+// sind sechs ausgedachte Abende für die ewige Bestenliste.
 //   node scripts/screenshots/take.cjs
 //
 // Braucht Playwright mit Chromium. Nach jeder Änderung an der Oberfläche
@@ -530,6 +532,10 @@ async function autopilot(page) {
   await dora.waitForSelector('.lb-dialog[open] .lb-table');
   await dora.waitForTimeout(300);
   await shot(dora, 'rangliste');
+  await dora.click(`.lb-dialog .lb-tabs button:has-text("${L('Ewige Bestenliste')}")`);
+  await dora.waitForSelector('.lb-dialog[open] .lb-title.lb-map');
+  await dora.waitForTimeout(300);
+  await shot(dora, 'bestenliste');
 
   // KI-Gegner: im Admin-Panel freigeben, dann setzt Gustav drei KI-Feldherren
   // auf freie Plätze und spielt gegen sie.

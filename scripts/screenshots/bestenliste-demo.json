@@ -1,0 +1,21 @@
+{
+  "since": "2026-03-14T18:00:00Z",
+  "games": 37,
+  "evenings": 6,
+  "open": true,
+  "players": [
+    { "name": "Anna", "evenings": 6, "games": 35, "wins": 11, "conquered": 402, "kills": 1180, "eliminated": 19, "rambos": 7, "bestRambo": 8, "bestRamboWhere": "Kamtschatka", "bestRamboWhereEn": "Kamchatka", "generalTitles": 3, "ramboTitles": 1, "maps": { "erde": 20, "deutschland": 9, "saarland": 6 }, "lastEvening": 6 },
+    { "name": "Ben", "evenings": 6, "games": 33, "wins": 7, "conquered": 311, "kills": 980, "eliminated": 11, "rambos": 4, "bestRambo": 6, "bestRamboWhere": "Gobi", "bestRamboWhereEn": "Gobi", "generalTitles": 1, "ramboTitles": 1, "maps": { "erde": 15, "mainzweiler": 12, "saarland": 6 }, "lastEvening": 6 },
+    { "name": "Clara", "evenings": 5, "games": 27, "wins": 8, "conquered": 290, "kills": 870, "eliminated": 12, "rambos": 9, "bestRambo": 11, "bestRamboWhere": "Bexbach", "bestRamboWhereEn": "Bexbach", "generalTitles": 1, "ramboTitles": 3, "maps": { "saarland": 12, "erde": 10, "deutschland": 5 }, "lastEvening": 6 },
+    { "name": "Dora", "evenings": 4, "games": 21, "wins": 4, "conquered": 170, "kills": 520, "eliminated": 5, "rambos": 1, "bestRambo": 5, "bestRamboWhere": "Island", "bestRamboWhereEn": "Iceland", "generalTitles": 1, "ramboTitles": 0, "maps": { "mainzweiler": 11, "erde": 10 }, "lastEvening": 6 },
+    { "name": "Emil", "evenings": 3, "games": 16, "wins": 2, "conquered": 98, "kills": 310, "eliminated": 2, "rambos": 2, "bestRambo": 7, "bestRamboWhere": "Madagaskar", "bestRamboWhereEn": "Madagascar", "generalTitles": 0, "ramboTitles": 1, "maps": { "erde": 16 }, "lastEvening": 6 },
+    { "name": "Frida", "evenings": 2, "games": 9, "wins": 1, "conquered": 44, "kills": 150, "eliminated": 1, "rambos": 0, "bestRambo": 0, "generalTitles": 0, "ramboTitles": 0, "maps": { "deutschland": 5, "erde": 4 }, "lastEvening": 6 },
+    { "name": "Gustav", "evenings": 3, "games": 12, "wins": 0, "conquered": 61, "kills": 205, "eliminated": 0, "rambos": 1, "bestRambo": 5, "bestRamboWhere": "Ural", "bestRamboWhereEn": "Urals", "generalTitles": 0, "ramboTitles": 0, "maps": { "erde": 8, "saarland": 4 }, "lastEvening": 5 }
+  ],
+  "maps": [
+    { "id": "erde", "name": "Erde", "nameEn": "Earth", "games": 18 },
+    { "id": "saarland", "name": "Saarland", "nameEn": "Saarland", "games": 8 },
+    { "id": "mainzweiler", "name": "Mainzweiler und Umgebung", "nameEn": "Mainzweiler and Surroundings", "games": 6 },
+    { "id": "deutschland", "name": "Deutschland", "nameEn": "Germany", "games": 5 }
+  ]
+}
