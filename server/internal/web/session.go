@@ -62,8 +62,10 @@ type Room struct {
 
 type client struct {
 	playerID string
-	send     chan []byte
-	kick     context.CancelFunc
+	// Beamer: nur zuschauen, nicht in der Lobby, playerID bleibt leer.
+	watch bool
+	send  chan []byte
+	kick  context.CancelFunc
 }
 
 func newRoom(id, name string, pw *passwordHash, maps *mapStore, summaries lobby.MapSource, defaultMap string, timing Timing, rules game.Rules, allowed lobby.Allowed, log *slog.Logger) *Room {

@@ -8,9 +8,11 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 ## Unveröffentlicht
 
 ### Neu
+- Beamer-Modus: „Beamer“ in der App-Leiste öffnet die Partie als Zuschauerbild für alle im Raum, mit großer Karte, Kämpfen, Ansagen und Live-Rangliste. Karten, geplante Angriffe, geheime Pakte und Missionen bleiben verborgen.
 - Zu Beginn jeder Runde zeigt eine Übersicht alle Feldherren mit gehaltenen Gebieten, Kontinentbonus und Nachschub. Jeder klickt sie für sich weg.
 
 ### Geändert
+- KI-Gegner bleiben bereit, wenn der Gastgeber Karte oder Spielvariante ändert. Bisher ließ sich die Partie danach nicht mehr starten.
 - Phasenzeiten (Aufstellung, Verstärkung, Planung, Bewegung) lassen sich im Admin-Panel auf 0 stellen: ohne Zeitlimit, die Phase endet, sobald alle fertig sind.
 
 ## 0.3.0 – 2026-12-15

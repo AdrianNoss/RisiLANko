@@ -35,6 +35,7 @@
 - **AI opponents in three levels:** "Stroll", "Challenging" and "Rampage" fill empty seats, enabled in the admin panel
 - **Match summary:** ranking and charts of territories, armies, reinforcements, losses and conquests for everyone
 - **Tonight's leaderboard:** wins, conquests and titles like "Rambo of the night" across all matches, kept across restarts
+- **Projector mode:** a spectator screen for the beamer with a big map, battles, announcements and a live ranking, without giving away any secrets
 - **Field post:** chat to everyone, to your team or privately, as a slide-in panel
 - **Alliances:** a ceasefire between two generals for a few rounds, public or secret; whoever breaks it is branded a pact breaker for all to see
 - **Narrator and sound:** announcements by an English narrator (text also in German), battle noise and march music or your own music uploaded in the admin panel, all of it can be switched off
@@ -270,6 +271,23 @@ Every decided match from all sessions goes into the tonight's leaderboard: match
 The leaderboard is on the home page and opens after each match via "Tonight's leaderboard" in the summary; that match's players are highlighted. It lives in the server's data folder (`RISILANKO_DATA_DIR`, in the container the volume `data` at `/app/data`) and survives restarts. In the admin panel "New night: clear leaderboard" starts over.
 
 <p align="center"><img src="docs/screenshots/en/rangliste.jpg" alt="Tonight's leaderboard with titles such as Rambo of the night" width="90%"></p>
+
+### Projector mode
+
+For the beamer or a big TV in the room: "Projector" in the app bar next to the session link opens the session in a new window as a spectator screen (address `/s/<code>?beamer`). One click on "Start full screen with sound" switches to full screen and allows the narrator and battle noise (browsers only play sound after a click); F toggles full screen.
+
+Before the match the projector shows the link to join, the generals who have taken a seat and the map. During the match the map fills the screen. On the right is a large live ranking: rank, territories and armies (and points with a round limit), the change in territories since the start of the round, held continents, public pacts and, while orders are being planned, who is ready. Whoever moves up or down slides to their new place. Every battle opens the battle view, the narrator announces phases and battles, the reinforcement overview closes by itself after 15 seconds, and at the end come the victory celebration and the summary.
+
+The projector shows only what everyone sees: no cards, no planned attacks or surges before they strike, no secret pacts and no missions. It never takes a seat, even if a general's browser is used for it, and it cannot send anything. It does not appear among the spectators.
+
+<p align="center"><img src="docs/screenshots/en/beamer.jpg" alt="Projector view during planning: big map without the planned attacks, live ranking on the right" width="90%"></p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/en/beamer-lobby.jpg" alt="Projector before the match with the link to join, seats and map"></td>
+    <td width="50%"><img src="docs/screenshots/en/beamer-kampf.jpg" alt="Projector during a battle with the battle view and live ranking"></td>
+  </tr>
+</table>
 
 ### Field post, narrator and sound
 

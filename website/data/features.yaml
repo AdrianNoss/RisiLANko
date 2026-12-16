@@ -78,6 +78,14 @@
     de: "Siege, Eroberungen und Titel über alle Partien der Nacht: Rambo des Abends, Feldherr des Abends, Scharfrichter und Pechvogel."
     en: "Wins, conquests and titles across every game of the night: Rambo of the night, General of the night, Executioner and Hard luck."
   alt: { de: "Rangliste des Abends mit Titeln", en: "Tonight's leaderboard with titles" }
+- id: beamer
+  icon: projector
+  shot: beamer
+  title: { de: "Beamer für alle im Raum", en: "A projector for the whole room" }
+  text:
+    de: "Ein Klick auf „Beamer“ öffnet die Partie als Zuschauerbild: große Karte, jeder Kampf, die Ansagen des Sprechers und eine Live-Rangliste. Geheimes bleibt geheim."
+    en: "One click on “Projector” opens the match as a spectator screen: big map, every battle, the narrator's calls and a live ranking. Secrets stay secret."
+  alt: { de: "Beamer-Ansicht mit großer Karte und Live-Rangliste", en: "Projector view with a big map and live ranking" }
 - id: admin
   icon: gear
   shot: admin

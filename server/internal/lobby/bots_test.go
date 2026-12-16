@@ -66,3 +66,26 @@ func TestBots(t *testing.T) {
 		t.Fatal("abgeschaltete KI muss den Platz räumen")
 	}
 }
+
+// Nach einer Änderung an Variante oder Karte bleiben KI-Gegner bereit,
+// sonst ließe sich die Partie nicht mehr starten.
+func TestBotsStayReadyAfterVariantChange(t *testing.T) {
+	l := newLobby()
+	host := joined(t, l, "Gustav")
+	l.SetAllowed(Allowed{Rounds: true, Bots: true, RoundMin: MinRoundLimit, RoundMax: MaxRoundLimit, RoundDefault: DefaultRoundLimit})
+	if err := l.TakeSeat(host.PlayerID, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.Bot(host.PlayerID, "add", 1, "", "amok", 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.SetVariant(host.PlayerID, Variant{Mode: "rounds", RoundLimit: 3}); err != nil {
+		t.Fatal(err)
+	}
+	if bot := l.State().Seats[1]; bot == nil || !bot.Ready {
+		t.Fatalf("KI-Gegner muss bereit bleiben: %+v", bot)
+	}
+	if _, _, _, err := l.StartCheck(host.PlayerID); err != nil {
+		t.Fatalf("Partie muss startbar sein: %v", err)
+	}
+}

@@ -324,9 +324,7 @@ func (l *Lobby) SetVariant(playerID string, v Variant) error {
 		return fmt.Errorf("Das Rundenlimit muss zwischen %d und %d liegen.", lo, hi)
 	}
 	if v != l.variant {
-		for _, p := range l.players {
-			p.ready = false
-		}
+		l.unreadyHumans()
 	}
 	l.variant = v
 	return nil
@@ -368,9 +366,7 @@ func (l *Lobby) SetAllowed(a Allowed) {
 	}
 	if !l.inGame && (l.variant.RoundLimit < lo || l.variant.RoundLimit > hi) {
 		l.variant.RoundLimit = min(hi, max(lo, l.variant.RoundLimit))
-		for _, p := range l.players {
-			p.ready = false
-		}
+		l.unreadyHumans()
 	}
 	if !a.Bots && !l.inGame {
 		for _, p := range l.players {
@@ -381,9 +377,7 @@ func (l *Lobby) SetAllowed(a Allowed) {
 	}
 	if l.allowed.check(l.variant) != nil {
 		l.variant.Mode, l.variant.Teams = "world", false
-		for _, p := range l.players {
-			p.ready = false
-		}
+		l.unreadyHumans()
 	}
 }
 
@@ -478,9 +472,7 @@ func (l *Lobby) SelectMap(playerID, mapID string) error {
 		}
 	}
 	l.mapID = mapID
-	for _, p := range l.players {
-		p.ready = false
-	}
+	l.unreadyHumans()
 	return nil
 }
 
@@ -690,8 +682,16 @@ func (l *Lobby) MapsChanged(fallback string) bool {
 		}
 	}
 	l.mapID = fallback
-	for _, p := range l.players {
-		p.ready = false
-	}
+	l.unreadyHumans()
 	return true
+}
+
+// unreadyHumans: Nach einer Änderung an Karte oder Variante müssen alle
+// Feldherren neu zustimmen. KI-Gegner bleiben bereit, sie können nicht klicken.
+func (l *Lobby) unreadyHumans() {
+	for _, p := range l.players {
+		if p.bot == "" {
+			p.ready = false
+		}
+	}
 }

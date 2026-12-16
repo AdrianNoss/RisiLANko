@@ -147,6 +147,12 @@ async function autopilot(page) {
     pages.push(p);
   }
   const [anna, ben, clara] = pages;
+  // Beamer: zeigt die Partie für alle im Raum, schaut nur zu.
+  const beamer = await newPage();
+  await beamer.goto(BASE);
+  await beamer.evaluate(([id, access]) => localStorage.setItem(`risilanko.access.${id}`, access), [freitag.id, freitag.access]);
+  await beamer.goto(`${BASE}/s/${freitag.id}?beamer`);
+  await beamer.click('.beamer-window');
   const visitor = await newPage();
   await visitor.goto(BASE);
   await visitor.waitForSelector('.session-item');
@@ -163,6 +169,9 @@ async function autopilot(page) {
   }
   await anna.waitForTimeout(400);
   await shot(anna, 'lobby');
+  await beamer.waitForSelector('.beamer-seats li:nth-child(3)');
+  await beamer.waitForTimeout(300);
+  await shot(beamer, 'beamer-lobby');
   await anna.click(`button:has-text("${L('Bereit')}")`);
   await anna.waitForTimeout(200);
   await anna.click(`button:has-text("${L('Partie starten')}")`);
@@ -227,6 +236,10 @@ async function autopilot(page) {
   await anna.waitForSelector('.g-player .ready-chip.yes');
   await anna.waitForTimeout(300);
   await shot(anna, 'planung');
+  // Der Beamer zeigt dieselbe Lage ohne Annas geplante Angriffe, dafür die Live-Rangliste.
+  await beamer.waitForSelector('.beamer-rank .ready-chip.yes');
+  await beamer.waitForTimeout(300);
+  await shot(beamer, 'beamer');
 
   // Dieselbe Planung in der anderen Sprache: Ben stellt die Sprache kurz um.
   const other = LANG === 'en' ? 'de' : 'en';
@@ -291,6 +304,8 @@ async function autopilot(page) {
   await clara.waitForSelector('.battle .d12:not(.spinning)', { timeout: 30000 });
   await clara.waitForTimeout(800);
   await shot(clara, 'kampf');
+  await beamer.waitForSelector('.battle .d12:not(.spinning)', { timeout: 30000 });
+  await shot(beamer, 'beamer-kampf');
   // Wer nicht würfelt, sieht „ROLL JETZT!“ (hier mit 4 s Auto-Würfeln schon nach 2 s).
   // Der Hinweis blinkt nur kurz vor dem Auto-Wurf; sobald er da ist, für die
   // Aufnahme festhalten.
