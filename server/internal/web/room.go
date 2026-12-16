@@ -90,6 +90,7 @@ func (s *Room) startGame(playerID string) error {
 		return err
 	}
 	s.game = g
+	s.saveID, s.gameStarted, s.lastSavePhase = newSaveID(), time.Now(), ""
 	s.lobby.SetInGame(true)
 	s.schedulePhaseLocked()
 	s.log.Info("Partie gestartet", "karte", mapID, "spieler", len(seats), "variante", variant.Mode, "teams", variant.Teams, "nebel", variant.Fog)
@@ -191,6 +192,12 @@ func (s *Room) backToLobby(playerID string, force bool) error {
 	}
 	s.game = nil
 	s.gate = nil
+	if s.saveID != "" && s.saves != nil {
+		// Der Stand bleibt liegen und lässt sich später fortsetzen.
+		s.saves.release(s.saveID)
+		s.saveID = ""
+		s.savesChanged()
+	}
 	s.phaseSeq++
 	s.signalDice() // ein wartender Kampf der alten Partie beendet sich
 	s.signalGate()
@@ -333,6 +340,7 @@ func (s *Room) botsSubmitLocked() {
 
 // broadcastGameLocked schickt jedem Client seine eigene Ansicht der Partie.
 func (s *Room) broadcastGameLocked() {
+	s.autosaveLocked()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for c := range s.clients {
