@@ -86,6 +86,14 @@
     de: "Der Gastgeber unterbricht eine lange Partie, und am nächsten Abend geht sie weiter, auch nach einem Neustart des Servers. Jeder holt sich seinen Platz mit seinem Namen zurück."
     en: "The host pauses a long game and it carries on the next night, even after a server restart. Everyone gets their seat back with their name."
   alt: { de: "Lobby mit gespeicherten Partien", en: "Lobby with saved games" }
+- id: halloffame
+  icon: scroll
+  shot: bestenliste
+  title: { de: "Ewige Bestenliste", en: "Hall of fame" }
+  text:
+    de: "Über alle Abende: Siege, wie oft jemand Feldherr oder Rambo des Abends war, der beste Rambo aller Zeiten und die Lieblingskarten."
+    en: "Across all nights: wins, how often someone was General or Rambo of the night, the best Rambo of all time and favourite maps."
+  alt: { de: "Ewige Bestenliste mit Ehrentiteln", en: "Hall of fame with honours" }
 - id: admin
   icon: gear
   shot: admin
