@@ -600,18 +600,42 @@ function masterChanged(): void {
   for (const fn of masterListeners) fn();
 }
 
+/** Taste M: Ton an oder aus. Gibt den neuen Zustand zurück. */
+export function toggleMaster(): boolean {
+  settings.master = !settings.master;
+  masterChanged();
+  return settings.master;
+}
+
+/** Tasten + und -: Gesamtlautstärke in Zehnerschritten. Gibt den neuen Wert zurück. */
+export function stepMasterVolume(delta: number): number {
+  settings.masterVolume = Math.round(Math.min(1, Math.max(0, settings.masterVolume + delta)) * 20) / 20;
+  // Lauter stellen schaltet einen abgeschalteten Ton wieder ein.
+  if (delta > 0) settings.master = true;
+  masterChanged();
+  return settings.masterVolume;
+}
+
 /** Gesamtschalter und Gesamtlautstärke für den Einstellungsdialog. */
 export function masterSettings(): HTMLElement[] {
-  return [
-    switchRow(t('Ton'), settings.master, (on) => {
-      settings.master = on;
-      masterChanged();
-    }, t('Schaltet Sprecher, Schlachtlärm und Musik zusammen ab.')),
-    sliderRow(t('Gesamtlautstärke'), settings.masterVolume, (v) => {
-      settings.masterVolume = v;
-      masterChanged();
-    }),
-  ];
+  const toggle = switchRow(t('Ton'), settings.master, (on) => {
+    settings.master = on;
+    masterChanged();
+  }, t('Schaltet Sprecher, Schlachtlärm und Musik zusammen ab (Taste M).'));
+  const slider = sliderRow(t('Gesamtlautstärke'), settings.masterVolume, (v) => {
+    settings.masterVolume = v;
+    masterChanged();
+  });
+  // Tastenkürzel ändern die Werte auch bei geschlossenem Dialog.
+  const input = toggle.querySelector('input') as HTMLInputElement;
+  const range = slider.querySelector('input') as HTMLInputElement;
+  const value = slider.querySelector('.setting-value') as HTMLElement;
+  onMasterChange(() => {
+    input.checked = settings.master;
+    range.value = String(settings.masterVolume);
+    value.textContent = `${Math.round(settings.masterVolume * 100)} %`;
+  });
+  return [toggle, slider];
 }
 
 /** Schlachtlärm und Musik, je mit Schalter und Lautstärke. */

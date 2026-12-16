@@ -152,7 +152,7 @@ Während der Partie gehört der ganze Bildschirm der Karte. Im Streifen über de
 ## Spielregeln
 
 1. Auf der Startseite eine Session anlegen oder einer beitreten. In der Lobby nehmen alle einen Platz und klicken „Bereit“. Der Gastgeber (wer zuerst beigetreten ist) startet.
-2. Die Gebiete werden zufällig verteilt. Alle setzen gleichzeitig ihre Startarmeen (Klick auf ein eigenes Gebiet, Umschalt-Klick setzt fünf, Rechtsklick nimmt eine zurück). Dafür gibt es 3 Minuten. Danach blinken alle gesetzten Armeen auf der Karte auf, und erst wenn alle „Weiter“ geklickt haben, beginnt die erste Runde.
+2. Die Gebiete werden zufällig verteilt. Alle setzen gleichzeitig ihre Startarmeen (Klick auf ein eigenes Gebiet, Umschalt-Klick setzt alle übrigen Armeen, Strg-Klick fünf, Rechtsklick nimmt eine zurück, Umschalt-Rechtsklick alle). Dafür gibt es 3 Minuten. Danach blinken alle gesetzten Armeen auf der Karte auf, und erst wenn alle „Weiter“ geklickt haben, beginnt die erste Runde.
 3. Jede Runde beginnt mit einer Übersicht aller Feldherren: gehaltene Gebiete, Kontinentbonus und der daraus folgende Nachschub; jeder klickt sie für sich weg. Dann folgt die Verstärkung: Alle setzen gleichzeitig ihren Nachschub und tauschen Karten ein. Pro Gebiet dürfen dabei höchstens 5 neue Armeen stehen; reichen die eigenen Gebiete dafür nicht, steigt die Grenze entsprechend (etwa 7 pro Gebiet bei 13 Armeen und 2 Gebieten). Nicht gesetzte Armeen landen zufällig auf eigenen Gebieten, ebenfalls innerhalb dieser Grenze. Danach blinken die neuen Armeen bei allen auf, alle bestätigen, und die Befehlsphase beginnt: Alle planen gleichzeitig und verdeckt ihre Angriffe und Vorstöße. Gesteuert wird per Klickfolge: erst das eigene Gebiet, aus dem man angreift, dann das Ziel, dann die Zahl der Armeen bestätigen. Ein erneuter Klick auf ein schon angegriffenes Gebiet zeigt den geplanten Angriff: Dort lassen sich die Armeen ändern, 0 bricht ihn ab. Von dort plant man auch einen Vorstoß (Ziel anklicken, Armeen wählen; eine Armee bleibt nach der Eroberung stehen). Jede Phase endet, wenn alle abgegeben haben oder die Zeit abläuft (Standard je 3 Minuten).
 4. Der Server löst die Runde auf: Ausmarsch, Grenzgefechte, Kriegsbeute, Masseninvasionen, normale Angriffe, Vorstöße, Schlussgefechte. Jeder Kampf öffnet bei allen die Kampfansicht: ein kleines 3D-Diorama mit Holzfiguren (Fußsoldat 1, Reiter 10, Kanone 20), Salven, Rauch, umfallenden Verlusten, Kampflärm, Schreien und Jubel. Gewürfelt wird mit Farbwürfeln: Jede angreifende Armee wirft einen eigenen 12-seitigen Würfel (ein Dodekaeder mit den Augen 1 bis 6, je nach Farbe unterschiedlich oft; er taumelt beim Wurf in 3D über alle Achsen und bleibt mit dem gewürfelten Auge gerade nach vorn stehen, die Zahl aufrecht) gegen den einen Würfel des Verteidigers, auch wenn ein Spieler aus mehreren Gebieten angreift (jedes Startgebiet ist eine eigene Armee); Gleichstand gewinnt der Angreifer. Je größer die Armee, desto stärker die Farbe (Weiß, Gelb, Orange, Rot, Schwarz). Wer einen Vergleich verliert, büßt an dieser Front so viele Armeen ein, wie der schwächste Würfel des Wurfs angibt; gewinnt der Verteidiger gegen alle, verliert jede angreifende Armee (Weiß 1 bis Schwarz 5); schrumpft ein Heer unter eine Schwelle, würfelt es ab dem nächsten Wurf mit der schwächeren Farbe. Greifen mehrere Spieler dasselbe Gebiet an, kämpfen sie gemeinsam gegen den Verteidiger, jede Armee mit eigenem Würfel; fällt das Gebiet, würfeln die überlebenden Angreifer untereinander um die Kriegsbeute. Die Tabelle lässt sich im Admin-Panel ändern. Angreifer und Verteidiger drücken für jeden Wurf „Würfeln“ (oder die Leertaste); gewürfelt wird, wenn beide bereit sind. Wer nicht rechtzeitig drückt oder getrennt ist, würfelt automatisch (Standard nach 8 Sekunden). Wer 10 Sekunden lang nicht würfelt, bei dem blinkt groß „ROLL JETZT!“; ist das automatische Würfeln kürzer eingestellt, blinkt es 3 Sekunden vorher. Der Angreifer kann jederzeit „Durchkämpfen“ (im Admin-Panel abschaltbar) oder „Rückzug“ wählen; beim Rückzug kehren die übrigen Armeen ins Startgebiet zurück.
 
@@ -299,6 +299,8 @@ Dazu kommen Schlachtlärm (Schwertklirren, vereinzelte Musketen und ab und zu ei
 
 <p align="center"><img src="docs/screenshots/einstellungen.jpg" alt="Einstellungsdialog für Ton, Sprecher, Schlachtlärm und Musik" width="70%"></p>
 
+Die Tasten **M** (Ton an/aus) und **+ / −** (Gesamtlautstärke) wirken überall, auch bei geschlossenem Dialog.
+
 Gleich daneben zeigt der Info-Knopf (ⓘ) die Version, den Autor und einen Link zur Projektseite auf GitHub. Die Versionsnummer kommt aus `client/package.json`.
 
 <p align="center"><img src="docs/screenshots/info.jpg" alt="Info-Dialog mit Version, Autor und Link zu GitHub" width="70%"></p>
@@ -306,6 +308,27 @@ Gleich daneben zeigt der Info-Knopf (ⓘ) die Version, den Autor und einen Link 
 **Eigene Musik:** Im Admin-Panel unter „Musik“ lädt der Admin eigene Stücke hoch (MP3, OGG, Opus, M4A, AAC, FLAC, WAV oder WebM, bis 100 MB je Datei, per Dateiauswahl oder Ziehen und Ablegen). Dort lassen sie sich anhören, umbenennen und löschen. Ein Stück lässt sich als **Siegesmusik** wählen: Es läuft einmal am Ende der Partie, sobald der Sieger feststeht, und nicht in der normalen Wiedergabeliste. Während der Partie spielt jeder Browser die Stücke in zufälliger Reihenfolge, auf Wunsch abwechselnd mit dem eingebauten Marsch; im Einstellungsdialog steht, was gerade läuft, und ein Knopf springt zum nächsten Stück. Die Dateien liegen im Musikordner des Servers (`RISILANKO_MUSIC_DIR`, im Container das Volume `music` unter `/app/music`) und überstehen Neustarts und Updates. Dateien, die man von Hand in den Ordner legt, nimmt der Server beim nächsten Start auf.
 
 <p align="center"><img src="docs/screenshots/admin-musik.jpg" alt="Admin-Panel mit hochgeladenen Musikstücken" width="80%"></p>
+
+### Tastenkürzel
+
+Der Einstellungsdialog listet auch alle Tastenkürzel; die Taste **?** (oder F1) öffnet ihn direkt dort.
+
+| Taste | Wirkung |
+|---|---|
+| Umschalt-Klick | Verstärken: alle übrigen Armeen aufs Gebiet setzen |
+| Strg-Klick | Verstärken: fünf Armeen setzen |
+| Rechtsklick / Umschalt-Rechtsklick | Verstärken: eine / alle Armeen zurücknehmen |
+| Umschalt-Klick aufs Ziel | Angriff, Vorstoß oder Verschieben mit allen verfügbaren Armeen, ohne Mengen-Dialog |
+| Enter | Befehle abgeben (im Mengen-Dialog: Zahl übernehmen, sie ist zum Eintippen schon markiert) |
+| Esc | Auswahl aufheben, Mengen-Dialog oder Nachschub-Übersicht schließen |
+| Leertaste | Würfeln oder Weiter |
+| K / R / B | Karten, Bericht, Bündnisse |
+| C | Feldpost |
+| M | Ton an oder aus |
+| + / − | Gesamtlautstärke um 10 % lauter oder leiser |
+| ? | Übersicht der Tastenkürzel |
+
+<p align="center"><img src="docs/screenshots/tastenkuerzel.jpg" alt="Tastenkürzel im Einstellungsdialog" width="70%"></p>
 
 ### Sprache
 

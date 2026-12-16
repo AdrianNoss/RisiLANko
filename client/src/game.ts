@@ -27,7 +27,7 @@ const MOVE_STAGE = 99;
 type Pick = 'attack' | 'surge' | 'move';
 type Board = Record<string, TerritoryState>;
 
-const PLACE_HELP = t('Klick auf ein eigenes Gebiet setzt eine Armee, Umschalt-Klick fünf. Rechtsklick nimmt eine zurück.');
+const PLACE_HELP = t('Klick auf ein eigenes Gebiet setzt eine Armee, Umschalt-Klick alle übrigen, Strg-Klick fünf. Rechtsklick nimmt eine zurück, Umschalt-Rechtsklick alle.');
 
 const SYMBOL_NAMES = { soldat: t('Soldat'), reiter: t('Reiter'), kanone: t('Kanone'), joker: t('Joker') } as const;
 
@@ -96,10 +96,16 @@ export class GameScreen {
       this.closeSupply();
       return;
     }
-    if (e.key === 'Escape' && (this.selected || this.pending.length) && !(e.target as HTMLElement | null)?.closest('input, textarea, select')) {
+    const inAmount = !!(e.target as HTMLElement | null)?.closest('.amount-dialog');
+    if (e.key === 'Escape' && (this.selected || this.pending.length) && (inAmount || !(e.target as HTMLElement | null)?.closest('input, textarea, select'))) {
       this.selected = null;
       this.pending = [];
       this.render();
+      return;
+    }
+    if (e.key === 'Enter' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && this.view && this.isPlanning() && !this.pending.length && !(e.target as HTMLElement | null)?.closest('input, textarea, select, button, a, dialog')) {
+      e.preventDefault();
+      this.submit();
       return;
     }
     if (e.code !== 'Space' || (e.target as HTMLElement | null)?.closest('input, textarea, select, button')) return;
@@ -285,7 +291,11 @@ export class GameScreen {
       shape.addEventListener('click', (e) => this.onTerritory(t.id, e as MouseEvent));
       shape.addEventListener('contextmenu', (e) => {
         e.preventDefault();
-        this.onTerritoryRight(t.id);
+        if (!(e as MouseEvent).shiftKey) this.onTerritoryRight(t.id);
+      });
+      // Umschalt-Rechtsklick über mousedown: Firefox schickt dafür kein contextmenu.
+      shape.addEventListener('mousedown', (e) => {
+        if (e.button === 2 && e.shiftKey) this.onTerritoryRight(t.id, true);
       });
       const token = document.createElementNS(SVG_NS, 'circle');
       token.setAttribute('cx', String(t.labelPos[0]));
@@ -570,7 +580,8 @@ export class GameScreen {
       const cap = this.reinforceCap();
       const here = this.draft.reinforce?.[id] ?? 0;
       const room = Math.min(this.budget() - this.placed(), cap > 0 ? cap - here : Infinity);
-      const n = Math.min(e.shiftKey ? 5 : 1, room);
+      // Umschalt: alle übrigen Armeen, Strg (Mac: Cmd): fünf.
+      const n = Math.min(e.shiftKey ? room : e.ctrlKey || e.metaKey ? 5 : 1, room);
       if (n <= 0) {
         if (cap > 0 && here >= cap) {
           this.error = t('Auf ein Gebiet passen in der Verstärkung höchstens {n} Armeen.', { n: cap });
@@ -593,7 +604,7 @@ export class GameScreen {
         return;
       }
       if (this.selectableTargets().has(id)) {
-        this.askAmount(this.selected, id);
+        this.askAmount(this.selected, id, e.shiftKey);
         return;
       }
     }
@@ -619,8 +630,8 @@ export class GameScreen {
     this.render();
   }
 
-  /** Öffnet die Armeenwahl für den Befehl vom gewählten Gebiet zum Ziel. */
-  private askAmount(from: string, to: string): void {
+  /** Öffnet die Armeenwahl für den Befehl vom gewählten Gebiet zum Ziel; all = gleich mit allen Armeen. */
+  private askAmount(from: string, to: string, all = false): void {
     const kind = this.pick();
     let max: number;
     let current: number | undefined;
@@ -637,10 +648,14 @@ export class GameScreen {
     if (max <= 0) return;
     this.pending = [{ kind, from, to, max, current }];
     this.selected = null;
+    if (all) {
+      this.confirmAmount(this.pending[0]!, max);
+      return;
+    }
     this.render();
   }
 
-  private onTerritoryRight(id: string): void {
+  private onTerritoryRight(id: string, all = false): void {
     if (!this.isPlanning()) return;
     if (!this.isPlacing()) {
       if (this.selected || this.pending.length) {
@@ -654,8 +669,10 @@ export class GameScreen {
     if (n <= 0) return;
     const before = this.draft.reinforce;
     const next = { ...before };
-    if (n === 1) delete next[id];
-    else next[id] = n - 1;
+    // Umschalt-Rechtsklick nimmt so viele zurück, wie noch frei sind.
+    const take = all ? Math.max(1, Math.min(n, this.rawFree(id))) : 1;
+    if (n <= take) delete next[id];
+    else next[id] = n - take;
     this.draft.reinforce = next;
     // Angriffe dürfen nicht mehr Armeen binden, als im Gebiet stehen.
     if (this.rawFree(id) < 0) {
@@ -1781,6 +1798,13 @@ export class GameScreen {
     const num = h('input', { type: 'number', min, max: String(p.max), value, class: 'amount', 'aria-label': t('Armeen') });
     range.addEventListener('input', () => (num.value = range.value));
     num.addEventListener('input', () => (range.value = num.value));
+    // Gleich eintippen und mit Enter übernehmen, Esc bricht ab.
+    requestAnimationFrame(() => {
+      if (num.isConnected && !document.activeElement?.closest('.amount-dialog, .chat-overlay, dialog')) {
+        num.focus();
+        num.select();
+      }
+    });
     return h(
       'form',
       {
