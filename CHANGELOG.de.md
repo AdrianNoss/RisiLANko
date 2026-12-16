@@ -8,6 +8,7 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 ## Unveröffentlicht
 
 ### Neu
+- Ewige Bestenliste: neben der Rangliste des Abends ein Reiter mit Siegen, Titeln „Feldherr/Rambo des Abends“ und Lieblingskarten über alle Abende. „Neuer Abend“ löscht sie nicht mehr mit.
 - Zu Beginn jeder Runde zeigt eine Übersicht alle Feldherren mit gehaltenen Gebieten, Kontinentbonus und Nachschub. Jeder klickt sie für sich weg.
 - Spielvariante „Nebel des Krieges“: Armeen sieht man nur in eigenen und benachbarten Gebieten. Der Gastgeber schaltet sie in der Lobby zu, das Admin-Panel gibt sie frei.
 

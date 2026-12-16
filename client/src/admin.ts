@@ -2,8 +2,8 @@ import { t, tServer } from './i18n.ts';
 import './style.css';
 import { $, h } from './dom.ts';
 import type { MapSummary } from './map.ts';
-import type { Leaderboard, LobbyState, SessionInfo } from './protocol.ts';
-import { leaderboardContent } from './leaderboard.ts';
+import type { HallOfFame, Leaderboard, LobbyState, SessionInfo } from './protocol.ts';
+import { hallContent, leaderboardContent } from './leaderboard.ts';
 import { DICE_NAMES, defaultDice, diceClass, type DiceRules } from './dice.ts';
 
 interface AdminMap extends MapSummary {
@@ -25,6 +25,7 @@ interface Overview {
   settings: Settings;
   music: MusicAdmin;
   leaderboard: Leaderboard;
+  hallOfFame: HallOfFame;
 }
 
 interface MusicTrack {
@@ -855,6 +856,7 @@ function leaderboardPanel(lb: Leaderboard): HTMLElement {
     { class: 'panel' },
     h('h2', {}, t('Rangliste des Abends')),
     h('p', { class: 'hint' }, t('Zählt alle entschiedenen Partien aller Sessions; Feldherren werden am Namen erkannt. Die Liste liegt im Datenordner des Servers (RISILANKO_DATA_DIR) und übersteht Neustarts.')),
+    h('p', { class: 'hint' }, t('„Neuer Abend“ schreibt die Titel „Feldherr des Abends“ und „Rambo des Abends“ in der ewigen Bestenliste gut, bevor die Rangliste leer wird.')),
     leaderboardContent(lb, { compact: true }),
     h(
       'div',
@@ -863,6 +865,25 @@ function leaderboardPanel(lb: Leaderboard): HTMLElement {
         'button',
         { type: 'button', disabled: !lb.games, onclick: () => void adminAction('DELETE', '/api/admin/leaderboard', t('Rangliste leeren und einen neuen Abend beginnen?')) },
         t('Neuer Abend: Rangliste leeren'),
+      ),
+    ),
+  );
+}
+
+function hallOfFamePanel(hf: HallOfFame): HTMLElement {
+  return h(
+    'section',
+    { class: 'panel' },
+    h('h2', {}, t('Ewige Bestenliste')),
+    h('p', { class: 'hint' }, t('Siege, Rambo-Titel und Lieblingskarten über alle Abende. Übersteht „Neuer Abend“ und Neustarts (bestenliste.json im Datenordner).')),
+    hallContent(hf, { compact: true }),
+    h(
+      'div',
+      { class: 'row' },
+      h(
+        'button',
+        { type: 'button', disabled: !hf.games, onclick: () => void adminAction('DELETE', '/api/admin/halloffame', t('Ewige Bestenliste mit allen Abenden endgültig löschen?')) },
+        t('Ewige Bestenliste löschen'),
       ),
     ),
   );
@@ -889,6 +910,7 @@ function renderOverview(o: Overview): void {
       mapsPanel(o),
       musicPanel(o.music),
       leaderboardPanel(o.leaderboard),
+      hallOfFamePanel(o.hallOfFame),
       internalPanel(o.internal),
       settingsBlock(t('Server'), t('Grenzen für Sessions. Ton und Sprecher stellt jeder selbst im Einstellungsdialog ein.'), limits.fields, limits.save),
     ),

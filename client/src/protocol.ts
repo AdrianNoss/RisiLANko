@@ -346,6 +346,42 @@ export interface Leaderboard {
   players: LeaderEntry[];
 }
 
+/** Feldherr in der ewigen Bestenliste über alle Abende. */
+export interface FameEntry {
+  name: string;
+  evenings: number;
+  games: number;
+  wins: number;
+  conquered: number;
+  kills: number;
+  eliminated: number;
+  rambos: number;
+  bestRambo: number;
+  bestRamboWhere?: string;
+  bestRamboWhereEn?: string;
+  /** Titel „Feldherr des Abends“ und „Rambo des Abends“, laufender Abend eingerechnet */
+  generalTitles: number;
+  ramboTitles: number;
+  /** Partien je Karten-ID */
+  maps?: Record<string, number>;
+}
+
+export interface FameMap {
+  id: string;
+  name: string;
+  nameEn?: string;
+  games: number;
+}
+
+export interface HallOfFame {
+  since?: string;
+  games: number;
+  evenings: number;
+  players: FameEntry[];
+  /** Meistgespielte zuerst */
+  maps: FameMap[];
+}
+
 /** Stand am Ende einer Runde; Listen nach players geordnet, Runde 0 = nach der Verteilphase. */
 export interface RoundStats {
   round: number;
