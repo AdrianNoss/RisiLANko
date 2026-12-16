@@ -48,6 +48,7 @@ type GameSettings struct {
 	AllowRounds  bool `json:"allowRounds"`
 	AllowMission bool `json:"allowMission"`
 	AllowTeams   bool `json:"allowTeams"`
+	AllowFog     bool `json:"allowFog"`
 	// KI-Gegner in der Lobby erlaubt
 	AllowBots bool `json:"allowBots"`
 	// Rundenlimit in der Lobby
@@ -101,6 +102,7 @@ func gameSettingsFrom(t Timing, rules game.Rules, a lobby.Allowed) GameSettings 
 		AllowRounds:      a.Rounds,
 		AllowMission:     a.Mission,
 		AllowTeams:       a.Teams,
+		AllowFog:         a.Fog,
 		AllowBots:        a.Bots,
 		RoundMin:         a.RoundMin,
 		RoundMax:         a.RoundMax,
@@ -208,7 +210,7 @@ func (s *Server) applyLocked(v Settings) {
 	if v.Dice != nil {
 		s.rules.Dice = *v.Dice
 	}
-	s.allowed = lobby.Allowed{Rounds: v.AllowRounds, Mission: v.AllowMission, Teams: v.AllowTeams, Bots: v.AllowBots, RoundMin: v.RoundMin, RoundMax: v.RoundMax, RoundDefault: v.RoundDefault}
+	s.allowed = lobby.Allowed{Rounds: v.AllowRounds, Mission: v.AllowMission, Teams: v.AllowTeams, Fog: v.AllowFog, Bots: v.AllowBots, RoundMin: v.RoundMin, RoundMax: v.RoundMax, RoundDefault: v.RoundDefault}
 	s.cfg.MaxSessions = v.MaxSessions
 	s.cfg.SessionIdle = time.Duration(v.SessionIdleMinutes) * time.Minute
 	s.cfg.LobbyGrace = time.Duration(v.LobbyGraceSeconds) * time.Second
@@ -287,7 +289,7 @@ func (r *Room) applySettings(timing Timing, rules game.Rules, allowed lobby.Allo
 // --- Voreinstellungen ---
 
 func defaultAllowed() lobby.Allowed {
-	return lobby.Allowed{Rounds: true, Mission: true, Teams: true, RoundMin: lobby.MinRoundLimit, RoundMax: lobby.MaxRoundLimit, RoundDefault: lobby.DefaultRoundLimit}
+	return lobby.Allowed{Rounds: true, Mission: true, Teams: true, Fog: true, RoundMin: lobby.MinRoundLimit, RoundMax: lobby.MaxRoundLimit, RoundDefault: lobby.DefaultRoundLimit}
 }
 
 // builtinPresets sind fest eingebaut und lassen sich nicht löschen.

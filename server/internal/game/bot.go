@@ -437,6 +437,7 @@ func (g *Game) botPlan(p *Player, pr botProfile) Orders {
 
 	// Vorstöße: aus einem Ziel mit großer Übermacht gleich weiter.
 	if pr.surges {
+		vis := g.Visible(p.ID)
 		for _, a := range o.Attacks {
 			if len(o.Surges) >= g.Rules.MaxSurges {
 				break
@@ -447,7 +448,7 @@ func (g *Game) botPlan(p *Player, pr botProfile) Orders {
 				if _, done := attacked[next]; done || !g.hostile(p.ID, next) || g.Territories[next].Owner == p.ID {
 					continue
 				}
-				if left < 2*g.Territories[next].Armies+2 {
+				if left < 2*g.botArmies(vis, next)+2 {
 					continue
 				}
 				if v := g.targetValue(p.ID, next, pr); v > bestValue {

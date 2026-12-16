@@ -362,7 +362,9 @@ export class GameScreen {
       // Hervorgehobene Gebiete nach vorn, damit Nachbarn ihren Rand nicht verdecken
       if (shape.matches('.selected, .target, .fighting, .blink') && shape.nextElementSibling) shape.parentNode?.appendChild(shape);
       const label = svg.querySelector<SVGTextElement>(`text.army-count[data-territory="${t.id}"]`);
-      if (label) label.textContent = String(st.armies);
+      if (label) label.textContent = st.hidden ? '?' : String(st.armies);
+      shape.classList.toggle('fog', !!st.hidden);
+      token?.classList.toggle('fog', !!st.hidden);
       const plus = svg.querySelector<SVGTextElement>(`text[data-plus="${t.id}"]`);
       const add = planning ? (this.draft.reinforce?.[t.id] ?? 0) : 0;
       if (plus) plus.textContent = add > 0 ? `+${add}` : '';
@@ -792,7 +794,7 @@ export class GameScreen {
 
   private apply(ev: GameEvent): void {
     const pb = this.playback!;
-    for (const c of ev.changes ?? []) pb.board[c.territory] = { owner: c.owner, armies: c.armies };
+    for (const c of ev.changes ?? []) pb.board[c.territory] = { owner: c.owner, armies: c.armies, hidden: c.hidden };
   }
 
   private step(): void {
@@ -1614,7 +1616,7 @@ export class GameScreen {
       ...this.view.players.map((raw) => {
         const p = stats(raw);
         const color = colorById(p.color);
-        const detail = p.eliminated ? t('ausgeschieden') : t('{g} G · {a} A · +{i} · {k} K', { g: p.territories, a: p.armies, i: p.income, k: p.cards }) + (rounds ? t(' · {n} P', { n: raw.score }) : '');
+        const detail = p.eliminated ? t('ausgeschieden') : t('{g} G · {a} A · +{i} · {k} K', { g: p.territories, a: p.armiesHidden ? '?' : p.armies, i: p.income, k: p.cards }) + (rounds ? t(' · {n} P', { n: raw.score }) : '');
         const team = p.team && this.view.variant?.teams ? ` · ${teamName(p.team)}` : '';
         const pact = p.id !== this.playerId() && !p.eliminated ? this.pactWith(p.id) : undefined;
         const pactText = pact ? this.pactSpan(pact, true) : '';
@@ -1643,10 +1645,12 @@ export class GameScreen {
     if (!pb) return p;
     let territories = 0;
     let armies = 0;
+    let armiesHidden = !!p.armiesHidden;
     for (const st of Object.values(pb.board)) {
       if (st.owner === p.id) {
         territories++;
         armies += st.armies;
+        armiesHidden ||= !!st.hidden;
       }
     }
     const pendingCards = (this.view.events ?? []).slice(pb.index).filter((e) => e.kind === 'card' && e.player === p.id).length;
@@ -1654,7 +1658,7 @@ export class GameScreen {
     // Punkte fürs Rundenlimit: Gebiete plus doppelter Bonus gehaltener Kontinente.
     let score = territories;
     for (const [id, owner] of this.continentsHeld(pb.board)) if (owner === p.id) score += 2 * (this.map?.continents.find((c) => c.id === id)?.bonus ?? 0);
-    return { ...p, territories, armies, score, cards: p.cards - pendingCards, eliminated: p.eliminated && !pendingOut };
+    return { ...p, territories, armies, armiesHidden, score, cards: p.cards - pendingCards, eliminated: p.eliminated && !pendingOut };
   }
 
   /** Beamer: öffentlich bekannte Pakte eines Feldherrn als Text. */

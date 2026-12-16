@@ -12,6 +12,7 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 - Hall of fame: next to tonight's leaderboard, a tab with wins, "General/Rambo of the night" titles and favourite maps across all nights. "New night" no longer loses them.
 - At the start of every round an overview shows all generals with territories held, continent bonus and reinforcements. Everyone closes it for themselves.
 - Keyboard shortcuts: Shift-click on the target plans an attack, surge or move with all armies at once, Enter submits orders, M toggles sound, + and − change the master volume, ? lists all shortcuts in the settings dialog. The amount dialog selects the number for typing.
+- Game variant "Fog of war": armies are only visible in your own and neighbouring territories. The host turns it on in the lobby, the admin panel allows it.
 
 ### Changed
 - AI opponents stay ready when the host changes the map or game variant. Before, the match could no longer be started afterwards.

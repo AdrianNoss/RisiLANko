@@ -518,6 +518,7 @@ function renderVariant(lobby: LobbyState): void {
     const parts: string[] = [MODE_NAMES[v.mode] ?? v.mode];
     if (v.mode === 'rounds') parts[0] += t(' ({n} Runden)', { n: v.roundLimit });
     if (v.teams) parts.push(t('in Teams'));
+    if (v.fog) parts.push(t('im Nebel des Krieges'));
     return parts.join(', ');
   };
   const explain: Record<VictoryMode, string> = {
@@ -527,6 +528,7 @@ function renderVariant(lobby: LobbyState): void {
   };
   const hints = [explain[v.mode]];
   if (v.teams) hints.push(t('Teams gewinnen gemeinsam, greifen sich nicht an und dürfen Armeen ins Teamgebiet verschieben.'));
+  if (v.fog) hints.push(t('Nebel des Krieges: Armeen sieht man nur in eigenen und benachbarten Gebieten, Kämpfe sehen alle.'));
   if (lobby.hostId !== state.playerId) {
     box.replaceChildren(h('p', {}, describe()), h('p', { class: 'hint' }, hints.join(' ')));
     return;
@@ -551,9 +553,12 @@ function renderVariant(lobby: LobbyState): void {
   });
   const teams = h('input', { type: 'checkbox', disabled: v.mode === 'mission', onchange: (e: Event) => send({ teams: (e.target as HTMLInputElement).checked }) });
   teams.checked = v.teams;
+  const fog = h('input', { type: 'checkbox', onchange: (e: Event) => send({ fog: (e.target as HTMLInputElement).checked }) });
+  fog.checked = !!v.fog;
   box.replaceChildren(
     h('div', { class: 'variant-row' }, mode, v.mode === 'rounds' ? h('label', {}, rounds, t(' Runden')) : null),
     lobby.allowed.teams ? h('label', { class: 'variant-row', title: v.mode === 'mission' ? t('Missionen gibt es nur ohne Teams') : '' }, teams, t(' In Teams spielen')) : '',
+    lobby.allowed.fog || v.fog ? h('label', { class: 'variant-row' }, fog, t(' Nebel des Krieges')) : '',
     h('p', { class: 'hint' }, hints.join(' ')),
   );
 }

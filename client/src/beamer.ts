@@ -206,7 +206,7 @@ export class Ranking {
               opts.planning && !p.eliminated && !p.offline ? h('span', { class: `ready-chip${p.submitted ? ' yes' : ''}`, title: p.submitted ? t('Hat den Zug beendet') : t('Plant noch') }, p.submitted ? '✓' : '…') : '',
             ),
             h('span', { class: 'beamer-rank-num' }, p.eliminated ? '–' : String(p.territories), diff ? h('i', { class: diff > 0 ? 'up' : 'down' }, diff > 0 ? `▲${diff}` : `▼${-diff}`) : ''),
-            h('span', { class: 'beamer-rank-num' }, p.eliminated ? '–' : String(p.armies)),
+            h('span', { class: 'beamer-rank-num' }, p.eliminated ? '–' : p.armiesHidden ? '?' : String(p.armies)),
             opts.rounds ? h('span', { class: 'beamer-rank-num beamer-rank-score' }, p.eliminated ? '–' : String(p.score)) : '',
           );
         }),

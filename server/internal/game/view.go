@@ -8,9 +8,11 @@ type PublicPlayer struct {
 	Cards       int    `json:"cards"`
 	Territories int    `json:"territories"`
 	Armies      int    `json:"armies"`
-	Income      int    `json:"income"`
-	Eliminated  bool   `json:"eliminated"`
-	Submitted   bool   `json:"submitted"`
+	// Nebel des Krieges: die Gesamtzahl der Armeen ist verborgen.
+	ArmiesHidden bool `json:"armiesHidden,omitempty"`
+	Income       int  `json:"income"`
+	Eliminated   bool `json:"eliminated"`
+	Submitted    bool `json:"submitted"`
 	// Punktzahl fürs Rundenlimit
 	Score int `json:"score"`
 	Team  int `json:"team,omitempty"`
@@ -37,18 +39,18 @@ type Private struct {
 
 // View ist die Ansicht einer Partie für einen Spieler oder Zuschauer.
 type View struct {
-	Phase       Phase                     `json:"phase"`
-	Round       int                       `json:"round"`
-	MapID       string                    `json:"mapId"`
-	Players     []PublicPlayer            `json:"players"`
-	Territories map[string]TerritoryState `json:"territories"`
-	Winner      string                    `json:"winner,omitempty"`
-	Winners     []string                  `json:"winners,omitempty"`
-	Variant     Variant                   `json:"variant"`
+	Phase       Phase                    `json:"phase"`
+	Round       int                      `json:"round"`
+	MapID       string                   `json:"mapId"`
+	Players     []PublicPlayer           `json:"players"`
+	Territories map[string]TerritoryView `json:"territories"`
+	Winner      string                   `json:"winner,omitempty"`
+	Winners     []string                 `json:"winners,omitempty"`
+	Variant     Variant                  `json:"variant"`
 	// Für den Rückblick: Stand vor der Auflösung und ihre Schritte.
-	Before map[string]TerritoryState `json:"before,omitempty"`
-	Events []Event                   `json:"events,omitempty"`
-	You    *Private                  `json:"you,omitempty"`
+	Before map[string]TerritoryView `json:"before,omitempty"`
+	Events []Event                  `json:"events,omitempty"`
+	You    *Private                 `json:"you,omitempty"`
 	// Laufender Kampf während der Auflösung
 	Live *LiveBattle `json:"live,omitempty"`
 	// Spielregeln, die der Client zur Vorschau braucht.
@@ -83,13 +85,12 @@ type ClientRules struct {
 // Spieler und fremde Karten bleiben verborgen.
 func (g *Game) ViewFor(playerID string) View {
 	v := View{
-		Phase:       g.Phase,
-		Round:       g.Round,
-		MapID:       g.Map.ID,
-		Territories: g.snapshot(),
-		Winner:      g.Winner,
-		Winners:     g.Winners,
-		Variant:     g.Variant,
+		Phase:   g.Phase,
+		Round:   g.Round,
+		MapID:   g.Map.ID,
+		Winner:  g.Winner,
+		Winners: g.Winners,
+		Variant: g.Variant,
 		Rules: ClientRules{
 			SetSoldiers: g.Rules.SetSoldiers, SetRiders: g.Rules.SetRiders, SetCannons: g.Rules.SetCannons,
 			SetMixed: g.Rules.SetMixed, TerritoryBonus: g.Rules.TerritoryBonus, MaxSurges: g.Rules.MaxSurges, ReinforceCap: g.Rules.ReinforceCap, MinReinforcement: g.Rules.MinReinforcement,
@@ -104,7 +105,15 @@ func (g *Game) ViewFor(playerID string) View {
 	v.Pacts = g.visiblePacts(playerID)
 	v.Breaches = append([]Breach{}, g.Breaches...)
 	if g.Phase == PhaseResolving || g.Phase == PhaseReview || g.Phase == PhaseMove || g.Phase == PhaseFinished {
-		v.Before, v.Events, v.Live = g.Before, g.Events, g.Live
+		v.Events, v.Live = g.Events, g.Live
+	}
+	vis := g.Visible(playerID)
+	v.Territories = boardView(g.snapshot(), vis)
+	if g.Phase == PhaseResolving || g.Phase == PhaseReview || g.Phase == PhaseMove || g.Phase == PhaseFinished {
+		v.Before = boardView(g.Before, vis)
+	}
+	if vis != nil {
+		v.Events = fogEvents(v.Events, vis)
 	}
 	for _, p := range g.Players {
 		pp := PublicPlayer{
@@ -115,6 +124,9 @@ func (g *Game) ViewFor(playerID string) View {
 		}
 		if g.Phase == PhaseFinished {
 			pp.Mission = p.Mission
+		}
+		if vis != nil && !g.allied(playerID, p.ID) {
+			pp.Armies, pp.ArmiesHidden = 0, true
 		}
 		if !p.Eliminated {
 			pp.Income = g.Reinforcement(p.ID)

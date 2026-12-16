@@ -31,7 +31,7 @@
 - **Up to 10 generals** per match, any number of matches at once on one server
 - **Four parchment maps:** "Earth" with 60 territories on 7 continents, plus as a bonus "Germany" with 64 territories in 9 regions, "Saarland" with 50 municipalities in 6 districts and "Mainzweiler and Surroundings" with 38 villages in 7 regions, each with region bonuses, its own secret missions, zoom and pan
 - **Battle view for everyone:** a small 3D diorama with wooden figures, colour dice, a roll button and retreat
-- **Game variants:** world domination, round limit with points, secret missions, teams
+- **Game variants:** world domination, round limit with points, secret missions, teams, fog of war
 - **AI opponents in three levels:** "Stroll", "Challenging" and "Rampage" fill empty seats, enabled in the admin panel
 - **Match summary:** ranking and charts of territories, armies, reinforcements, losses and conquests for everyone
 - **Save and continue matches:** The host pauses a long match and it continues the next night, even after a server restart
@@ -206,6 +206,10 @@ The host picks the victory condition in the lobby and whether to play in teams. 
 | Secret mission | whoever completes their secret goal first (hold territories, hold strong territories, rule two continents, defeat an opponent or complete a map mission such as "The Hanseatic League"); if several complete it in the same round, the one with more territories wins. If the target opponent is eliminated by someone else, there is a replacement goal. Goal sizes depend on the number of players. |
 | Teams (in addition, up to 5 teams) | teams win together, don't attack each other and may move armies into team territory; with a round limit the team scores are added up. Cannot be combined with secret missions. |
 
+**Fog of war** (in addition, combines with every variant): everyone sees the armies only in their own territories and the neighbouring ones, in a team game also those of the team mates. Who owns a territory stays visible for everyone; hidden territories appear paler with a "?" instead of the army count, and the general bar shows "? A" for opponents. Battles are still shown to everyone, afterwards the fog closes again. The server only sends each player what they may see, so nobody can peek in the browser. Spectators and the beamer screen see no armies (so nobody can look it up on the big screen); when the match is over the fog lifts. AI opponents respect the fog as well.
+
+<p align="center"><img src="docs/screenshots/en/nebel.jpg" alt="Fog of war: far territories are pale and show a question mark instead of their armies" width="90%"></p>
+
 ### Bonus maps: Germany, Saarland and Mainzweiler
 
 Besides "Earth", the host can pick three more maps in the lobby. **Germany** splits the 16 states into 64 territories made of whole districts (Schleswig, Ruhr, Allgäu, …) and 9 regions with a bonus. **Saarland** is played on 50 territories, one per municipality (Ensdorf and Bous as well as Quierschied and Friedrichsthal are merged); its 6 districts are the regions. **Mainzweiler and Surroundings** zooms right in: 38 villages around Mainzweiler near Ottweiler, from Bliesen to Neunkirchen and from Eppelborn to Lautenbach, each with a dot at its village centre, in 7 regions such as Ill Valley, Mining Country or St. Wendel Country.
@@ -365,7 +369,7 @@ Battle noise, muskets, cannons and music are generated in the browser; screams a
 At `/admin` the admin sets up everything for the night. Every block has its own save button. Everything saved goes into `einstellungen.json` in the data folder (`RISILANKO_DATA_DIR`) and survives restarts.
 
 - **Presets:** built in are "Standard", "Quick game" (90 s per phase, auto-roll after 5 s, small battles under 5 armies without a button, round limit 8) and "Long evening" (300 s per phase, no limit for confirmations, round limit 20). You can save the current state as your own preset, then load, overwrite, rename or delete it.
-- **Game variants:** round limit, secret missions, teams, AI opponents and alliances on or off, alliances public or secret; range and default of the round limit; which mission types are dealt (including the map missions of Germany, Saarland and Mainzweiler) and how big the goals are.
+- **Game variants:** round limit, secret missions, teams, fog of war, AI opponents and alliances on or off, alliances public or secret; range and default of the round limit; which mission types are dealt (including the map missions of Germany, Saarland and Mainzweiler) and how big the goals are.
 - **Game rules:** armies per card set, territory bonus, forced trade-in, minimum reinforcements, reinforcement limit, surges per round and starting armies per number of players. Applies from the next match.
 - **Times and battle flow:** phase times, auto-roll, small battles, confirmations, fight it out; under "Advanced" replay, flash time and pause after battle announcements.
 - **Colour dice:** sides per pip, army thresholds and losses per colour.

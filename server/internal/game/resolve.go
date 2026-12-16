@@ -85,6 +85,7 @@ type Change struct {
 	Territory string `json:"territory"`
 	Owner     string `json:"owner"`
 	Armies    int    `json:"armies"`
+	Hidden    bool   `json:"hidden,omitempty"`
 }
 
 // force ist eine Angriffsarmee im Feld: alle Angriffe eines Spielers auf

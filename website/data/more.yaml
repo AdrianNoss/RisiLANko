@@ -1,7 +1,7 @@
 # Kleinere Funktionen als Karten ohne Bild.
 - icon: flag
   title: { de: "Spielvarianten", en: "Game variants" }
-  text: { de: "Weltherrschaft, Rundenlimit mit Punkten, geheime Missionen, Teams.", en: "World domination, round limit with points, secret missions, teams." }
+  text: { de: "Weltherrschaft, Rundenlimit mit Punkten, geheime Missionen, Teams, Nebel des Krieges.", en: "World domination, round limit with points, secret missions, teams, fog of war." }
 - icon: cards
   title: { de: "Nachschubkarten", en: "Reinforcement cards" }
   text: { de: "Soldat, Reiter, Kanone und Joker. Sätze bringen 4, 6, 8 oder 10 Armeen.", en: "Soldier, rider, cannon and joker. Sets bring 4, 6, 8 or 10 armies." }

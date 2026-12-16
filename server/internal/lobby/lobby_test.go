@@ -229,3 +229,19 @@ func TestRoundLimitRange(t *testing.T) {
 		t.Fatalf("auf 8 begrenzt erwartet: %d", l.State().Variant.RoundLimit)
 	}
 }
+
+func TestFogVariant(t *testing.T) {
+	l := newLobby()
+	a := joined(t, l, "Anna")
+	must(t, l.SetVariant(a.PlayerID, Variant{Mode: "world", Fog: true}))
+	if !l.State().Variant.Fog {
+		t.Fatal("Nebel des Krieges müsste gewählt sein")
+	}
+	l.SetAllowed(Allowed{Rounds: true, Teams: true})
+	if l.State().Variant.Fog {
+		t.Fatal("abgeschalteter Nebel fällt weg")
+	}
+	if err := l.SetVariant(a.PlayerID, Variant{Mode: "world", Fog: true}); err == nil {
+		t.Fatal("Nebel ist im Admin-Panel abgeschaltet und müsste abgelehnt werden")
+	}
+}
