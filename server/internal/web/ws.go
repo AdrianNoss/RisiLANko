@@ -20,8 +20,13 @@ const sendBuffer = 32
 // serve führt eine WebSocket-Verbindung in diesem Raum, bis sie endet.
 // hello ist die bereits gelesene erste Nachricht.
 func (s *Room) serve(ctx context.Context, cancel context.CancelFunc, conn *websocket.Conn, hello clientMessage) {
-	session := s.lobby.Connect(hello.Token)
-	c := &client{playerID: session.PlayerID, send: make(chan []byte, sendBuffer), kick: cancel}
+	// Der Beamer meldet sich nie in der Lobby an: Er bekommt keine Spieler-ID
+	// und damit nur die Zuschauersicht, auch wenn im Browser ein Token liegt.
+	var session lobby.Session
+	if !hello.Watch {
+		session = s.lobby.Connect(hello.Token)
+	}
+	c := &client{playerID: session.PlayerID, watch: hello.Watch, send: make(chan []byte, sendBuffer), kick: cancel}
 	c.send <- mustJSON(welcomeMsg{T: "welcome", PlayerID: session.PlayerID, Token: session.Token, Name: session.Name, Session: s.info()})
 
 	s.mu.Lock()
@@ -49,7 +54,9 @@ func (s *Room) serve(ctx context.Context, cancel context.CancelFunc, conn *webso
 		s.idleSince = time.Now()
 	}
 	s.mu.Unlock()
-	s.lobby.Disconnect(c.playerID)
+	if !c.watch {
+		s.lobby.Disconnect(c.playerID)
+	}
 	s.broadcastLobby()
 	s.playerConnectionChanged()
 	conn.Close(websocket.StatusNormalClosure, "")
@@ -93,6 +100,10 @@ func writeLoop(ctx context.Context, cancel context.CancelFunc, conn *websocket.C
 }
 
 func (s *Room) handleMessage(c *client, msg clientMessage) {
+	if c.watch {
+		s.sendTo(c, mustJSON(errorMsg{T: "error", Message: "Der Beamer schaut nur zu."}))
+		return
+	}
 	var err error
 	switch msg.T {
 	case "join":

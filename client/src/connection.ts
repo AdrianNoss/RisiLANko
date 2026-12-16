@@ -20,6 +20,9 @@ export class Connection {
     private readonly session: string,
     private readonly onMessage: (msg: ServerMessage) => void,
     private readonly onStatus: (status: ConnectionStatus) => void,
+    /** Beamer: schaut nur zu, schickt kein Token und speichert keins, damit
+     * er im selben Browser nicht den Platz eines Feldherrn übernimmt. */
+    private readonly watch = false,
   ) {}
 
   connect(): void {
@@ -34,13 +37,14 @@ export class Connection {
       this.onStatus('verbunden');
       this.send({
         t: 'hello',
-        token: localStorage.getItem(tokenKey(this.session)) ?? undefined,
+        token: this.watch ? undefined : (localStorage.getItem(tokenKey(this.session)) ?? undefined),
         access: localStorage.getItem(accessKey(this.session)) ?? undefined,
+        ...(this.watch ? { watch: true } : {}),
       });
     });
     ws.addEventListener('message', (event) => {
       const msg = JSON.parse(String(event.data)) as ServerMessage;
-      if (msg.t === 'welcome') localStorage.setItem(tokenKey(this.session), msg.token);
+      if (msg.t === 'welcome' && !this.watch) localStorage.setItem(tokenKey(this.session), msg.token);
       if (msg.t === 'denied') {
         this.stopped = true;
         if (msg.reason === 'password') localStorage.removeItem(accessKey(this.session));

@@ -66,6 +66,8 @@ func createSession(t *testing.T, ts *testSrv, name, password string) map[string]
 type wsClient struct {
 	t    *testing.T
 	conn *websocket.Conn
+	// Token aus dem letzten welcome
+	token string
 }
 
 func dial(t *testing.T, ts *testSrv, token string) *wsClient {
@@ -75,6 +77,11 @@ func dial(t *testing.T, ts *testSrv, token string) *wsClient {
 
 func dialSession(t *testing.T, ts *testSrv, session, access, token string) *wsClient {
 	t.Helper()
+	return dialHello(t, ts, session, map[string]any{"t": "hello", "token": token, "access": access})
+}
+
+func dialHello(t *testing.T, ts *testSrv, session string, hello map[string]any) *wsClient {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(ts.URL, "http")+"/ws?session="+session, nil)
@@ -82,8 +89,8 @@ func dialSession(t *testing.T, ts *testSrv, session, access, token string) *wsCl
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { conn.CloseNow() })
-	c := &wsClient{t, conn}
-	c.send(map[string]any{"t": "hello", "token": token, "access": access})
+	c := &wsClient{t: t, conn: conn}
+	c.send(hello)
 	return c
 }
 
@@ -107,6 +114,9 @@ func (c *wsClient) next(typ string) map[string]any {
 		}
 		var m map[string]any
 		_ = json.Unmarshal(data, &m)
+		if tok, ok := m["token"].(string); ok && m["t"] == "welcome" {
+			c.token = tok
+		}
 		if m["t"] == typ {
 			return m
 		}

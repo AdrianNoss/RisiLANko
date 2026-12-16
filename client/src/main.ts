@@ -10,6 +10,7 @@ import { installGlobalKeys, settingsButton } from './settingsdialog.ts';
 import { easterEgg } from './sound.ts';
 import { renderGone, renderPasswordGate, renderServerGate, sessionUrl, startHome } from './home.ts';
 import { loadMapInto } from './mapview.ts';
+import { beamerButton, beamerCorner, beamerStart, isBeamer, renderBeamerLobby } from './beamer.ts';
 import type { BotLevel, Gate, GameView, LobbyState, SaveInfo, ServerMessage, SessionInfo, Variant, VictoryMode } from './protocol.ts';
 
 /** Session aus der Adresse /s/<id>; leer = Startseite mit allen Sessions. */
@@ -37,10 +38,15 @@ const state = {
 let screen: GameScreen | null = null;
 let chat: ChatOverlay | null = null;
 
-const conn = new Connection(sessionId, handleMessage, (status) => {
-  state.status = status;
-  renderStatus();
-});
+const conn = new Connection(
+  sessionId,
+  handleMessage,
+  (status) => {
+    state.status = status;
+    renderStatus();
+  },
+  isBeamer,
+);
 
 function handleMessage(msg: ServerMessage): void {
   switch (msg.t) {
@@ -125,6 +131,7 @@ function renderSessionChip(): void {
       },
       `/s/${s.id}`,
     ),
+    isBeamer ? '' : beamerButton(s.id),
   );
 }
 
@@ -150,6 +157,10 @@ function render(): void {
     } else {
       renderGone(main, state.denied.message ? tServer(state.denied.message) : t('Diese Session gibt es nicht mehr. Leere Sessions verschwinden nach einer Weile.'));
     }
+    return;
+  }
+  if (isBeamer) {
+    renderBeamer(main);
     return;
   }
   renderChatOverlay();
@@ -179,6 +190,22 @@ function render(): void {
   renderVariant(state.lobby);
   renderSaves(state.lobby);
   void renderMap(state.lobby);
+}
+
+/** Beamer: Partie als Zuschauer in groß, vorher wer beitritt und welche Karte. */
+function renderBeamer(main: HTMLElement): void {
+  if (state.game) {
+    if (!screen) screen = new GameScreen(main, conn, () => state.playerId, true);
+    if (state.lobby) screen.setLobby(state.lobby);
+    screen.update(state.game, state.deadline, state.gate, state.noBlitz);
+    return;
+  }
+  if (screen) {
+    screen.destroy();
+    screen = null;
+    main.replaceChildren();
+  }
+  renderBeamerLobby(main, state.lobby, state.session);
 }
 
 /** Gespeicherte Partien: Der Gastgeber setzt eine fort oder löscht sie. */
@@ -547,7 +574,12 @@ installGlobalKeys();
 const footerLink = document.querySelector('.footer a');
 if (footerLink) footerLink.textContent = t('Admin-Panel');
 
-if (sessionId) {
+if (sessionId && isBeamer) {
+  document.body.classList.add('beamer');
+  document.body.append(beamerCorner([settingsButton()]), beamerStart(() => undefined));
+  render();
+  conn.connect();
+} else if (sessionId) {
   render();
   conn.connect();
 } else {

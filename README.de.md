@@ -36,6 +36,7 @@
 - **Auswertung nach der Partie:** Rangliste und Grafen über Gebiete, Armeen, Nachschub, Verluste und Eroberungen für alle
 - **Partie speichern und fortsetzen:** Der Gastgeber unterbricht eine lange Partie, am nächsten Abend geht sie weiter, auch nach einem Neustart des Servers
 - **Rangliste des Abends:** Siege, Eroberungen und Titel wie „Rambo des Abends“ über alle Partien, bleibt über Neustarts erhalten
+- **Beamer-Modus:** Zuschauerbild für den Beamer mit großer Karte, Kämpfen, Ansagen und Live-Rangliste, ohne Geheimes zu verraten
 - **Ewige Bestenliste:** Siege, Rambo-Titel und Lieblingskarten über alle Abende hinweg
 - **Feldpost:** Chat an alle, ans Team oder privat, als einfahrbares Fenster
 - **Bündnisse:** Waffenstillstand zwischen zwei Feldherren für ein paar Runden, öffentlich oder geheim; wer ihn bricht, steht für alle sichtbar als Paktbrecher da
@@ -284,6 +285,23 @@ Neben „Heute Abend“ zeigt die Rangliste den Reiter **Ewige Bestenliste**. Si
 Die Liste liegt als `bestenliste.json` im Datenordner neben der Rangliste. Beim ersten Start mit dieser Version wird ein schon laufender Abend übernommen. Im Admin-Panel löscht „Ewige Bestenliste löschen“ sie nach einer Rückfrage.
 
 <p align="center"><img src="docs/screenshots/bestenliste.jpg" alt="Ewige Bestenliste mit Rekordsieger, Ewigem Rambo und Lieblingskarte" width="90%"></p>
+
+### Beamer-Modus
+
+Für den Beamer oder einen großen Fernseher im Raum: „Beamer“ in der App-Leiste neben dem Session-Link öffnet die Session in einem neuen Fenster als Zuschauerbild (Adresse `/s/<code>?beamer`). Ein Klick auf „Vollbild mit Ton starten“ schaltet auf Vollbild und erlaubt Sprecher und Kampflärm (Browser spielen Ton erst nach einem Klick); F schaltet das Vollbild um.
+
+Vor der Partie zeigt der Beamer den Link zum Mitspielen, die Feldherren auf ihren Plätzen und die Karte. Während der Partie füllt die Karte das Bild. Rechts steht eine große Live-Rangliste: Platz, Gebiete und Armeen (beim Rundenlimit auch Punkte), die Gebiete seit Rundenbeginn als Pfeil, gehaltene Kontinente, öffentliche Pakte und während der Planung, wer fertig ist. Wer auf- oder absteigt, gleitet an den neuen Platz. Jeder Kampf öffnet die Kampfansicht, der Sprecher sagt Phasen und Kämpfe an, die Nachschub-Übersicht schließt sich nach 15 Sekunden von selbst, und am Ende kommen Siegesfeier und Auswertung.
+
+Der Beamer zeigt nur, was alle sehen: keine Karten, keine geplanten Angriffe oder Vorstöße vor dem Losschlagen, keine geheimen Pakte und keine Missionen. Er nimmt nie einen Platz ein, auch wenn dafür der Browser eines Feldherrn benutzt wird, und kann nichts senden. Unter den Zuschauern taucht er nicht auf.
+
+<p align="center"><img src="docs/screenshots/beamer.jpg" alt="Beamer-Ansicht in der Planung: große Karte ohne die geplanten Angriffe, rechts die Live-Rangliste" width="90%"></p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/beamer-lobby.jpg" alt="Beamer vor der Partie mit Link zum Mitspielen, Plätzen und Karte"></td>
+    <td width="50%"><img src="docs/screenshots/beamer-kampf.jpg" alt="Beamer während eines Kampfs mit Kampfansicht und Live-Rangliste"></td>
+  </tr>
+</table>
 
 ### Feldpost, Sprecher und Klang
 
