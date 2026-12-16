@@ -59,7 +59,8 @@ export interface LobbyState {
 }
 
 export type ClientMessage =
-  | { t: 'hello'; token?: string; access?: string }
+  /** watch: Beamer, nur zuschauen (ohne Token, ohne Platz) */
+  | { t: 'hello'; token?: string; access?: string; watch?: boolean }
   | { t: 'join'; name: string }
   /** Platz eines getrennten Spielers übernehmen (Rückkehr ohne Token) */
   | { t: 'reclaim'; playerId: string }

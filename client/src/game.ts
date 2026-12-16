@@ -14,6 +14,7 @@ import { STAGE_NAMES, say, silence, type NarratorMoment } from './narrator.ts';
 import { fanfare, soundOff, soundOn, victoryMusic } from './sound.ts';
 import { celebrate } from './celebration.ts';
 import { unitArt } from './cardart.ts';
+import { Ranking } from './beamer.ts';
 import type { Attack, Card, CardSymbol, Gate, GameEvent, GameView, LiveBattle, LobbyState, Orders, Pact, PublicPlayer, TerritoryState } from './protocol.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -134,6 +135,10 @@ export class GameScreen {
   /** Öffnet nach der Siegesfeier die Auswertung */
   private celebrationTimer = 0;
   private readonly stage = new BattleStage();
+  /** Live-Rangliste, nur im Beamer-Modus */
+  private readonly ranking: Ranking | null = null;
+  /** Beamer: schließt die Nachschub-Übersicht von selbst */
+  private supplyTimer = 0;
   private afterBattle: (() => void)[] = [];
   /** Bündnisse: Formular im Fenster und schon bekannte Pakte und Angebote (für Hinweise). */
   private pactTo = '';
@@ -146,7 +151,10 @@ export class GameScreen {
     private readonly root: HTMLElement,
     private readonly conn: Connection,
     private readonly playerId: () => string,
+    /** Beamer-Modus: nur zuschauen, große Live-Rangliste statt Bedienleisten */
+    private readonly beamer = false,
   ) {
+    if (beamer) this.ranking = new Ranking();
     // Die Karte füllt den Bildschirm. Feldherren und Befehle stehen als feste
     // Leisten im Streifen über der Karte, Karten und Bericht klappen unten auf.
     const cards = floatWin({ id: 'cards', title: t('Karten'), key: 'k', side: 'bottom', bodyId: 'g-cards' });
@@ -171,8 +179,10 @@ export class GameScreen {
           h('div', { class: 'strip-side strip-right' }, h('div', { class: 'top-bar top-right panel g-side', 'aria-label': t('Befehle') }, h('div', { id: 'g-side', class: 'bar-row' }), h('div', { id: 'g-pops', class: 'bar-pops' }))),
         ),
         h('div', { class: 'bottom-dock' }, ...this.windows.map((w) => w.root)),
+        this.ranking ? this.ranking.el : '',
       ),
     );
+    if (beamer) root.querySelector('.game')!.classList.add('beamer-game');
     this.clock = window.setInterval(() => this.renderClock(), 250);
     soundOn();
     document.addEventListener('keydown', this.onKey);
@@ -189,6 +199,7 @@ export class GameScreen {
     window.removeEventListener('resize', this.onResize);
     closeSummary();
     window.clearTimeout(this.celebrationTimer);
+    window.clearTimeout(this.supplyTimer);
     this.endCelebration?.();
     for (const w of this.windows) w.destroy();
     silence();
@@ -1497,6 +1508,14 @@ export class GameScreen {
       box.hidden = true;
       return;
     }
+    if (this.beamer && box.hidden) {
+      // Auf dem Beamer klickt niemand: Die Übersicht bleibt eine Weile stehen.
+      const round = this.view.round;
+      window.clearTimeout(this.supplyTimer);
+      this.supplyTimer = window.setTimeout(() => {
+        if (this.view.round === round) this.closeSupply();
+      }, 15000);
+    }
     box.hidden = false;
     const held = this.continentsHeld(this.view.territories);
     const rows = this.view.players
@@ -1576,27 +1595,21 @@ export class GameScreen {
     for (const s of this.lobby?.seats ?? []) if (s) connected.set(s.playerId, s.connected);
     const planning = (this.view.phase === 'planning' || this.view.phase === 'placement' || this.view.phase === 'reinforce' || this.view.phase === 'move') && !this.gate;
     const rounds = this.view.variant?.mode === 'rounds';
-    // Während des Rückblicks zeigen die Zahlen den abgespielten Stand, damit nichts vorweggenommen wird.
-    const pb = this.playback && !this.playback.done ? this.playback : null;
-    const stats = (p: PublicPlayer) => {
-      if (!pb) return p;
-      let territories = 0;
-      let armies = 0;
-      let armiesHidden = !!p.armiesHidden;
-      for (const st of Object.values(pb.board)) {
-        if (st.owner === p.id) {
-          territories++;
-          armies += st.armies;
-          armiesHidden ||= !!st.hidden;
-        }
-      }
-      const pendingCards = (this.view.events ?? []).slice(pb.index).filter((e) => e.kind === 'card' && e.player === p.id).length;
-      const pendingOut = (this.view.events ?? []).slice(pb.index).some((e) => e.kind === 'eliminated' && e.player === p.id);
-      return { ...p, territories, armies, armiesHidden, cards: p.cards - pendingCards, eliminated: p.eliminated && !pendingOut };
-    };
+    const stats = (p: PublicPlayer) => this.shownStats(p);
     // Bereitmeldungen: wer seine Befehle abgegeben hat, steht als bereit in der Liste.
     const active = this.view.players.filter((p) => !p.eliminated && connected.get(p.id) !== false);
     const ready = active.filter((p) => p.submitted).length;
+    if (this.ranking) {
+      const winners = this.view.phase === 'finished' && (!this.playback || this.playback.done) ? (this.view.winners?.length ? this.view.winners : this.view.winner ? [this.view.winner] : []) : [];
+      const board = this.playback && !this.playback.done ? this.playback.board : this.view.territories;
+      const held = this.continentsHeld(board);
+      const continentNames = (id: string) => (this.map?.continents ?? []).filter((c) => held.get(c.id) === id).map((c) => c.name);
+      this.ranking.update(
+        this.view.players.map((p) => ({ ...stats(p), offline: connected.get(p.id) === false, continents: continentNames(p.id) })),
+        { round: this.view.round, rounds, teams: !!this.view.variant?.teams, planning, finished: this.view.phase === 'finished', winners, pactWith: (id) => this.publicPacts(id) },
+      );
+      return;
+    }
     const count = planning && active.length ? h('li', { class: ready === active.length ? 'bar-count done' : 'bar-count', title: t('So viele Feldherren haben ihren Zug beendet') }, t('{a}/{b} bereit', { a: ready, b: active.length })) : '';
     list.replaceChildren(
       count,
@@ -1624,6 +1637,36 @@ export class GameScreen {
       }),
     );
     this.fitPlayers(list);
+  }
+
+  /** Während des Rückblicks zeigen die Zahlen den abgespielten Stand, damit nichts vorweggenommen wird. */
+  private shownStats(p: PublicPlayer): PublicPlayer {
+    const pb = this.playback && !this.playback.done ? this.playback : null;
+    if (!pb) return p;
+    let territories = 0;
+    let armies = 0;
+    let armiesHidden = !!p.armiesHidden;
+    for (const st of Object.values(pb.board)) {
+      if (st.owner === p.id) {
+        territories++;
+        armies += st.armies;
+        armiesHidden ||= !!st.hidden;
+      }
+    }
+    const pendingCards = (this.view.events ?? []).slice(pb.index).filter((e) => e.kind === 'card' && e.player === p.id).length;
+    const pendingOut = (this.view.events ?? []).slice(pb.index).some((e) => e.kind === 'eliminated' && e.player === p.id);
+    // Punkte fürs Rundenlimit: Gebiete plus doppelter Bonus gehaltener Kontinente.
+    let score = territories;
+    for (const [id, owner] of this.continentsHeld(pb.board)) if (owner === p.id) score += 2 * (this.map?.continents.find((c) => c.id === id)?.bonus ?? 0);
+    return { ...p, territories, armies, armiesHidden, score, cards: p.cards - pendingCards, eliminated: p.eliminated && !pendingOut };
+  }
+
+  /** Beamer: öffentlich bekannte Pakte eines Feldherrn als Text. */
+  private publicPacts(id: string): string {
+    const partners = (this.view.pacts ?? [])
+      .filter((p) => (p.a === id || p.b === id) && p.until >= this.view.round)
+      .map((p) => this.playerName(p.a === id ? p.b : p.a));
+    return partners.length ? t('Pakt mit {names}', { names: partners.join(', ') }) : '';
   }
 
   /**
@@ -1678,7 +1721,7 @@ export class GameScreen {
           openSummary(this.view, (id) => place(this.tName(id)));
         }, celebrating ? 12000 : 1500);
       }
-      if (this.lobby?.hostId === this.playerId()) parts.push(h('button', { class: 'bar-btn', onclick: () => this.conn.send({ t: 'backToLobby' }) }, t('Zurück in die Lobby')));
+      if (this.lobby?.hostId === this.playerId() && !this.beamer) parts.push(h('button', { class: 'bar-btn', onclick: () => this.conn.send({ t: 'backToLobby' }) }, t('Zurück in die Lobby')));
       const missions = this.view.variant?.mode === 'mission' ? this.view.players.filter((p) => p.mission) : [];
       if (missions.length) {
         parts.push(h('button', { class: 'bar-btn', 'aria-expanded': String(this.showMission), onclick: () => { this.showMission = !this.showMission; this.renderSide(); } }, t('Missionen')));
@@ -1694,7 +1737,9 @@ export class GameScreen {
     const goals = new Set(this.showMission && this.view.phase !== 'finished' ? (mission?.territories ?? []) : []);
     this.svg?.querySelectorAll('.map-territory').forEach((el) => el.classList.toggle('mission-goal', goals.has(el.getAttribute('data-territory') ?? '')));
     if (this.isPlanning()) this.planningPanel(parts, popups);
-    else if (!this.view.you && this.view.phase !== 'finished') {
+    else if (this.beamer) {
+      // Der Beamer zeigt keine Bedienung, nur das Ende der Partie.
+    } else if (!this.view.you && this.view.phase !== 'finished') {
       parts.push(h('span', { class: 'hint' }, t('Du schaust zu.')));
       this.reclaimPanel(parts, popups);
     }

@@ -36,6 +36,7 @@
 - **Match summary:** ranking and charts of territories, armies, reinforcements, losses and conquests for everyone
 - **Save and continue matches:** The host pauses a long match and it continues the next night, even after a server restart
 - **Tonight's leaderboard:** wins, conquests and titles like "Rambo of the night" across all matches, kept across restarts
+- **Projector mode:** a spectator screen for the beamer with a big map, battles, announcements and a live ranking, without giving away any secrets
 - **Hall of fame:** wins, Rambo titles and favourite maps across all nights
 - **Field post:** chat to everyone, to your team or privately, as a slide-in panel
 - **Alliances:** a ceasefire between two generals for a few rounds, public or secret; whoever breaks it is branded a pact breaker for all to see
@@ -205,7 +206,7 @@ The host picks the victory condition in the lobby and whether to play in teams. 
 | Secret mission | whoever completes their secret goal first (hold territories, hold strong territories, rule two continents, defeat an opponent or complete a map mission such as "The Hanseatic League"); if several complete it in the same round, the one with more territories wins. If the target opponent is eliminated by someone else, there is a replacement goal. Goal sizes depend on the number of players. |
 | Teams (in addition, up to 5 teams) | teams win together, don't attack each other and may move armies into team territory; with a round limit the team scores are added up. Cannot be combined with secret missions. |
 
-**Fog of war** (in addition, combines with every variant): everyone sees the armies only in their own territories and the neighbouring ones, in a team game also those of the team mates. Who owns a territory stays visible for everyone; hidden territories appear paler with a "?" instead of the army count, and the general bar shows "? A" for opponents. Battles are still shown to everyone, afterwards the fog closes again. The server only sends each player what they may see, so nobody can peek in the browser. Spectators see no armies; when the match is over the fog lifts. AI opponents respect the fog as well.
+**Fog of war** (in addition, combines with every variant): everyone sees the armies only in their own territories and the neighbouring ones, in a team game also those of the team mates. Who owns a territory stays visible for everyone; hidden territories appear paler with a "?" instead of the army count, and the general bar shows "? A" for opponents. Battles are still shown to everyone, afterwards the fog closes again. The server only sends each player what they may see, so nobody can peek in the browser. Spectators and the beamer screen see no armies (so nobody can look it up on the big screen); when the match is over the fog lifts. AI opponents respect the fog as well.
 
 <p align="center"><img src="docs/screenshots/en/nebel.jpg" alt="Fog of war: far territories are pale and show a question mark instead of their armies" width="90%"></p>
 
@@ -288,6 +289,23 @@ Next to "Tonight" the leaderboard has a **Hall of fame** tab. It counts every de
 The list is stored as `bestenliste.json` in the data folder next to the leaderboard. The first start with this version takes over a night already in progress. In the admin panel "Delete hall of fame" removes it after asking.
 
 <p align="center"><img src="docs/screenshots/en/bestenliste.jpg" alt="Hall of fame with record winner, eternal Rambo and favourite map" width="90%"></p>
+
+### Projector mode
+
+For the beamer or a big TV in the room: "Projector" in the app bar next to the session link opens the session in a new window as a spectator screen (address `/s/<code>?beamer`). One click on "Start full screen with sound" switches to full screen and allows the narrator and battle noise (browsers only play sound after a click); F toggles full screen.
+
+Before the match the projector shows the link to join, the generals who have taken a seat and the map. During the match the map fills the screen. On the right is a large live ranking: rank, territories and armies (and points with a round limit), the change in territories since the start of the round, held continents, public pacts and, while orders are being planned, who is ready. Whoever moves up or down slides to their new place. Every battle opens the battle view, the narrator announces phases and battles, the reinforcement overview closes by itself after 15 seconds, and at the end come the victory celebration and the summary.
+
+The projector shows only what everyone sees: no cards, no planned attacks or surges before they strike, no secret pacts and no missions. It never takes a seat, even if a general's browser is used for it, and it cannot send anything. It does not appear among the spectators.
+
+<p align="center"><img src="docs/screenshots/en/beamer.jpg" alt="Projector view during planning: big map without the planned attacks, live ranking on the right" width="90%"></p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/en/beamer-lobby.jpg" alt="Projector before the match with the link to join, seats and map"></td>
+    <td width="50%"><img src="docs/screenshots/en/beamer-kampf.jpg" alt="Projector during a battle with the battle view and live ranking"></td>
+  </tr>
+</table>
 
 ### Field post, narrator and sound
 

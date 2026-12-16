@@ -7,6 +7,7 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 ## Unreleased
 
 ### Added
+- Projector mode: "Projector" in the app bar opens the match as a spectator screen for everyone in the room, with a big map, battles, announcements and a live ranking. Cards, planned attacks, secret pacts and missions stay hidden.
 - Save and continue matches: the server keeps saving every match in its data folder. The host pauses it with ⏸ and continues it later from the lobby under "Saved games", even after a server restart. Players with the same name are back on their seats right away.
 - Hall of fame: next to tonight's leaderboard, a tab with wins, "General/Rambo of the night" titles and favourite maps across all nights. "New night" no longer loses them.
 - At the start of every round an overview shows all generals with territories held, continent bonus and reinforcements. Everyone closes it for themselves.
@@ -14,6 +15,7 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 - Game variant "Fog of war": armies are only visible in your own and neighbouring territories. The host turns it on in the lobby, the admin panel allows it.
 
 ### Changed
+- AI opponents stay ready when the host changes the map or game variant. Before, the match could no longer be started afterwards.
 - Reinforce: Shift-click now places all remaining armies (was five), Ctrl-click places five, Shift-right-click takes back all armies of a territory.
 - Phase times (placement, reinforcement, planning, movement) can be set to 0 in the admin panel: no time limit, the phase ends once everyone is done.
 

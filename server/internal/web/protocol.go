@@ -12,9 +12,12 @@ import (
 
 // clientMessage enthält die Felder aller Nachrichten vom Browser.
 type clientMessage struct {
-	T       string         `json:"t"`
-	Token   string         `json:"token,omitempty"`   // hello
-	Access  string         `json:"access,omitempty"`  // hello: Zugangsschlüssel geschützter Sessions
+	T      string `json:"t"`
+	Token  string `json:"token,omitempty"`  // hello
+	Access string `json:"access,omitempty"` // hello: Zugangsschlüssel geschützter Sessions
+	// hello: Beamer/Zuschauer-Bildschirm. Nimmt nie einen Platz ein, sieht
+	// nur, was alle sehen, und darf nichts senden.
+	Watch   bool           `json:"watch,omitempty"`
 	Name    string         `json:"name,omitempty"`    // join
 	Seat    *int           `json:"seat,omitempty"`    // takeSeat
 	Color   string         `json:"color,omitempty"`   // setColor

@@ -78,7 +78,7 @@ func TestInternalModeLocksServer(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.CloseNow()
-	ws := &wsClient{t, conn}
+	ws := &wsClient{t: t, conn: conn}
 	ws.send(map[string]any{"t": "hello"})
 	if m := ws.next("denied"); m["reason"] != "server" {
 		t.Fatalf("WebSocket ohne Anmeldung: %v", m)
