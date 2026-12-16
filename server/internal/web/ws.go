@@ -160,6 +160,16 @@ func (s *Room) handleMessage(c *client, msg clientMessage) {
 		if err = s.submitOrders(c.playerID, msg.Orders); err == nil {
 			return
 		}
+	case "pauseGame":
+		if err = s.pauseGame(c.playerID); err == nil {
+			return
+		}
+	case "resumeGame":
+		if err = s.resumeGame(c.playerID, msg.SaveID); err == nil {
+			return
+		}
+	case "deleteSave":
+		err = s.deleteSave(c.playerID, msg.SaveID)
 	case "backToLobby":
 		err = s.backToLobby(c.playerID, false)
 	case "dice":
@@ -300,7 +310,11 @@ func (s *Room) teamOf(playerID string) int {
 }
 
 func (s *Room) broadcastLobby() {
-	s.broadcast(mustJSON(lobbyMsg{T: "lobby", State: s.lobby.State()}))
+	msg := lobbyMsg{T: "lobby", State: s.lobby.State()}
+	if s.saves != nil && !msg.State.InGame {
+		msg.Saves = s.saves.list()
+	}
+	s.broadcast(mustJSON(msg))
 }
 
 func (s *Room) broadcast(data []byte) {

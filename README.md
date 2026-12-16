@@ -34,6 +34,7 @@
 - **Game variants:** world domination, round limit with points, secret missions, teams
 - **AI opponents in three levels:** "Stroll", "Challenging" and "Rampage" fill empty seats, enabled in the admin panel
 - **Match summary:** ranking and charts of territories, armies, reinforcements, losses and conquests for everyone
+- **Save and continue matches:** The host pauses a long match and it continues the next night, even after a server restart
 - **Tonight's leaderboard:** wins, conquests and titles like "Rambo of the night" across all matches, kept across restarts
 - **Projector mode:** a spectator screen for the beamer with a big map, battles, announcements and a live ranking, without giving away any secrets
 - **Hall of fame:** wins, Rambo titles and favourite maps across all nights
@@ -142,6 +143,10 @@ On Windows (PowerShell), set the variables first with `$env:RISILANKO_ADMIN_PASS
 3. When everyone is ready, the host starts. Anyone who reloads the browser or briefly loses the connection lands back on their seat automatically (the browser keeps a token per session for that). Anyone returning without that token, for example from another device or a private window, first sees the match as a spectator and picks their own disconnected general with "Reclaim seat"; in the lobby the same name is enough. As long as a player is connected, nobody can take over their seat.
 
    <p align="center"><img src="docs/screenshots/en/wiedereinstieg.jpg" alt="A spectator reclaims the seat of a disconnected general" width="80%"></p>
+
+4. A long match doesn't have to end on the same night. The server saves every match at the start of each phase and with every submitted order in its data folder (`spielstaende/`). The host pauses it with ⏸ next to the clock; everyone lands in the lobby, where the match is listed under "Saved games" with map, round, phase and generals. "Continue" picks it up in this or a new session, even after a server restart or after the session was closed in the meantime. Anyone in the lobby with the same name is back on their seat right away, the others reclaim their seat with their name as above; AI opponents take their seats by themselves. The current phase starts over with full time, orders from it are submitted again. If battles were running, the match continues with the planning of that round. A decided match deletes its saved game; the host can also delete old ones.
+
+   <p align="center"><img src="docs/screenshots/en/spielstaende.jpg" alt="Lobby after pausing, with the list of saved games" width="80%"></p>
 
 During the match the whole screen belongs to the map. In the strip above the map, the generals sit on the left and the orders on the right as fixed bars next to the round display; they don't cover any territories and don't need to be opened. During planning each general shows whether they are still planning (…) or ready (✓), and the bar counts how many are ready; territories, armies, reinforcements and cards are in the tooltip. With many players at the table the bar first shortens the names and, with up to 10 generals, shows only the crests with initials and a dot for readiness. On narrow screens (below 1400 px) the round display gets its own line above. The order bar shows what to do next, how many orders are planned (a click opens the list below) and the button to submit; the army picker for an attack appears just below it. At the bottom, next to the reinforcement cards (K key), are the round report (R key) and alliances (B key), both folded by default. The field post (C key) slides in from the right.
 
@@ -384,7 +389,7 @@ All settings come as environment variables, with Docker Compose from `.env`. The
 | `RISILANKO_SESSION_IDLE` | `30` | Minutes after which an empty session disappears if a match is running (time to rejoin) or nobody has entered yet |
 | `RISILANKO_LOBBY_GRACE` | `60` | Seconds after which a session closes when nobody is left in the lobby and no match is running |
 | `RISILANKO_MUSIC_DIR` | `music` | Folder for your own music from the admin panel (in the container `/app/music`); `-` switches own music off |
-| `RISILANKO_DATA_DIR` | `data` | Data folder for leaderboard, hall of fame, admin settings and uploaded maps (in the container `/app/data`); `-` keeps everything in memory until restart |
+| `RISILANKO_DATA_DIR` | `data` | Data folder for leaderboard, hall of fame, saved games, admin settings and uploaded maps (in the container `/app/data`); `-` keeps everything in memory until restart |
 | `RISILANKO_SERVER_PASSWORD` | empty | Internal mode: home page and sessions only with this password; empty = open. Can be changed in the admin panel (applies until restart) |
 
 Times, variants, rules and session limits can also be changed in the admin panel (see above). Only the server password from the admin panel still applies just until restart.

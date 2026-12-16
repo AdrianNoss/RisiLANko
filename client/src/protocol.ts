@@ -77,6 +77,11 @@ export type ClientMessage =
   | { t: 'startGame' }
   | { t: 'orders'; orders: Orders }
   | { t: 'backToLobby' }
+  /** Gastgeber: Partie speichern und alle zurück in die Lobby */
+  | { t: 'pauseGame' }
+  /** Gastgeber in der Lobby: gespeicherte Partie fortsetzen oder löschen */
+  | { t: 'resumeGame'; saveId: string }
+  | { t: 'deleteSave'; saveId: string }
   | { t: 'dice'; action: 'roll' | 'retreat' | 'blitz' }
   /** Bündnisse: offer (an to für rounds Runden), accept/decline (Angebot von to), withdraw (eigenes Angebot an to) */
   | { t: 'trade'; cards: [number, number, number] }
@@ -89,13 +94,33 @@ export type ServerMessage =
   | { t: 'welcome'; playerId: string; token: string; name: string; session: SessionInfo }
   /** Verbindung abgelehnt (missing, password) oder Session geschlossen (closed) */
   | { t: 'denied'; reason: 'server' | 'missing' | 'password' | 'closed'; message?: string }
-  | { t: 'lobby'; state: LobbyState }
+  /** saves: gespeicherte Partien aller Sessions (nur außerhalb einer Partie) */
+  | { t: 'lobby'; state: LobbyState; saves?: SaveInfo[] | null }
+  /** Kurzer Hinweis an alle; paused = Partie unterbrochen und gespeichert */
+  | { t: 'notice'; kind: 'paused' }
   | ({ t: 'chat' } & ChatLine)
   /** Chatbefehl /aquaman oder /autobahn: alle spielen den Sound ab */
   | { t: 'easterEgg'; name: string }
   | { t: 'error'; message: string }
   /** view null = keine Partie (zurück in der Lobby). deadline in Unix-ms, 0 = ohne Zeitlimit */
   | { t: 'game'; view: GameView | null; deadline: number; gate?: Gate; noBlitz?: boolean };
+
+/** Gespeicherte Partie, die sich in der Lobby fortsetzen lässt */
+export interface SaveInfo {
+  id: string;
+  session: string;
+  mapId: string;
+  mapName: string;
+  round: number;
+  phase: Phase;
+  variant: { mode: VictoryMode; roundLimit?: number; teams?: boolean };
+  players: { id: string; name: string; color: ColorId; bot?: BotLevel; eliminated?: boolean; team?: number }[];
+  /** Beginn der Partie und letzte Speicherung, Unix-ms */
+  started: number;
+  saved: number;
+  /** läuft gerade in einer Session */
+  running?: boolean;
+}
 
 // --- Partie ---
 

@@ -86,6 +86,14 @@
     de: "Ein Klick auf „Beamer“ öffnet die Partie als Zuschauerbild: große Karte, jeder Kampf, die Ansagen des Sprechers und eine Live-Rangliste. Geheimes bleibt geheim."
     en: "One click on “Projector” opens the match as a spectator screen: big map, every battle, the narrator's calls and a live ranking. Secrets stay secret."
   alt: { de: "Beamer-Ansicht mit großer Karte und Live-Rangliste", en: "Projector view with a big map and live ranking" }
+- id: saves
+  icon: hourglass
+  shot: spielstaende
+  title: { de: "Partie speichern und fortsetzen", en: "Save and continue" }
+  text:
+    de: "Der Gastgeber unterbricht eine lange Partie, und am nächsten Abend geht sie weiter, auch nach einem Neustart des Servers. Jeder holt sich seinen Platz mit seinem Namen zurück."
+    en: "The host pauses a long game and it carries on the next night, even after a server restart. Everyone gets their seat back with their name."
+  alt: { de: "Lobby mit gespeicherten Partien", en: "Lobby with saved games" }
 - id: halloffame
   icon: scroll
   shot: bestenliste
