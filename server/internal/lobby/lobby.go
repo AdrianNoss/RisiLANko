@@ -47,6 +47,8 @@ type Variant struct {
 	Mode       string `json:"mode"` // world, rounds, mission
 	RoundLimit int    `json:"roundLimit"`
 	Teams      bool   `json:"teams"`
+	// Nebel des Krieges: Armeen nur in eigenen und benachbarten Gebieten sichtbar
+	Fog bool `json:"fog"`
 }
 
 // Allowed sagt, welche Varianten das Admin-Panel freigegeben hat.
@@ -54,6 +56,7 @@ type Allowed struct {
 	Rounds  bool `json:"rounds"`
 	Mission bool `json:"mission"`
 	Teams   bool `json:"teams"`
+	Fog     bool `json:"fog"`
 	// KI-Gegner dürfen Plätze besetzen
 	Bots bool `json:"bots"`
 	// Rundenlimit: Spanne und Startwert in der Lobby; 0 = Standard
@@ -131,7 +134,7 @@ func New(maps MapSource, defaultMapID string) *Lobby {
 	return &Lobby{
 		players: map[string]*player{}, byToken: map[string]*player{}, maps: maps, mapID: defaultMapID,
 		variant: Variant{Mode: "world", RoundLimit: DefaultRoundLimit},
-		allowed: Allowed{Rounds: true, Mission: true, Teams: true, RoundMin: MinRoundLimit, RoundMax: MaxRoundLimit, RoundDefault: DefaultRoundLimit},
+		allowed: Allowed{Rounds: true, Mission: true, Teams: true, Fog: true, RoundMin: MinRoundLimit, RoundMax: MaxRoundLimit, RoundDefault: DefaultRoundLimit},
 	}
 }
 
@@ -304,7 +307,7 @@ func (l *Lobby) SetTeam(playerID string, team int) error {
 	return nil
 }
 
-// SetVariant: der Gastgeber wählt Siegbedingung, Rundenlimit und Teams.
+// SetVariant: der Gastgeber wählt Siegbedingung, Rundenlimit, Teams und Nebel.
 func (l *Lobby) SetVariant(playerID string, v Variant) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -352,6 +355,9 @@ func (a Allowed) check(v Variant) error {
 	if v.Teams && v.Mode == "mission" {
 		return errors.New("Geheime Missionen gibt es nur ohne Teams.")
 	}
+	if v.Fog && !a.Fog {
+		return errors.New("Nebel des Krieges ist im Admin-Panel abgeschaltet.")
+	}
 	return nil
 }
 
@@ -380,7 +386,7 @@ func (l *Lobby) SetAllowed(a Allowed) {
 		}
 	}
 	if l.allowed.check(l.variant) != nil {
-		l.variant.Mode, l.variant.Teams = "world", false
+		l.variant.Mode, l.variant.Teams, l.variant.Fog = "world", false, false
 		for _, p := range l.players {
 			p.ready = false
 		}

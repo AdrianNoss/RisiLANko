@@ -27,6 +27,8 @@ export interface Variant {
   mode: VictoryMode;
   roundLimit: number;
   teams: boolean;
+  /** Nebel des Krieges: Armeen nur in eigenen und benachbarten Gebieten sichtbar */
+  fog?: boolean;
 }
 
 /** Vom Admin-Panel freigegebene Varianten */
@@ -34,6 +36,8 @@ export interface AllowedVariants {
   rounds: boolean;
   mission: boolean;
   teams: boolean;
+  /** Nebel des Krieges erlaubt */
+  fog?: boolean;
   /** KI-Gegner erlaubt */
   bots: boolean;
   /** Spanne des Rundenlimits aus dem Admin-Panel */
@@ -124,6 +128,8 @@ export interface Card {
 export interface TerritoryState {
   owner: string;
   armies: number;
+  /** Nebel des Krieges: die Armeen sind verborgen (armies ist dann 0). */
+  hidden?: boolean;
 }
 
 export interface Attack {
@@ -188,7 +194,7 @@ export interface GameEvent {
   /** Der Angreifer hat sich zurückgezogen. */
   retreat?: boolean;
   attacks?: Attack[];
-  changes?: { territory: string; owner: string; armies: number }[];
+  changes?: { territory: string; owner: string; armies: number; hidden?: boolean }[];
   /** Gemeinsamer Angriff mehrerer Spieler (Armeen zu Beginn) */
   joint?: JointForce[];
   /** Das Gebiet fiel, die Angreifer kämpfen danach um die Beute. */
@@ -236,6 +242,8 @@ export interface PublicPlayer {
   cards: number;
   territories: number;
   armies: number;
+  /** Nebel des Krieges: Armeezahl verborgen */
+  armiesHidden?: boolean;
   income: number;
   eliminated: boolean;
   submitted: boolean;
@@ -267,7 +275,7 @@ export interface GameView {
   territories: Record<string, TerritoryState>;
   winner?: string;
   winners?: string[];
-  variant: { mode: VictoryMode; roundLimit?: number; teams?: boolean };
+  variant: { mode: VictoryMode; roundLimit?: number; teams?: boolean; fog?: boolean };
   before?: Record<string, TerritoryState>;
   events?: GameEvent[];
   live?: LiveBattle;

@@ -621,6 +621,45 @@ async function autopilot(page) {
     await shot(p, file);
   }
 
+  // Nebel des Krieges: Ida spielt auf der Erde gegen drei KI-Gegner und sieht
+  // fremde Armeen nur an ihren eigenen Grenzen.
+  {
+    const tisch = await api('/api/sessions', { name: X('Im Nebel', 'In the fog') });
+    const p = await newPage();
+    await p.goto(`${BASE}/s/${tisch.id}`);
+    await p.waitForSelector(`text=${L('Dem Feldherrentisch beitreten')}`);
+    await p.fill('input', 'Ida');
+    await p.click('button[type=submit]');
+    await p.waitForSelector('#seats');
+    await p.click('#seats li:nth-child(1) button');
+    await p.waitForTimeout(200);
+    await p.check(`#variant label:has-text("${L('Nebel des Krieges')}") input`);
+    await p.waitForSelector(`#variant p:has-text("${L('im Nebel des Krieges')}"), #variant .hint:has-text("${L('Nebel des Krieges')}")`);
+    for (const [i, level] of [[2, 'amok'], [3, 'herausfordernd'], [4, 'spaziergang']]) {
+      await p.selectOption(`#seats li:nth-child(${i}) select.bot-select`, level);
+      await p.waitForSelector(`#seats li:nth-child(${i}).bot`);
+    }
+    await p.click(`button:has-text("${L('Bereit')}")`);
+    await p.waitForTimeout(400);
+    await p.click(`button:has-text("${L('Partie starten')}")`);
+    await p.waitForSelector('.game .army-count');
+    await p.click(`button:has-text("${L('Befehle abgeben')}")`);
+    await p.waitForSelector('.gate-card:not([hidden]) .confirm-button');
+    await confirmAll([p]);
+    await p.waitForSelector(`#g-phase:has-text("${L('Verstärken')}")`);
+    await p.waitForSelector(`button:has-text("${L('Befehle abgeben')}")`);
+    await clickTerritory(p, '.map-territory.mine', true);
+    await p.click(`button:has-text("${L('Befehle abgeben')}")`);
+    await p.waitForSelector('.gate-card:not([hidden]) .confirm-button');
+    await confirmAll([p]);
+    await p.waitForSelector(`#g-phase:has-text("${L('Planung')}")`);
+    await p.waitForSelector(`button:has-text("${L('Befehle abgeben')}")`);
+    await planAttack(p);
+    await p.keyboard.press('k');
+    await p.waitForTimeout(400);
+    await shot(p, 'nebel');
+  }
+
   await browser.close();
   console.log('Screenshots in', OUT);
 })();

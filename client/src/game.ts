@@ -341,7 +341,9 @@ export class GameScreen {
       // Hervorgehobene Gebiete nach vorn, damit Nachbarn ihren Rand nicht verdecken
       if (shape.matches('.selected, .target, .fighting, .blink') && shape.nextElementSibling) shape.parentNode?.appendChild(shape);
       const label = svg.querySelector<SVGTextElement>(`text.army-count[data-territory="${t.id}"]`);
-      if (label) label.textContent = String(st.armies);
+      if (label) label.textContent = st.hidden ? '?' : String(st.armies);
+      shape.classList.toggle('fog', !!st.hidden);
+      token?.classList.toggle('fog', !!st.hidden);
       const plus = svg.querySelector<SVGTextElement>(`text[data-plus="${t.id}"]`);
       const add = planning ? (this.draft.reinforce?.[t.id] ?? 0) : 0;
       if (plus) plus.textContent = add > 0 ? `+${add}` : '';
@@ -764,7 +766,7 @@ export class GameScreen {
 
   private apply(ev: GameEvent): void {
     const pb = this.playback!;
-    for (const c of ev.changes ?? []) pb.board[c.territory] = { owner: c.owner, armies: c.armies };
+    for (const c of ev.changes ?? []) pb.board[c.territory] = { owner: c.owner, armies: c.armies, hidden: c.hidden };
   }
 
   private step(): void {
@@ -1535,15 +1537,17 @@ export class GameScreen {
       if (!pb) return p;
       let territories = 0;
       let armies = 0;
+      let armiesHidden = !!p.armiesHidden;
       for (const st of Object.values(pb.board)) {
         if (st.owner === p.id) {
           territories++;
           armies += st.armies;
+          armiesHidden ||= !!st.hidden;
         }
       }
       const pendingCards = (this.view.events ?? []).slice(pb.index).filter((e) => e.kind === 'card' && e.player === p.id).length;
       const pendingOut = (this.view.events ?? []).slice(pb.index).some((e) => e.kind === 'eliminated' && e.player === p.id);
-      return { ...p, territories, armies, cards: p.cards - pendingCards, eliminated: p.eliminated && !pendingOut };
+      return { ...p, territories, armies, armiesHidden, cards: p.cards - pendingCards, eliminated: p.eliminated && !pendingOut };
     };
     // Bereitmeldungen: wer seine Befehle abgegeben hat, steht als bereit in der Liste.
     const active = this.view.players.filter((p) => !p.eliminated && connected.get(p.id) !== false);
@@ -1554,7 +1558,7 @@ export class GameScreen {
       ...this.view.players.map((raw) => {
         const p = stats(raw);
         const color = colorById(p.color);
-        const detail = p.eliminated ? t('ausgeschieden') : t('{g} G · {a} A · +{i} · {k} K', { g: p.territories, a: p.armies, i: p.income, k: p.cards }) + (rounds ? t(' · {n} P', { n: raw.score }) : '');
+        const detail = p.eliminated ? t('ausgeschieden') : t('{g} G · {a} A · +{i} · {k} K', { g: p.territories, a: p.armiesHidden ? '?' : p.armies, i: p.income, k: p.cards }) + (rounds ? t(' · {n} P', { n: raw.score }) : '');
         const team = p.team && this.view.variant?.teams ? ` · ${teamName(p.team)}` : '';
         const pact = p.id !== this.playerId() && !p.eliminated ? this.pactWith(p.id) : undefined;
         const pactText = pact ? this.pactSpan(pact, true) : '';

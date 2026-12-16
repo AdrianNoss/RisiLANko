@@ -83,7 +83,7 @@ func (s *Room) startGame(playerID string) error {
 	for i, seat := range seats {
 		gs[i] = game.Seat{ID: seat.PlayerID, Name: seat.Name, Color: seat.Color, Team: seat.Team, Bot: game.BotLevel(seat.Bot)}
 	}
-	gv := game.Variant{Mode: game.Mode(variant.Mode), RoundLimit: variant.RoundLimit, Teams: variant.Teams}
+	gv := game.Variant{Mode: game.Mode(variant.Mode), RoundLimit: variant.RoundLimit, Teams: variant.Teams, Fog: variant.Fog}
 	rules := s.rules
 	g, err := game.New(l.Map, gs, rules, gv, rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())))
 	if err != nil {
@@ -92,7 +92,7 @@ func (s *Room) startGame(playerID string) error {
 	s.game = g
 	s.lobby.SetInGame(true)
 	s.schedulePhaseLocked()
-	s.log.Info("Partie gestartet", "karte", mapID, "spieler", len(seats), "variante", variant.Mode, "teams", variant.Teams)
+	s.log.Info("Partie gestartet", "karte", mapID, "spieler", len(seats), "variante", variant.Mode, "teams", variant.Teams, "nebel", variant.Fog)
 	s.broadcastGameLocked()
 	return nil
 }
@@ -349,7 +349,14 @@ func (s *Room) gameMessageLocked(playerID string) []byte {
 	if !s.deadline.IsZero() {
 		deadline = s.deadline.UnixMilli()
 	}
-	return mustJSON(gameMsg{T: "game", V: &v, Deadline: deadline, Gate: s.gate, NoBlitz: s.timing.NoBlitz})
+	gate := s.gate
+	if gate != nil && gate.Kind == "reinforce" && s.game.Variant.Fog {
+		// Im Nebel blinken nur neue Armeen, die der Spieler auch sieht.
+		g := *gate
+		g.Territories = s.game.FogTerritories(playerID, g.Territories)
+		gate = &g
+	}
+	return mustJSON(gameMsg{T: "game", V: &v, Deadline: deadline, Gate: gate, NoBlitz: s.timing.NoBlitz})
 }
 
 // sendGameTo schickt einem neu verbundenen Client den Spielstand.

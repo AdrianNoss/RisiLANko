@@ -8,6 +8,7 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 
 ### Added
 - At the start of every round an overview shows all generals with territories held, continent bonus and reinforcements. Everyone closes it for themselves.
+- Game variant "Fog of war": armies are only visible in your own and neighbouring territories. The host turns it on in the lobby, the admin panel allows it.
 
 ### Changed
 - Phase times (placement, reinforcement, planning, movement) can be set to 0 in the admin panel: no time limit, the phase ends once everyone is done.

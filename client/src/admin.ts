@@ -92,6 +92,7 @@ interface Settings {
   allowRounds: boolean;
   allowMission: boolean;
   allowTeams: boolean;
+  allowFog: boolean;
   allowBots: boolean;
   roundMin: number;
   roundMax: number;
@@ -258,6 +259,7 @@ function variantsPanel(s: Settings): HTMLElement {
   const rounds = checkField(t('Rundenlimit mit Punktwertung'), s.allowRounds);
   const mission = checkField(t('Geheime Missionen'), s.allowMission);
   const teams = checkField(t('Teampartien'), s.allowTeams);
+  const fog = checkField(t('Nebel des Krieges'), s.allowFog, t('Jeder sieht Armeen nur in eigenen und benachbarten Gebieten.'));
   const bots = checkField(t('KI-Gegner (Spaziergang, Herausfordernd, Amok)'), s.allowBots, t('KI-Gegner setzt der Gastgeber auf freie Plätze.'));
   const pacts = checkField(t('Bündnisse zwischen Feldherren'), !s.rules.noPacts, t('Aus: Niemand kann in der Partie einen Pakt anbieten.'));
   const secret = checkField(t('Bündnisse geheim'), s.rules.secretPacts, t('Einen Pakt sehen nur die beiden Partner. Die anderen erfahren erst bei einem Verrat davon, spätestens zum Partieende.'));
@@ -277,7 +279,7 @@ function variantsPanel(s: Settings): HTMLElement {
     t('Spielvarianten'),
     t('Weltherrschaft ist immer möglich. Was hier aus ist, kann der Gastgeber in der Lobby nicht wählen.'),
     [
-      h('fieldset', { class: 'setting' }, h('legend', {}, t('Erlaubt in der Lobby')), rounds.el, mission.el, teams.el, bots.el, pacts.el, secret.el),
+      h('fieldset', { class: 'setting' }, h('legend', {}, t('Erlaubt in der Lobby')), rounds.el, mission.el, teams.el, fog.el, bots.el, pacts.el, secret.el),
       h('fieldset', { class: 'setting grid3' }, h('legend', {}, t('Rundenlimit')), rMin.el, rMax.el, rDef.el),
       h('fieldset', { class: 'setting' }, h('legend', {}, t('Geheime Missionen: erlaubte Arten')), mTerr.el, mStrong.el, mCont.el, mDestroy.el, mMap.el, tExtra.el, sExtra.el, sArmies.el),
     ],
@@ -287,6 +289,7 @@ function variantsPanel(s: Settings): HTMLElement {
           allowRounds: rounds.input.checked,
           allowMission: mission.input.checked,
           allowTeams: teams.input.checked,
+          allowFog: fog.input.checked,
           allowBots: bots.input.checked,
           roundMin: Number(rMin.input.value),
           roundMax: Number(rMax.input.value),

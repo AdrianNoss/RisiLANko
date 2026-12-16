@@ -32,6 +32,8 @@ type Variant struct {
 	RoundLimit int  `json:"roundLimit,omitempty"`
 	// Teams: Spieler mit gleicher Teamnummer gewinnen gemeinsam.
 	Teams bool `json:"teams,omitempty"`
+	// Fog: Nebel des Krieges, Armeen nur in eigenen und benachbarten Gebieten sichtbar.
+	Fog bool `json:"fog,omitempty"`
 }
 
 // Normalize setzt den Standardmodus, wenn keiner gewählt ist.

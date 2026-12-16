@@ -31,7 +31,7 @@
 - **Bis zu 10 Feldherren** pro Partie, beliebig viele Partien gleichzeitig auf einem Server
 - **Vier Pergamentkarten:** „Erde“ mit 60 Gebieten in 7 Kontinenten, als Bonus „Deutschland“ mit 64 Gebieten in 9 Regionen, „Saarland“ mit 50 Gemeinden in 6 Kreisen und „Mainzweiler und Umgebung“ mit 38 Dörfern in 7 Regionen, jeweils mit Regionsbonus, eigenen geheimen Missionen, Zoom und Verschieben
 - **Kampfansicht für alle:** ein kleines 3D-Diorama mit Holzfiguren, Farbwürfeln, Würfeln-Knopf und Rückzug
-- **Spielvarianten:** Weltherrschaft, Rundenlimit mit Punkten, geheime Missionen, Teams
+- **Spielvarianten:** Weltherrschaft, Rundenlimit mit Punkten, geheime Missionen, Teams, Nebel des Krieges
 - **KI-Gegner in drei Stufen:** „Spaziergang“, „Herausfordernd“ und „Amok“ füllen freie Plätze, im Admin-Panel freizugeben
 - **Auswertung nach der Partie:** Rangliste und Grafen über Gebiete, Armeen, Nachschub, Verluste und Eroberungen für alle
 - **Rangliste des Abends:** Siege, Eroberungen und Titel wie „Rambo des Abends“ über alle Partien, bleibt über Neustarts erhalten
@@ -199,6 +199,10 @@ Der Gastgeber wählt in der Lobby die Siegbedingung und ob in Teams gespielt wir
 | Geheime Mission | wer sein geheimes Ziel zuerst erfüllt (Gebiete halten, starke Gebiete halten, zwei Kontinente beherrschen, einen Gegner besiegen oder eine Kartenmission wie „Die Hanse“ erfüllen); erfüllen es mehrere in derselben Runde, gewinnt, wer mehr Gebiete hat. Fällt der Gegner durch andere, gibt es ein Ersatzziel. Die Zielgrößen richten sich nach der Spielerzahl. |
 | Teams (zusätzlich, bis zu 5 Teams) | Teams gewinnen gemeinsam, greifen sich nicht an und dürfen Armeen ins Teamgebiet verschieben; beim Rundenlimit zählt die Summe der Teampunkte. Nicht mit geheimen Missionen kombinierbar. |
 
+**Nebel des Krieges** (zusätzlich, mit jeder Variante kombinierbar): Jeder sieht die Armeen nur in eigenen Gebieten und deren Nachbargebieten, in Teampartien auch in denen der Mitspieler. Wem ein Gebiet gehört, sehen alle; verborgene Gebiete sind blasser und zeigen „?“ statt der Armeezahl, in der Feldherrenleiste steht bei Gegnern „? A“. Kämpfe sehen weiterhin alle, danach schließt sich der Nebel wieder. Der Server schickt jedem nur, was er sehen darf, im Browser lässt sich also nichts nachschauen. Zuschauer sehen keine Armeen; nach Partieende lichtet sich der Nebel. Auch KI-Gegner halten sich an den Nebel.
+
+<p align="center"><img src="docs/screenshots/nebel.jpg" alt="Nebel des Krieges: ferne Gebiete sind blass und zeigen ein Fragezeichen statt ihrer Armeen" width="90%"></p>
+
 ### Karten Deutschland, Saarland und Mainzweiler
 
 Neben der „Erde“ wählt der Gastgeber in der Lobby drei weitere Karten. **Deutschland** teilt die 16 Länder in 64 Gebiete aus ganzen Landkreisen (Schleswig, Ruhrgebiet, Allgäu, …) und 9 Regionen mit Bonus. Das **Saarland** spielt sich auf 50 Gebieten, eines je Gemeinde (Ensdorf und Bous sowie Quierschied und Friedrichsthal sind zusammengelegt), die 6 Kreise sind die Regionen. **Mainzweiler und Umgebung** zoomt ganz nah heran: 38 Dörfer rund um Mainzweiler bei Ottweiler, von Bliesen bis Neunkirchen und von Eppelborn bis Lautenbach, jedes mit einem Punkt an seinem Ortskern, in 7 Regionen wie Illtal, Grubenland oder St. Wendeler Land.
@@ -310,7 +314,7 @@ Schlachtlärm, Musketen, Kanonen und Musik entstehen im Browser; Schreie und Jub
 Unter `/admin` stellt der Admin alles für den Abend ein. Jeder Block hat einen eigenen Speichern-Knopf. Alles Gespeicherte liegt in `einstellungen.json` im Datenordner (`RISILANKO_DATA_DIR`) und übersteht Neustarts.
 
 - **Voreinstellungen:** eingebaut sind „Standard“, „Schnelle Runde“ (90 s je Phase, Auto-Würfeln nach 5 s, kleine Kämpfe unter 5 Armeen ohne Knopf, Rundenlimit 8) und „Langer Abend“ (300 s je Phase, keine Grenze für Bestätigungen, Rundenlimit 20). Den aktuellen Stand kann man als eigene Voreinstellung speichern, später laden, überschreiben, umbenennen oder löschen.
-- **Spielvarianten:** Rundenlimit, Geheime Missionen, Teams, KI-Gegner und Bündnisse an oder aus, Bündnisse öffentlich oder geheim; Spanne und Startwert des Rundenlimits; welche Missionsarten verteilt werden (auch die Kartenmissionen von Deutschland, Saarland und Mainzweiler) und wie groß die Ziele sind.
+- **Spielvarianten:** Rundenlimit, Geheime Missionen, Teams, Nebel des Krieges, KI-Gegner und Bündnisse an oder aus, Bündnisse öffentlich oder geheim; Spanne und Startwert des Rundenlimits; welche Missionsarten verteilt werden (auch die Kartenmissionen von Deutschland, Saarland und Mainzweiler) und wie groß die Ziele sind.
 - **Spielregeln:** Armeen je Kartensatz, Gebietsbonus, Zwangstausch, Mindestnachschub, Verstärkungsgrenze, Vorstöße pro Runde und Startarmeen je Spielerzahl. Gilt ab der nächsten Partie.
 - **Zeiten und Kampfablauf:** Phasenzeiten, Auto-Würfeln, kleine Kämpfe, Bestätigungen, Durchkämpfen; unter „Erweitert“ Rückblick, Blinkzeit und Pause nach Kampfansagen.
 - **Farbwürfel:** Seiten je Auge, Armeegrenzen und Verluste je Farbe.
