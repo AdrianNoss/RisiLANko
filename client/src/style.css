@@ -1578,3 +1578,20 @@ p.pact-warn { display: flex; margin: 0 0 0.4rem; }
 /* Umschalter Rangliste: heute Abend / ewige Bestenliste */
 .lb-switch { display: grid; gap: 0.9rem; }
 .lb-tabs { justify-self: start; }
+
+/* --- Spielstände: Liste in der Lobby, Unterbrechen im Spiel --- */
+#saves h2 { margin-top: 1rem; }
+.notice { margin: 0.6rem 0; padding: 0.6rem 0.8rem; border-radius: var(--radius-m, 12px); background: var(--secondary-container); color: var(--on-secondary-container); font-size: 0.9rem; }
+.saves { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.save { padding: 0.6rem 0.75rem; border-radius: var(--radius-m, 12px); background: var(--surface-low); border: 1px solid var(--outline-variant); display: grid; gap: 0.35rem; }
+.save.running { opacity: 0.7; }
+.save-head { display: flex; justify-content: space-between; gap: 0.5rem; align-items: baseline; }
+.save-when { font-size: 0.8rem; color: var(--on-surface-variant); white-space: nowrap; }
+.save-meta { font-size: 0.85rem; color: var(--on-surface-variant); }
+.save-players { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.save-player { font-size: 0.8rem; padding: 0.05rem 0.5rem; border-radius: 999px; border-left: 4px solid var(--player); background: var(--surface-high); }
+.save-player.out { text-decoration: line-through; opacity: 0.6; }
+.save .row { display: flex; gap: 0.5rem; }
+.save .hint { margin: 0; }
+.pause-btn { width: 32px; height: 32px; font-size: 1.15rem; color: var(--on-surface); }
+#g-pause:empty { display: none; }

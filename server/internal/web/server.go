@@ -79,6 +79,16 @@ type Server struct {
 	music       *musicStore
 	leaderboard *leaderboardStore
 	hallOfFame  *hallOfFameStore
+	saves       *saveStore
+}
+
+// broadcastSaves zeigt allen Lobbys die geänderte Liste der Spielstände.
+func (s *Server) broadcastSaves() {
+	for _, r := range s.roomList() {
+		if !r.lobby.InGame() {
+			r.broadcastLobby()
+		}
+	}
 }
 
 func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejected, log *slog.Logger) *Server {
@@ -120,6 +130,11 @@ func New(cfg Config, maps map[string]*gamemap.Loaded, rejected []gamemap.Rejecte
 		log.Error("Ewige Bestenliste nicht lesbar, beginne leer", "dir", cfg.DataDir, "err", err)
 	}
 	s.hallOfFame = hf
+	saves, err := openSaves(cfg.DataDir)
+	if err != nil {
+		log.Error("Spielstände nicht vollständig lesbar", "dir", cfg.DataDir, "err", err)
+	}
+	s.saves = saves
 	if err := s.setServerPassword(cfg.ServerPassword); err != nil {
 		log.Error("Server-Passwort nicht übernommen", "err", err)
 	}
@@ -342,6 +357,8 @@ func (s *Server) handleCreateSession(w http.ResponseWriter, r *http.Request) {
 	}
 	room := newRoom(id, name, pw, s.maps, s.mapSummaries, s.defaultMap, s.timing, s.rules, s.allowed, s.log)
 	room.onFinish = s.gameFinished
+	room.saves = s.saves
+	room.onSavesChanged = s.broadcastSaves
 	s.rooms[id] = room
 	s.mu.Unlock()
 

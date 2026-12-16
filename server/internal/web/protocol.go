@@ -29,6 +29,8 @@ type clientMessage struct {
 	Rounds  int            `json:"rounds,omitempty"`  // pact: Laufzeit eines Angebots
 	Cards   []int          `json:"cards,omitempty"`   // trade: drei Karten-IDs
 	Level   string         `json:"level,omitempty"`   // bot: KI-Stufe
+	// resumeGame, deleteSave: Spielstand
+	SaveID string `json:"saveId,omitempty"`
 	// reclaim: getrennter Spieler, dessen Platz diese Verbindung übernimmt
 	PlayerID string `json:"playerId,omitempty"`
 }
@@ -54,6 +56,15 @@ type deniedMsg struct {
 type lobbyMsg struct {
 	T     string      `json:"t"`
 	State lobby.State `json:"state"`
+	// Gespeicherte Partien, die sich fortsetzen lassen (alle Sessions)
+	Saves []SaveInfo `json:"saves"`
+}
+
+// noticeMsg: kurzer Hinweis an alle, z. B. kind "paused" (Partie unterbrochen
+// und gespeichert).
+type noticeMsg struct {
+	T    string `json:"t"`
+	Kind string `json:"kind"`
 }
 
 type chatMsg struct {

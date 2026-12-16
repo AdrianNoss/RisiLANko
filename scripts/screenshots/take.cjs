@@ -571,6 +571,14 @@ async function autopilot(page) {
   await gustav.waitForTimeout(400);
   await shot(gustav, 'ki-partie');
 
+  // Spielstände: Gustav unterbricht die Partie (⏸ neben der Uhr). Alle landen
+  // in der Lobby, die Partie steht unter „Gespeicherte Partien“.
+  gustav.once('dialog', (d) => d.accept());
+  await gustav.click('.pause-btn');
+  await gustav.waitForSelector('.saves .save');
+  await gustav.waitForTimeout(400);
+  await shot(gustav, 'spielstaende');
+
   // Karten Deutschland, Saarland und Mainzweiler: Geheime Mission mit KI-Gegnern, die
   // Kartenmission ist aufgeklappt und ihre Gebiete leuchten. Für die Bilder
   // sind nur Kartenmissionen erlaubt.
