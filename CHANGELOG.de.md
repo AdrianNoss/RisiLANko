@@ -7,6 +7,8 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 
 ## Unveröffentlicht
 
+## 0.4.0 – 2026-12-22
+
 ### Neu
 - Bonuskarte „Mainzweiler und Umgebung“: 38 Dörfer in 7 Regionen, mit neun eigenen geheimen Missionen.
 - Beamer-Modus: „Beamer“ in der App-Leiste öffnet die Partie als Zuschauerbild für alle im Raum, mit großer Karte, Kämpfen, Ansagen und Live-Rangliste. Karten, geplante Angriffe, geheime Pakte und Missionen bleiben verborgen.

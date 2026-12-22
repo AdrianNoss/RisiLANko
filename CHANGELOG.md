@@ -6,6 +6,8 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 
 ## Unreleased
 
+## 0.4.0 – 2026-12-22
+
 ### Added
 - Bonus map "Mainzweiler and Surroundings": 38 villages in 7 regions, with nine secret missions of its own.
 - Projector mode: "Projector" in the app bar opens the match as a spectator screen for everyone in the room, with a big map, battles, announcements and a live ranking. Cards, planned attacks, secret pacts and missions stay hidden.
