@@ -7,6 +7,7 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 ## Unreleased
 
 ### Added
+- Bonus map "Mainzweiler and Surroundings": 38 villages in 7 regions, with nine secret missions of its own.
 - Projector mode: "Projector" in the app bar opens the match as a spectator screen for everyone in the room, with a big map, battles, announcements and a live ranking. Cards, planned attacks, secret pacts and missions stay hidden.
 - Save and continue matches: the server keeps saving every match in its data folder. The host pauses it with ⏸ and continues it later from the lobby under "Saved games", even after a server restart. Players with the same name are back on their seats right away.
 - Hall of fame: next to tonight's leaderboard, a tab with wins, "General/Rambo of the night" titles and favourite maps across all nights. "New night" no longer loses them.
@@ -18,10 +19,14 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 - AI opponents stay ready when the host changes the map or game variant. Before, the match could no longer be started afterwards.
 - Reinforce: Shift-click now places all remaining armies (was five), Ctrl-click places five, Shift-right-click takes back all armies of a territory.
 - Phase times (placement, reinforcement, planning, movement) can be set to 0 in the admin panel: no time limit, the phase ends once everyone is done.
+- The victory celebration at the end of a match stays 5 seconds longer before the evaluation opens (12 instead of 7 seconds).
 
 ## 0.3.0 – 2026-12-15
 
 ### Changed
+- New battle order: border clashes, spoils of war, mass invasions, attacks, surges. If a surge hits a territory that is also under attack, both battles are fought as final battles at the end of the round, with their own announcement.
+- Reinforcement cards can be traded in at any time; outside reinforcement the armies arrive in the next reinforcement phase. The cards tab blinks with ⇄ while a set is possible.
+- The rolled number on the twelve-sided colour die now stands upright and faces the front.
 - Clicking a territory you already attack again shows the planned attack; setting 0 armies cancels it.
 
 ## 0.2.0 – 2026-12-14
