@@ -71,6 +71,25 @@ export function localName(e: { name: string; names?: Record<string, string> }): 
   return e.names?.[current] ?? e.name;
 }
 
+/**
+ * Karte als Objekt im Siegestext ("... hat das Saarland erobert"). Die
+ * mitgelieferten Karten stehen mit passendem Artikel hier; bei eigenen Karten
+ * ist der Artikel unbekannt, daher "die Karte „Name“".
+ */
+export function conquestName(map: { id: string; name: string; names?: Record<string, string> }): string {
+  switch (map.id) {
+    case 'erde':
+      return t('die Welt');
+    case 'saarland':
+      return t('das Saarland');
+    case 'deutschland':
+    case 'mainzweiler':
+      return localName(map);
+    default:
+      return t('die Karte „{name}“', { name: localName(map) });
+  }
+}
+
 /** Übersetzter Orts- oder Kontinentname, sonst der Name aus der Karte. */
 export function place(name: string): string {
   return placeNames.get(name) ?? name;

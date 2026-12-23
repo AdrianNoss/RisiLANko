@@ -15,6 +15,8 @@ export type NarratorMoment = keyof (typeof LINES)['de'];
 interface Line {
   text: string;
   speak?: string;
+  /** Der gesprochene Text passt nur zu dieser Karte; sonst läuft eine andere Variante. */
+  onlyMap?: string;
 }
 
 interface Settings {
@@ -89,7 +91,8 @@ function continentName(id: string, mapName: string): string {
 /**
  * Wählt eine Variante, spielt die passende Audiodatei und liefert den
  * Anzeigetext. vars.continent ist die Kontinent-ID, vars.continentName der
- * Name aus der Karte (Rückfall für Karten ohne vertonte Kontinente).
+ * Name aus der Karte (Rückfall für Karten ohne vertonte Kontinente), vars.mapId
+ * die gespielte Karte für Ansagen mit onlyMap.
  */
 export function say(moment: NarratorMoment, vars: Record<string, string> = {}): string {
   const spokenVariants = LINES.en[moment] as Line[];
@@ -100,13 +103,18 @@ export function say(moment: NarratorMoment, vars: Record<string, string> = {}): 
   const line = lang() === 'en' ? spokenLine : (shownVariants[index] ?? shownVariants[0]!);
   const continentId = vars.continent ?? '';
   const known = continentId in (LINES.continents.en as Record<string, string>);
-  const text = fill(line.text, { ...vars, continent: continentName(continentId, vars.continentName ?? continentId) });
+  const filled = fill(line.text, { ...vars, continent: continentName(continentId, vars.continentName ?? continentId) });
+  const text = filled.charAt(0).toUpperCase() + filled.slice(1);
   if (settings.on && masterLevel() > 0) {
-    const spoken = spokenLine.speak ?? spokenLine.text;
-    if (!spoken.includes('{continent}')) play(`/audio/narrator/en/${moment}-${index}.mp3`);
-    else if (known) play(`/audio/narrator/en/${moment}-${continentId}-${index}.mp3`);
+    const fits = (l: Line) => !l.onlyMap || l.onlyMap === vars.mapId;
+    const audioIndex = fits(spokenLine) ? index : spokenVariants.findIndex(fits);
+    if (audioIndex < 0) return text;
+    const audioLine = spokenVariants[audioIndex]!;
+    const spoken = audioLine.speak ?? audioLine.text;
+    if (!spoken.includes('{continent}')) play(`/audio/narrator/en/${moment}-${audioIndex}.mp3`);
+    else if (known) play(`/audio/narrator/en/${moment}-${continentId}-${audioIndex}.mp3`);
   }
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return text;
 }
 
 const STAGES: Record<NarratorLang, Record<number, string>> = {

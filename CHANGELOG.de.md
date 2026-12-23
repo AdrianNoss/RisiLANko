@@ -7,6 +7,9 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 
 ## Unveröffentlicht
 
+### Behoben
+- Der Siegestext nennt die gespielte Karte statt immer „die Welt“, zum Beispiel „Anna hat das Saarland erobert.“
+
 ## 0.4.0 – 2026-12-22
 
 ### Neu
