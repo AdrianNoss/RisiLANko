@@ -29,7 +29,7 @@ func randomOrders(g *Game, p *Player, rng *rand.Rand) Orders {
 		return o
 	}
 	o := Orders{Reinforce: map[string]int{}}
-	if set, ok := g.bestSet(p.Cards); ok && g.Phase != PhasePlanning && rng.IntN(2) == 0 {
+	if set, ok := g.bestSet(p.ID, p.Cards); ok && g.Phase != PhasePlanning && rng.IntN(2) == 0 {
 		o.Trades = [][3]int{set}
 	}
 	var own []string

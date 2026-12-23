@@ -542,3 +542,48 @@ func TestTradeNowBanksUntilNextReinforcement(t *testing.T) {
 		t.Fatal("in der Verstärkung wird über die Befehle getauscht")
 	}
 }
+
+// Jede eingetauschte Karte mit einem eigenen Gebiet bringt dort den Bonus,
+// egal auf welchem Weg getauscht wird.
+func TestTerritoryBonusForEveryOwnedCard(t *testing.T) {
+	board := func() map[string]TerritoryState {
+		return map[string]TerritoryState{"a": {"anna", 1}, "b": {"anna", 1}, "c": {"ben", 1}, "d": {"ben", 1}, "e": {"ben", 1}}
+	}
+	cards := func() []Card { return []Card{{1, "a", Soldier}, {2, "b", Soldier}, {3, "c", Soldier}} }
+	check := func(t *testing.T, g *Game, a, b int) {
+		t.Helper()
+		if g.Territories["a"].Armies != a || g.Territories["b"].Armies != b {
+			t.Fatalf("a %d und b %d erwartet, a hat %d, b hat %d", a, b, g.Territories["a"].Armies, g.Territories["b"].Armies)
+		}
+	}
+
+	t.Run("Verstärkung", func(t *testing.T) {
+		g := planningGame(t, 2, board())
+		g.Phase = PhaseReinforce
+		g.Player("anna").Cards, g.Player("anna").Budget = cards(), 0
+		mustSubmit(t, g, "anna", Orders{Trades: [][3]int{{1, 2, 3}}, Reinforce: map[string]int{"a": 4}})
+		g.EndPhase()
+		check(t, g, 1+4+2, 1+2)
+	})
+	t.Run("Sofort", func(t *testing.T) {
+		g := planningGame(t, 2, board())
+		g.Player("anna").Cards = cards()
+		if err := g.TradeNow("anna", [3]int{1, 2, 3}); err != nil {
+			t.Fatal(err)
+		}
+		if v := g.ViewFor("anna"); v.You.Banked != 4+2+2 {
+			t.Fatalf("Ansicht zeigt %d gutgeschrieben statt 8", v.You.Banked)
+		}
+		g.Phase = PhaseMove
+		g.EndPhase()
+		check(t, g, 1+2, 1+2)
+	})
+	t.Run("Zwangstausch", func(t *testing.T) {
+		g := planningGame(t, 2, board())
+		g.Phase = PhaseMove
+		// Beide Soldatensätze sind gleich viel wert, der mit eigenen Gebieten bringt mehr.
+		g.Player("anna").Cards = append([]Card{{4, "d", Soldier}, {5, "e", Soldier}}, cards()...)
+		g.EndPhase()
+		check(t, g, 1+2, 1+2)
+	})
+}

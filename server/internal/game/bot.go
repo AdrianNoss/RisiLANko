@@ -143,7 +143,7 @@ func (g *Game) botTrades(p *Player, pr botProfile) [][3]int {
 	hand := slices.Clone(p.Cards)
 	var trades [][3]int
 	for len(hand) >= 3 {
-		set, ok := g.bestSet(hand)
+		set, ok := g.bestSet(p.ID, hand)
 		if !ok {
 			break
 		}

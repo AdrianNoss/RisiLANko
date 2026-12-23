@@ -7,6 +7,9 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 
 ## Unveröffentlicht
 
+### Behoben
+- Kartentausch: Der Gebietsbonus (+2) wird jetzt mitgerechnet und angezeigt und steht in der Verstärkung sofort auf dem Gebiet. Er zählt für jede eingetauschte Karte mit einem eigenen Gebiet, bisher nur für eine pro Satz.
+
 ## 0.4.0 – 2026-12-22
 
 ### Neu

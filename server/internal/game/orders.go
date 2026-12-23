@@ -88,12 +88,7 @@ func (g *Game) check(p *Player, o *Orders) (*plan, error) {
 			return nil, errors.New("Ein Satz braucht drei gleiche Einheiten oder je einen Soldaten, Reiter und eine Kanone (Joker zählen für jede).")
 		}
 		pl.tradeValue += v
-		for _, c := range set {
-			if g.owns(p.ID, c.Territory) {
-				pl.bonusAt = append(pl.bonusAt, c.Territory)
-				break
-			}
-		}
+		pl.bonusAt = append(pl.bonusAt, g.bonusTerritories(p.ID, set)...)
 	}
 
 	// Verstärkung
