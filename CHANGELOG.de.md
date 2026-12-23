@@ -10,6 +10,9 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 ### Geändert
 - Das Admin-Panel hat jetzt ein Menü mit den Gruppen Spielabend, Spiel, Inhalte und Server statt einer langen Seite. Es zeigt die aktive Voreinstellung und markiert jeden Wert, der davon abweicht. Eine Speichern-Leiste erscheint nur bei Änderungen, und Rückfragen nennen die Folgen. Die ewige Bestenliste lässt sich nur noch nach Eintippen eines Worts löschen. Am Handy klappt das Menü ein.
 
+### Behoben
+- Der Siegestext nennt die gespielte Karte statt immer „die Welt“, zum Beispiel „Anna hat das Saarland erobert.“
+
 ## 0.4.0 – 2026-12-22
 
 ### Neu

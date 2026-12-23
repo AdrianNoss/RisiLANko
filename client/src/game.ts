@@ -1,4 +1,4 @@
-import { missionText, place, t, tn, tNodes } from './i18n.ts';
+import { conquestName, missionText, place, t, tn, tNodes } from './i18n.ts';
 import { BOT_NAMES, colorById, teamName } from './constants.ts';
 import type { Connection } from './connection.ts';
 import { $, h } from './dom.ts';
@@ -788,7 +788,7 @@ export class GameScreen {
     pb.done = true;
     pb.idle = false;
     if (!this.view.live) this.hideBattle();
-    if (this.view.phase === 'finished' && this.view.winner) this.narrate(this.conquered() ? 'victory' : 'decided', { name: this.winnerNames() });
+    if (this.view.phase === 'finished' && this.view.winner) this.narrate(this.conquered() ? 'victory' : 'decided', { name: this.winnerNames(), map: this.conquestName(), mapId: this.mapId });
     this.render();
   }
 
@@ -1378,7 +1378,12 @@ export class GameScreen {
     return names.length > 1 ? t('{a} und {b}', { a: names.slice(0, -1).join(', '), b: names.at(-1) ?? '' }) : (names[0] ?? '');
   }
 
-  /** Alle Übrigen gehören zu den Siegern: die Welt ist erobert. */
+  /** Die gespielte Karte im Siegestext, z. B. "die Welt" oder "das Saarland". */
+  private conquestName(): string {
+    return this.map ? conquestName(this.map) : t('die Welt');
+  }
+
+  /** Alle Übrigen gehören zu den Siegern: die ganze Karte ist erobert. */
   private conquered(): boolean {
     const ids = this.view.winners?.length ? this.view.winners : [this.view.winner ?? ''];
     return this.view.players.filter((p) => !p.eliminated).every((p) => ids.includes(p.id));
@@ -1389,7 +1394,7 @@ export class GameScreen {
     const ids = this.view.winners?.length ? this.view.winners : [this.view.winner ?? ''];
     const who = this.winnerNames();
     const plural = ids.length > 1 && !(v?.teams && this.player(ids[0])?.team);
-    if (this.conquered()) return v?.teams ? t('{who} hat die Welt erobert ({names}).', { who, names: ids.map((id) => this.playerName(id)).join(', ') }) : t('{who} hat die Welt erobert.', { who });
+    if (this.conquered()) return v?.teams ? t('{who} hat {map} erobert ({names}).', { who, map: this.conquestName(), names: ids.map((id) => this.playerName(id)).join(', ') }) : t('{who} hat {map} erobert.', { who, map: this.conquestName() });
     if (v?.mode === 'rounds') {
       const score = v.teams ? this.view.players.filter((p) => ids.includes(p.id)).reduce((a, p) => a + p.score, 0) : (this.player(ids[0])?.score ?? 0);
       return t(plural ? 'Nach {n} Runden siegen {who} mit {score} Punkten.' : 'Nach {n} Runden siegt {who} mit {score} Punkten.', { n: v.roundLimit ?? 0, who, score });
@@ -1403,7 +1408,7 @@ export class GameScreen {
     const v = this.view.variant;
     const ids = this.view.winners?.length ? this.view.winners : [this.view.winner ?? ''];
     const plural = ids.length > 1;
-    if (this.conquered()) return plural ? t('Haben gemeinsam die ganze Welt erobert.') : t('Hat die ganze Welt erobert.');
+    if (this.conquered()) return plural ? t('Haben gemeinsam {map} erobert.', { map: this.conquestName() }) : t('Hat {map} erobert.', { map: this.conquestName() });
     if (v?.mode === 'rounds') {
       const score = v.teams ? this.view.players.filter((p) => ids.includes(p.id)).reduce((a, p) => a + p.score, 0) : (this.player(ids[0])?.score ?? 0);
       return t('Nach {n} Runden vorn mit {score} Punkten.', { n: v.roundLimit ?? 0, score });

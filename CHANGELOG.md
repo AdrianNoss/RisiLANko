@@ -9,6 +9,9 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 ### Changed
 - The admin panel now has a menu with the groups Game night, Game, Content and Server instead of one long page. It shows the active preset and marks every value that differs from it. A save bar appears only when something changed, and confirmations spell out the consequences. The hall of fame can only be deleted after typing a word. On phones the menu folds up.
 
+### Fixed
+- The victory text names the map that was played instead of always "the world", for example "Anna has conquered Saarland."
+
 ## 0.4.0 – 2026-12-22
 
 ### Added

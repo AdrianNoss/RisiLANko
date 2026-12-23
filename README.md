@@ -260,7 +260,7 @@ In the admin panel alliances can be set to **secret** (Variants, "Secret pacts",
 
 ### Victory celebration
 
-Once the winner is certain, confetti in the winners' colours and gold rains down the screen after the last battle. In the middle of the map a banner shows the name of the winner (or team) and the reason for the victory: the whole world conquered, ahead on points after the round limit, or the secret mission completed, including the mission text. A short fanfare of brass and timpani plays, made with Web Audio in the browser; it plays when battle noise or music is on, and the music gets quieter meanwhile. Then the victory music from the admin panel follows. A click closes the banner; after about seven seconds the summary opens. Anyone who has "reduce motion" set in their system gets the banner without confetti and animation.
+Once the winner is certain, confetti in the winners' colours and gold rains down the screen after the last battle. In the middle of the map a banner shows the name of the winner (or team) and the reason for the victory: the whole map conquered ("Has conquered Saarland."), ahead on points after the round limit, or the secret mission completed, including the mission text. A short fanfare of brass and timpani plays, made with Web Audio in the browser; it plays when battle noise or music is on, and the music gets quieter meanwhile. Then the victory music from the admin panel follows. A click closes the banner; after about seven seconds the summary opens. Anyone who has "reduce motion" set in their system gets the banner without confetti and animation.
 
 <p align="center"><img src="docs/screenshots/en/siegesfeier.jpg" alt="Victory banner with confetti raining over the map" width="90%"></p>
 

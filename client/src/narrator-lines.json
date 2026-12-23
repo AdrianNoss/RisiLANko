@@ -70,7 +70,7 @@
       { "text": "{name} hat das letzte Gebiet verloren.", "speak": "Ein Heer ist vernichtet." }
     ],
     "victory": [
-      { "text": "{name} hat die Welt erobert!", "speak": "Die Welt ist erobert! Der Krieg ist vorbei." },
+      { "text": "{name} hat {map} erobert!", "speak": "Die Welt ist erobert! Der Krieg ist vorbei." },
       { "text": "Der Sieg gehört {name}!", "speak": "Der Krieg ist entschieden. Der Sieg ist vollkommen!" }
     ],
     "decided": [
@@ -157,7 +157,7 @@
       { "text": "{name} has lost the last territory.", "speak": "An army has been destroyed." }
     ],
     "victory": [
-      { "text": "{name} has conquered the world!", "speak": "The world has been conquered! The war is over." },
+      { "text": "{name} has conquered {map}!", "speak": "The world has been conquered! The war is over.", "onlyMap": "erde" },
       { "text": "Victory belongs to {name}!", "speak": "The war is decided. Victory is complete!" }
     ],
     "decided": [
