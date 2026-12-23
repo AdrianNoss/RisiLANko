@@ -8,8 +8,7 @@ import (
 // plan ist das geprüfte Ergebnis eines Befehlssatzes.
 type plan struct {
 	tradeValue int
-	bonusAt    []string
-	available  map[string]int // Armeen je Gebiet nach Verstärkung und Gebietsbonus
+	available  map[string]int // Armeen je Gebiet nach der Verstärkung
 }
 
 // Submit prüft die Befehle eines Spielers und merkt sie vor. Bis zum Ende der
@@ -83,17 +82,11 @@ func (g *Game) check(p *Player, o *Orders) (*plan, error) {
 			used[id] = true
 			set[i] = c
 		}
-		v := g.Rules.SetValue(set)
+		v := g.setTotal(p.ID, set)
 		if v == 0 {
 			return nil, errors.New("Ein Satz braucht drei gleiche Einheiten oder je einen Soldaten, Reiter und eine Kanone (Joker zählen für jede).")
 		}
 		pl.tradeValue += v
-		for _, c := range set {
-			if g.owns(p.ID, c.Territory) {
-				pl.bonusAt = append(pl.bonusAt, c.Territory)
-				break
-			}
-		}
 	}
 
 	// Verstärkung
@@ -122,9 +115,6 @@ func (g *Game) check(p *Player, o *Orders) (*plan, error) {
 		if t.Owner == p.ID {
 			pl.available[id] = t.Armies + o.Reinforce[id]
 		}
-	}
-	for _, id := range pl.bonusAt {
-		pl.available[id] += g.Rules.TerritoryBonus
 	}
 
 	// Angriffe

@@ -468,10 +468,16 @@ export class GameScreen {
     const cards = new Map((this.view.you?.cards ?? []).map((c) => [c.id, c]));
     let sum = 0;
     for (const set of this.draft.trades ?? []) {
-      const symbols = set.map((id) => cards.get(id)?.symbol);
-      sum += this.setValue(symbols);
+      sum += this.setTotal(set.map((id) => cards.get(id)));
     }
     return sum;
+  }
+
+  /** Armeen eines Satzes samt Gebietsbonus für jede Karte mit einem eigenen Gebiet, wie auf dem Server; 0 wenn ungültig. */
+  private setTotal(cards: (Card | undefined)[]): number {
+    const value = this.setValue(cards.map((c) => c?.symbol));
+    const own = cards.filter((c) => c?.territory && this.owner(c.territory) === this.playerId()).length;
+    return value > 0 ? value + own * this.view.rules.territoryBonus : 0;
   }
 
   /** Wert eines Satzes wie auf dem Server: drei gleiche Einheiten oder je eine; Joker stehen für jede. */
@@ -489,12 +495,12 @@ export class GameScreen {
     return best;
   }
 
-  /** Bester Satz aus den noch nicht eingetauschten Karten, für den Hinweis im Fensterkopf. */
+  /** Bester Satz samt Gebietsbonus aus den noch nicht eingetauschten Karten, für den Hinweis im Fensterkopf. */
   private bestSetValue(cards: Card[]): number {
     let best = 0;
     for (let i = 0; i < cards.length; i++)
       for (let j = i + 1; j < cards.length; j++)
-        for (let k = j + 1; k < cards.length; k++) best = Math.max(best, this.setValue([cards[i]?.symbol, cards[j]?.symbol, cards[k]?.symbol]));
+        for (let k = j + 1; k < cards.length; k++) best = Math.max(best, this.setTotal([cards[i], cards[j], cards[k]]));
     return best;
   }
 
@@ -1888,7 +1894,7 @@ export class GameScreen {
     const open = cards.filter((c) => !traded.has(c.id));
     const selected = [...this.cardSelection].filter((id) => !traded.has(id) && cards.some((c) => c.id === id));
     const byId = new Map(cards.map((c) => [c.id, c]));
-    const value = selected.length === 3 ? this.setValue(selected.map((id) => byId.get(id)?.symbol)) : 0;
+    const value = selected.length === 3 ? this.setTotal(selected.map((id) => byId.get(id))) : 0;
     const best = planning ? this.bestSetValue(open) : 0;
     win.setBadge(cards.length ? (best > 0 ? t('⇄ {n} · Satz +{v}', { n: open.length, v: best }) : String(open.length)) : '', best > 0);
     // Tausch möglich: Reiter blinkt, bis eingetauscht ist.
@@ -1970,7 +1976,7 @@ export class GameScreen {
         h(
           'p',
           { class: 'hint' },
-          t('Ein Joker ersetzt jede Einheit. Zeigt eine eingetauschte Karte ein Gebiet von dir, kommen dort {n} Armeen dazu. Wer eine Runde mit {k} oder mehr Karten beginnt, tauscht automatisch. Eintauschen geht jederzeit; außerhalb der Verstärkung kommt der Nachschub erst in der nächsten Verstärkung.', { n: r.territoryBonus, k: r.forcedTradeAt }),
+          t('Ein Joker ersetzt jede Einheit. Für jede eingetauschte Karte, die ein Gebiet von dir zeigt, bekommst du {n} Armeen mehr. Wer eine Runde mit {k} oder mehr Karten beginnt, tauscht automatisch. Eintauschen geht jederzeit; außerhalb der Verstärkung kommt der Nachschub erst in der nächsten Verstärkung.', { n: r.territoryBonus, k: r.forcedTradeAt }),
         ),
       ),
     );

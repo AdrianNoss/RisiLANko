@@ -32,9 +32,10 @@ type SavedPlayer struct {
 	Bot          BotLevel `json:"bot,omitempty"`
 	Budget       int      `json:"budget"`
 	Banked       int      `json:"banked,omitempty"`
-	BankedBonus  []string `json:"bankedBonus,omitempty"`
-	Orders       *Orders  `json:"orders,omitempty"`
-	Submitted    bool     `json:"submitted,omitempty"`
+	// Nur in Ständen bis 0.4.0: Gebiete, deren Gebietsbonus noch aussteht.
+	BankedBonus []string `json:"bankedBonus,omitempty"`
+	Orders      *Orders  `json:"orders,omitempty"`
+	Submitted   bool     `json:"submitted,omitempty"`
 }
 
 // SavedLone ist eine einzelne Armee, die gerade allein ein Gebiet hält.
@@ -106,7 +107,7 @@ func (g *Game) Save() Saved {
 		sp := SavedPlayer{
 			ID: p.ID, Name: p.Name, Color: p.Color, Cards: slices.Clone(p.Cards), Eliminated: p.Eliminated,
 			EliminatedBy: p.EliminatedBy, Team: p.Team, Bot: p.Bot, Budget: p.Budget, Banked: p.Banked,
-			BankedBonus: slices.Clone(p.BankedBonus), Submitted: p.Submitted,
+			Submitted: p.Submitted,
 		}
 		if p.Mission != nil {
 			m := *p.Mission
@@ -174,7 +175,7 @@ func Restore(m *gamemap.Map, s Saved, rng *rand.Rand) (*Game, error) {
 		g.Players = append(g.Players, &Player{
 			ID: p.ID, Name: p.Name, Color: p.Color, Cards: p.Cards, Eliminated: p.Eliminated,
 			EliminatedBy: p.EliminatedBy, Team: p.Team, Mission: p.Mission, Bot: p.Bot, Budget: p.Budget,
-			Banked: p.Banked, BankedBonus: p.BankedBonus, Orders: p.Orders, Submitted: p.Submitted,
+			Banked: p.Banked + len(p.BankedBonus)*g.Rules.TerritoryBonus, Orders: p.Orders, Submitted: p.Submitted,
 		})
 	}
 	for _, t := range m.Territories {

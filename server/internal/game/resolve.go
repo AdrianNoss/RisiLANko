@@ -318,12 +318,7 @@ func (g *Game) applyReinforcements() {
 		}
 		budget := p.Budget
 		for _, ids := range o.Trades {
-			value, bonusAt := g.trade(p, ids)
-			budget += value
-			if bonusAt != "" {
-				g.Territories[bonusAt].Armies += g.Rules.TerritoryBonus
-				touched[bonusAt] = true
-			}
+			budget += g.trade(p, ids)
 		}
 		place := map[string]int{}
 		placed := 0

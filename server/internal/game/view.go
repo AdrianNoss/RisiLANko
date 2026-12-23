@@ -143,7 +143,7 @@ func (g *Game) ViewFor(playerID string) View {
 					offers = append(offers, o)
 				}
 			}
-			v.You = &Private{PlayerID: p.ID, Cards: cards, Budget: p.Budget, Banked: p.Banked + len(p.BankedBonus)*g.Rules.TerritoryBonus, Orders: p.Orders, Mission: p.Mission, Offers: offers}
+			v.You = &Private{PlayerID: p.ID, Cards: cards, Budget: p.Budget, Banked: p.Banked, Orders: p.Orders, Mission: p.Mission, Offers: offers}
 		}
 	}
 	return v

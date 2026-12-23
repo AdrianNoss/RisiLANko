@@ -206,7 +206,7 @@ export const FORM_PAGES: Record<FormPageId, FormPage> = {
           num('rules.setRiders', t('Drei Reiter'), 1, 100, { unit: ARMIES }),
           num('rules.setCannons', t('Drei Kanonen'), 1, 100, { unit: ARMIES }),
           num('rules.setMixed', t('Je eine Sorte'), 1, 100, { unit: ARMIES }),
-          num('rules.territoryBonus', t('Gebietsbonus'), 0, 20, { unit: ARMIES, hint: t('Zusatz, wenn eine eingetauschte Karte ein eigenes Gebiet zeigt.'), help: t('Die Zusatzarmeen stehen direkt auf diesem Gebiet.') }),
+          num('rules.territoryBonus', t('Gebietsbonus'), 0, 20, { unit: ARMIES, hint: t('Zusatzarmeen für jede eingetauschte Karte, die ein eigenes Gebiet zeigt.'), help: t('Sie zählen zum Wert des Satzes und lassen sich frei setzen.') }),
           num('rules.forcedTradeAt', t('Zwangstausch ab'), 3, 10, { unit: t('Karten'), hint: t('Wer so viele Karten hat, muss einen Satz eintauschen.'), help: t('Geprüft wird zu Beginn der Verstärkung.') }),
         ],
       },

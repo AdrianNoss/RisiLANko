@@ -191,13 +191,11 @@ type Player struct {
 	Bot BotLevel
 	// Armeen, die der Spieler in dieser Phase noch setzen darf (ohne Kartentausch).
 	Budget int
-	// Außerhalb der Verstärkung eingetauschte Armeen; sie kommen erst in der
+	// Außerhalb der Verstärkung eingetauschte Armeen samt Gebietsbonus; sie kommen erst in der
 	// nächsten Verstärkungsphase zum Nachschub.
-	Banked int
-	// Gebiete für den Gebietsbonus dieser Tauschs (je Satz eins).
-	BankedBonus []string
-	Orders      *Orders
-	Submitted   bool
+	Banked    int
+	Orders    *Orders
+	Submitted bool
 }
 
 // Attack ist ein Angriffsbefehl. Armeen darin verteidigen ihr Startgebiet nicht mehr.
