@@ -189,7 +189,7 @@ Die Karten haben ihren eigenen Reiter „Karten“ (Taste K) unten in der Mitte.
 | 3 Kanonen | 8 |
 | je ein Soldat, Reiter und eine Kanone | 10 |
 
-Ein Joker ersetzt jede Einheit, es zählt der beste mögliche Satz. Für jede eingetauschte Karte, die ein eigenes Gebiet zeigt, kommen dort 2 Armeen dazu; die Karte trägt dann ein grünes „+2“. Der Tauschknopf rechnet diesen Bonus mit, und in der Verstärkung steht er sofort auf der Karte. Wer eine Runde mit 5 oder mehr Karten beginnt, tauscht automatisch den besten Satz ein. Wer einen Gegner ausschaltet, übernimmt dessen Karten. Der Fensterkopf zeigt, wie viele Karten man hat und ob ein Satz möglich ist. Solange ein Satz eingetauscht werden kann, blinkt der eingeklappte Reiter und zeigt das Symbol ⇄, damit niemand ihn übersieht.
+Ein Joker ersetzt jede Einheit, es zählt der beste mögliche Satz. Für jede eingetauschte Karte, die ein eigenes Gebiet zeigt, gibt es 2 Armeen mehr, die man frei setzen darf; die Karte trägt dann ein grünes „+2“. Der Tauschknopf rechnet diesen Bonus mit. Wer eine Runde mit 5 oder mehr Karten beginnt, tauscht automatisch den besten Satz ein. Wer einen Gegner ausschaltet, übernimmt dessen Karten. Der Fensterkopf zeigt, wie viele Karten man hat und ob ein Satz möglich ist. Solange ein Satz eingetauscht werden kann, blinkt der eingeklappte Reiter und zeigt das Symbol ⇄, damit niemand ihn übersieht.
 
 <p align="center"><img src="docs/screenshots/karten.jpg" alt="Reiter Karten mit Soldat, Reiter, Kanone und Joker" width="90%"></p>
 

@@ -7,7 +7,7 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 ## Unreleased
 
 ### Fixed
-- Card trade-in: the territory bonus (+2) is now included and shown, and during reinforcement it appears on the territory right away. It counts for every traded card that shows one of your territories; before, only one per set counted.
+- Card trade-in: the territory bonus (+2) is now included and shown, and the bonus armies can be placed freely instead of landing on the territory of the card. The bonus counts for every traded card that shows one of your territories; before, only one per set counted.
 
 ## 0.4.0 – 2026-12-22
 

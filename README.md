@@ -189,7 +189,7 @@ The cards have their own tab "Cards" (K key) at the bottom centre. Each card sho
 | 3 cannons | 8 |
 | one soldier, one rider and one cannon | 10 |
 
-A joker stands in for any unit; the best possible set counts. For every traded card that shows one of your territories, 2 armies are added there; the card then carries a green "+2". The trade button includes this bonus, and during reinforcement it appears on the map right away. Whoever starts a round with 5 or more cards automatically trades in the best set. Whoever eliminates an opponent takes over their cards. The panel header shows how many cards you have and whether a set is possible. As long as a set can be traded, the collapsed tab flashes and shows a ⇄ symbol so nobody misses it.
+A joker stands in for any unit; the best possible set counts. For every traded card that shows one of your territories, you get 2 extra armies to place freely; the card then carries a green "+2". The trade button includes this bonus. Whoever starts a round with 5 or more cards automatically trades in the best set. Whoever eliminates an opponent takes over their cards. The panel header shows how many cards you have and whether a set is possible. As long as a set can be traded, the collapsed tab flashes and shows a ⇄ symbol so nobody misses it.
 
 <p align="center"><img src="docs/screenshots/en/karten.jpg" alt="Cards tab with soldier, rider, cannon and joker" width="90%"></p>
 

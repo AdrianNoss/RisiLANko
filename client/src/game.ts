@@ -342,7 +342,6 @@ export class GameScreen {
     const colors = new Map(this.view.players.map((p) => [p.id, colorById(p.color)?.hex ?? '#888']));
     const planning = this.isPlanning();
     const targets = this.selectableTargets();
-    const bonus = this.tradeBonus();
     for (const t of this.map.territories) {
       const st = board[t.id];
       const shape = svg.querySelector<SVGElement>(`#${CSS.escape(t.svgId)}`);
@@ -367,7 +366,7 @@ export class GameScreen {
       shape.classList.toggle('fog', !!st.hidden);
       token?.classList.toggle('fog', !!st.hidden);
       const plus = svg.querySelector<SVGTextElement>(`text[data-plus="${t.id}"]`);
-      const add = planning ? (this.draft.reinforce?.[t.id] ?? 0) + (bonus.get(t.id) ?? 0) : 0;
+      const add = planning ? (this.draft.reinforce?.[t.id] ?? 0) : 0;
       if (plus) plus.textContent = add > 0 ? `+${add}` : '';
     }
     this.paintArrows();
@@ -469,37 +468,16 @@ export class GameScreen {
     const cards = new Map((this.view.you?.cards ?? []).map((c) => [c.id, c]));
     let sum = 0;
     for (const set of this.draft.trades ?? []) {
-      const symbols = set.map((id) => cards.get(id)?.symbol);
-      sum += this.setValue(symbols);
+      sum += this.setTotal(set.map((id) => cards.get(id)));
     }
     return sum;
   }
 
-  /** Gebiete, auf die ein Satz den Gebietsbonus bringt: jede Karte mit einem eigenen Gebiet, wie auf dem Server. */
-  private bonusTerritories(cards: (Card | undefined)[]): string[] {
-    const me = this.playerId();
-    return cards.flatMap((c) => (c?.territory && this.owner(c.territory) === me ? [c.territory] : []));
-  }
-
-  /** Armeen eines Satzes samt Gebietsbonus, 0 wenn ungültig. */
+  /** Armeen eines Satzes samt Gebietsbonus für jede Karte mit einem eigenen Gebiet, wie auf dem Server; 0 wenn ungültig. */
   private setTotal(cards: (Card | undefined)[]): number {
     const value = this.setValue(cards.map((c) => c?.symbol));
-    return value > 0 ? value + this.bonusTerritories(cards).length * this.view.rules.territoryBonus : 0;
-  }
-
-  /** Gebietsbonus der vorgemerkten Kartentausche je Gebiet. Er steht fest auf dem Gebiet und zählt nicht zum freien Nachschub. */
-  private tradeBonus(): Map<string, number> {
-    const cards = new Map((this.view.you?.cards ?? []).map((c) => [c.id, c]));
-    const bonus = new Map<string, number>();
-    if (this.view.rules.territoryBonus <= 0) return bonus;
-    for (const set of this.draft.trades ?? [])
-      for (const id of this.bonusTerritories(set.map((c) => cards.get(c)))) bonus.set(id, (bonus.get(id) ?? 0) + this.view.rules.territoryBonus);
-    return bonus;
-  }
-
-  /** "+2 Bayern, +2 Hessen" */
-  private bonusText(bonus: Map<string, number>): string {
-    return [...bonus].map(([id, n]) => `+${n} ${this.tName(id)}`).join(', ');
+    const own = cards.filter((c) => c?.territory && this.owner(c.territory) === this.playerId()).length;
+    return value > 0 ? value + own * this.view.rules.territoryBonus : 0;
   }
 
   /** Wert eines Satzes wie auf dem Server: drei gleiche Einheiten oder je eine; Joker stehen für jede. */
@@ -1841,12 +1819,11 @@ export class GameScreen {
   /** Befehle in einer Zeile; Mengenwahl, Fehler und Befehlsliste klappen darunter auf. */
   private planningPanel(parts: (HTMLElement | string)[], popups: HTMLElement[]): void {
     const placing = this.isPlacing();
-    const bonus = placing ? this.bonusText(this.tradeBonus()) : '';
     const left = this.budget() - this.placed();
     // Die Phase steht schon in der Rundenanzeige; hier nur, was zu tun ist.
     if (placing) {
       const cap = this.reinforceCap();
-      parts.push(h('span', { class: 'budget', title: t(' von {n} Armeen noch zu setzen', { n: this.budget() }).trim() + (cap > 0 ? `\n${t('Höchstens {n} neue Armeen pro Gebiet.', { n: cap })}` : '') + (bonus ? `\n${t('Gebietsbonus aus dem Kartentausch, steht schon auf dem Gebiet: {list}', { list: bonus })}` : '') }, h('b', {}, String(left)), `/${this.budget()}`, cap > 0 ? h('span', { class: 'hint' }, ` (${t('max. {n} pro Gebiet', { n: cap })})`) : ''));
+      parts.push(h('span', { class: 'budget', title: t(' von {n} Armeen noch zu setzen', { n: this.budget() }).trim() + (cap > 0 ? `\n${t('Höchstens {n} neue Armeen pro Gebiet.', { n: cap })}` : '') }, h('b', {}, String(left)), `/${this.budget()}`, cap > 0 ? h('span', { class: 'hint' }, ` (${t('max. {n} pro Gebiet', { n: cap })})`) : ''));
     }
     const help = placing ? PLACE_HELP : this.stepHelp();
     parts.push(h('span', { class: 'hint step-hint', title: help }, help));
@@ -1918,8 +1895,6 @@ export class GameScreen {
     // Tausch möglich: Reiter blinkt, bis eingetauscht ist.
     win.root.classList.toggle('trade-ready', best > 0);
     const banked = this.view.you?.banked ?? 0;
-    const bonus = this.tradeBonus();
-    const bonusSum = [...bonus.values()].reduce((a, b) => a + b, 0);
 
     const r = this.view.rules;
     const card = (c: Card) => {
@@ -1972,7 +1947,7 @@ export class GameScreen {
               },
               value > 0 ? (reinforcing ? t('Satz eintauschen (+{n})', { n: value }) : t('Satz eintauschen (+{n} in der nächsten Verstärkung)', { n: value })) : selected.length === 3 ? t('Kein gültiger Satz') : t('Drei Karten wählen ({n}/3)', { n: selected.length }),
             ),
-            traded.size ? h('span', { class: 'hint' }, t('Eingetauscht: +{n} Armeen', { n: this.tradeValue() + bonusSum }) + (bonusSum > 0 ? ` (${t('davon fest: {list}', { list: this.bonusText(bonus) })})` : '')) : '',
+            traded.size ? h('span', { class: 'hint' }, t('Eingetauscht: +{n} Armeen', { n: this.tradeValue() })) : '',
           ),
         );
       }
@@ -1996,7 +1971,7 @@ export class GameScreen {
         h(
           'p',
           { class: 'hint' },
-          t('Ein Joker ersetzt jede Einheit. Für jede eingetauschte Karte, die ein Gebiet von dir zeigt, kommen dort {n} Armeen dazu. Wer eine Runde mit {k} oder mehr Karten beginnt, tauscht automatisch. Eintauschen geht jederzeit; außerhalb der Verstärkung kommt der Nachschub erst in der nächsten Verstärkung.', { n: r.territoryBonus, k: r.forcedTradeAt }),
+          t('Ein Joker ersetzt jede Einheit. Für jede eingetauschte Karte, die ein Gebiet von dir zeigt, bekommst du {n} Armeen mehr. Wer eine Runde mit {k} oder mehr Karten beginnt, tauscht automatisch. Eintauschen geht jederzeit; außerhalb der Verstärkung kommt der Nachschub erst in der nächsten Verstärkung.', { n: r.territoryBonus, k: r.forcedTradeAt }),
         ),
       ),
     );

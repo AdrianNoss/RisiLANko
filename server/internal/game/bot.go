@@ -111,7 +111,7 @@ func (g *Game) botOrders(p *Player) Orders {
 		o := Orders{Trades: g.botTrades(p, pr)}
 		budget := p.Budget
 		for _, t := range o.Trades {
-			budget += g.Rules.SetValue(g.cardsOf(p, t))
+			budget += g.setTotal(p.ID, g.cardsOf(p, t))
 		}
 		o.Reinforce = g.botPlace(p, pr, budget, g.reinforceCap(p.ID, budget), false)
 		return o
