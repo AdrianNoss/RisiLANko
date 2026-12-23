@@ -9,6 +9,7 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 
 ### Behoben
 - Kartentausch: Der Gebietsbonus (+2) wird jetzt mitgerechnet und angezeigt, und die Bonusarmeen lassen sich frei setzen statt fest auf dem Gebiet der Karte zu landen. Der Bonus zählt für jede eingetauschte Karte mit einem eigenen Gebiet, bisher nur für eine pro Satz.
+- Der Siegestext nennt die gespielte Karte statt immer „die Welt“, zum Beispiel „Anna hat das Saarland erobert.“
 
 ## 0.4.0 – 2026-12-22
 
