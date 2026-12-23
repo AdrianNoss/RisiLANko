@@ -7,6 +7,9 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 
 ## Unveröffentlicht
 
+### Geändert
+- Das Admin-Panel hat jetzt ein Menü mit den Gruppen Spielabend, Spiel, Inhalte und Server statt einer langen Seite. Es zeigt die aktive Voreinstellung und markiert jeden Wert, der davon abweicht. Eine Speichern-Leiste erscheint nur bei Änderungen, und Rückfragen nennen die Folgen. Die ewige Bestenliste lässt sich nur noch nach Eintippen eines Worts löschen. Am Handy klappt das Menü ein.
+
 ### Behoben
 - Kartentausch: Der Gebietsbonus (+2) wird jetzt mitgerechnet und angezeigt, und die Bonusarmeen lassen sich frei setzen statt fest auf dem Gebiet der Karte zu landen. Der Bonus zählt für jede eingetauschte Karte mit einem eigenen Gebiet, bisher nur für eine pro Satz.
 - Der Siegestext nennt die gespielte Karte statt immer „die Welt“, zum Beispiel „Anna hat das Saarland erobert.“

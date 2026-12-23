@@ -138,6 +138,36 @@ func TestPresets(t *testing.T) {
 	}
 }
 
+func TestActivePreset(t *testing.T) {
+	dir := t.TempDir()
+	_, hs := adminServer(t, dir)
+	active := func(h *httptest.Server) any { return overview(t, h)["activePreset"] }
+	want := func(h *httptest.Server, id string) {
+		t.Helper()
+		if got := active(h); got != id {
+			t.Fatalf("aktive Voreinstellung %v, erwartet %s", got, id)
+		}
+	}
+	want(hs, "standard")
+	adminDo(t, hs, "POST", "/api/admin/presets/schnell/apply", "")
+	want(hs, "schnell")
+	// Einzelne Änderungen lassen die Voreinstellung als Vergleich stehen.
+	adminDo(t, hs, "POST", "/api/admin/settings", `{"planSeconds":77}`)
+	want(hs, "schnell")
+	_, hs2 := adminServer(t, dir)
+	want(hs2, "schnell")
+	_, p := adminDo(t, hs2, "POST", "/api/admin/presets", `{"name":"Mein Abend"}`)
+	id := p["id"].(string)
+	want(hs2, id)
+	adminDo(t, hs2, "POST", "/api/admin/presets/lang/apply", "")
+	adminDo(t, hs2, "POST", "/api/admin/presets", `{"id":"`+id+`","name":"Umbenannt"}`)
+	want(hs2, "lang")
+	adminDo(t, hs2, "POST", "/api/admin/presets", `{"id":"`+id+`","name":"Umbenannt","update":true}`)
+	want(hs2, id)
+	adminDo(t, hs2, "DELETE", "/api/admin/presets/"+id, "")
+	want(hs2, "standard")
+}
+
 func mapZip(t *testing.T, id string, svgExtra string) []byte {
 	t.Helper()
 	root := filepath.Join("..", "..", "..", "maps", "erde")

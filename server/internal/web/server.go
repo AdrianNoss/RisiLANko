@@ -70,6 +70,8 @@ type Server struct {
 	rules   game.Rules
 	allowed lobby.Allowed
 	presets []Preset
+	// zuletzt geladene oder gespeicherte Voreinstellung, leer = Standard
+	activePreset string
 
 	// Interner Modus (internal.go)
 	gateMu    sync.Mutex
@@ -428,6 +430,7 @@ func (s *Server) handleAdminOverview(w http.ResponseWriter, _ *http.Request) {
 		"rejectedMaps": rejected,
 		"mapUploads":   s.maps.dir != "",
 		"presets":      s.presetList(),
+		"activePreset": s.activePresetID(),
 		"sessions":     sessions,
 		"maxSessions":  maxSessions,
 		"internal":     s.internalMode(),

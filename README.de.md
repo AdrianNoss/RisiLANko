@@ -229,7 +229,7 @@ Jede der drei Karten bringt 9 eigene geheime Missionen mit: alle genannten Gebie
 
 ### KI-Gegner
 
-Fehlen Mitspieler, setzt der Gastgeber KI-Feldherren auf freie Plätze. Erst muss das Admin-Panel sie freigeben (Häkchen „KI-Gegner“ bei den Spielvarianten, Standard aus). Dann steht bei jedem freien Platz die Auswahl „+ KI“ mit drei Stufen:
+Fehlen Mitspieler, setzt der Gastgeber KI-Feldherren auf freie Plätze. Erst muss das Admin-Panel sie freigeben (Schalter „KI-Gegner“ unter „Varianten“, Standard aus). Dann steht bei jedem freien Platz die Auswahl „+ KI“ mit drei Stufen:
 
 | Stufe | So spielt sie |
 | --- | --- |
@@ -252,9 +252,9 @@ Zwei Feldherren können einen Waffenstillstand schließen. Im Fenster „Bündni
 
 Ein Pakt, der in der Aufstellung oder Verstärkung geschlossen wird, gilt ab dieser Runde, sonst ab der nächsten. So kann niemand annehmen, während der andere schon einen Angriff auf ihn geplant hat. Gesperrt ist im Pakt nichts: Wer seinen Partner trotzdem angreift (auch per Vorstoß), bricht den Pakt. Der Bruch wird beim Ausmarsch für alle aufgedeckt, bei einem verdeckten Vorstoß erst, wenn er losläuft: Die Leiste „Die Angriffe stehen fest“ nennt ihn, der Sprecher ruft „Verrat!“, der Bericht vermerkt ihn, und der Paktbrecher trägt für den Rest der Partie ein gesprengtes Kettenglied in der Feldherrenleiste. Alle Brüche stehen im Fenster unter „Gebrochene Pakte“. Wer beim Planen einen Paktpartner angreifen will, sieht die Ziele rot gestrichelt und bekommt eine Warnung. Greifen sich beide Partner an, sind beide Paktbrecher. In Teampartien gibt es Pakte nur zwischen verschiedenen Teams.
 
-Im Admin-Panel lassen sich die Bündnisse auf **geheim** stellen (Spielvarianten, „Bündnisse geheim“, gilt ab der nächsten Partie). Dann sehen einen Pakt nur die beiden Partner: im Fenster und als Kettenglied in der Feldherrenleiste. Alle anderen merken nichts davon, bis einer der beiden den Pakt bricht; der Verrat wird genauso aufgedeckt wie bei öffentlichen Bündnissen. Zum Partieende werden alle Pakte offengelegt.
+Im Admin-Panel lassen sich die Bündnisse auf **geheim** stellen (Varianten, „Bündnisse geheim“, gilt ab der nächsten Partie). Dann sehen einen Pakt nur die beiden Partner: im Fenster und als Kettenglied in der Feldherrenleiste. Alle anderen merken nichts davon, bis einer der beiden den Pakt bricht; der Verrat wird genauso aufgedeckt wie bei öffentlichen Bündnissen. Zum Partieende werden alle Pakte offengelegt.
 
-<p align="center"><img src="docs/screenshots/admin-varianten.jpg" alt="Admin-Panel, Spielvarianten mit dem Schalter Bündnisse geheim" width="40%"></p>
+<p align="center"><img src="docs/screenshots/admin-varianten.jpg" alt="Admin-Panel, Varianten mit dem Schalter Bündnisse geheim" width="80%"></p>
 
 <p align="center"><img src="docs/screenshots/buendnisse.jpg" alt="Fenster Bündnisse mit einem geschlossenen Pakt und einem Angebot" width="90%"></p>
 
@@ -366,23 +366,29 @@ Schlachtlärm, Musketen, Kanonen und Musik entstehen im Browser; Schreie und Jub
 
 ## Admin-Panel
 
-Unter `/admin` stellt der Admin alles für den Abend ein. Jeder Block hat einen eigenen Speichern-Knopf. Alles Gespeicherte liegt in `einstellungen.json` im Datenordner (`RISILANKO_DATA_DIR`) und übersteht Neustarts.
+Unter `/admin` stellt der Admin alles für den Abend ein. Links steht das Menü mit vier Gruppen, rechts immer nur eine Seite. Oben auf jeder Seite steht, ab wann Änderungen gelten; „?“ neben einem Feld erklärt mehr. Geänderte Werte übernimmt erst die Speichern-Leiste unten, beim Verlassen der Seite wird vor ungespeicherten Änderungen gewarnt. Karten und Musik wirken sofort. Am Handy klappt das Menü ein. Alles Gespeicherte liegt in `einstellungen.json` im Datenordner (`RISILANKO_DATA_DIR`) und übersteht Neustarts.
 
-- **Voreinstellungen:** eingebaut sind „Standard“, „Schnelle Runde“ (90 s je Phase, Auto-Würfeln nach 5 s, kleine Kämpfe unter 5 Armeen ohne Knopf, Rundenlimit 8) und „Langer Abend“ (300 s je Phase, keine Grenze für Bestätigungen, Rundenlimit 20). Den aktuellen Stand kann man als eigene Voreinstellung speichern, später laden, überschreiben, umbenennen oder löschen.
-- **Spielvarianten:** Rundenlimit, Geheime Missionen, Teams, Nebel des Krieges, KI-Gegner und Bündnisse an oder aus, Bündnisse öffentlich oder geheim; Spanne und Startwert des Rundenlimits; welche Missionsarten verteilt werden (auch die Kartenmissionen von Deutschland, Saarland und Mainzweiler) und wie groß die Ziele sind.
-- **Spielregeln:** Armeen je Kartensatz, Gebietsbonus, Zwangstausch, Mindestnachschub, Verstärkungsgrenze, Vorstöße pro Runde und Startarmeen je Spielerzahl. Gilt ab der nächsten Partie.
-- **Zeiten und Kampfablauf:** Phasenzeiten, Auto-Würfeln, kleine Kämpfe, Bestätigungen, Durchkämpfen; unter „Erweitert“ Rückblick, Blinkzeit und Pause nach Kampfansagen.
-- **Farbwürfel:** Seiten je Auge, Armeegrenzen und Verluste je Farbe.
-- **Landkarten:** Karten freigeben oder sperren, die Standardkarte für neue Sessions wählen und neue Karten als ZIP mit `map.json` und `map.svg` hochladen (höchstens 10 MB). Der Server prüft die Karte und lehnt Grafiken mit Skripten ab. Hochgeladene Karten liegen in `data/maps/` und lassen sich wieder löschen, eingebaute nur sperren. Neue Karten entstehen auch im Karteneditor (siehe unten).
-- **Server:** Höchstzahl der Sessions und wie lange leere Sessions und Lobbys offen bleiben.
+- **Sessions, Rangliste, Bestenliste:** Partien beenden, Sessions schließen, einen neuen Abend beginnen, die ewige Bestenliste löschen. Die Sessions aktualisieren sich von selbst.
+- **Voreinstellungen:** eingebaut sind „Standard“, „Schnelle Runde“ (90 s je Phase, Auto-Würfeln nach 5 s, kleine Kämpfe unter 5 Armeen ohne Knopf, Rundenlimit 8) und „Langer Abend“ (300 s je Phase, keine Grenze für Bestätigungen, Rundenlimit 20). Den aktuellen Stand kann man als eigene Voreinstellung speichern, später laden, überschreiben, umbenennen oder löschen. Vor dem Laden zeigt das Panel, welche Werte sich ändern. Weicht ein Wert später von der aktiven Voreinstellung ab, ist er markiert und lässt sich einzeln zurücksetzen.
+- **Varianten:** Rundenlimit, Geheime Missionen, Teams, Nebel des Krieges, KI-Gegner und Bündnisse an oder aus, Bündnisse öffentlich oder geheim; Spanne und Startwert des Rundenlimits.
+- **Missionen:** welche Missionsarten verteilt werden (auch die Kartenmissionen von Deutschland, Saarland und Mainzweiler) und wie groß die Ziele sind.
+- **Regeln:** Armeen je Kartensatz, Gebietsbonus, Zwangstausch, Mindestnachschub, Verstärkungsgrenze, Vorstöße pro Runde und Startarmeen je Spielerzahl. Gilt ab der nächsten Partie.
+- **Zeiten:** Phasenzeiten, Auto-Würfeln, kleine Kämpfe, Bestätigungen, Durchkämpfen; unter „Anzeige und Pausen“ Rückblick, Blinkzeit und Pause nach Kampfansagen.
+- **Würfel:** Seiten je Auge, Armeegrenzen und Verluste je Farbe.
+- **Karten:** Karten freigeben oder sperren, die Standardkarte für neue Sessions wählen und neue Karten als ZIP mit `map.json` und `map.svg` hochladen (höchstens 10 MB). Der Server prüft die Karte und lehnt Grafiken mit Skripten ab. Hochgeladene Karten liegen in `data/maps/` und lassen sich wieder löschen, eingebaute nur sperren. Neue Karten entstehen auch im Karteneditor (siehe unten).
+- **Musik:** eigene Stücke hochladen und die Siegesmusik wählen (siehe oben).
+- **Zugang:** Passwortschutz für den ganzen Server (interner Modus).
+- **Grenzen:** Höchstzahl der Sessions und wie lange leere Sessions und Lobbys offen bleiben.
 
-<p align="center"><img src="docs/screenshots/admin.jpg" alt="Admin-Panel mit Sessions, Voreinstellungen, Spielvarianten und Spielregeln" width="80%"></p>
+<p align="center"><img src="docs/screenshots/admin.jpg" alt="Admin-Panel mit Menü und offenen Sessions" width="80%"></p>
 
-<p align="center"><img src="docs/screenshots/admin-regeln.jpg" alt="Spielregeln im Admin-Panel" width="30%"> <img src="docs/screenshots/admin-karten.jpg" alt="Landkarten im Admin-Panel mit Vorschau und Hochladen" width="55%"></p>
+<p align="center"><img src="docs/screenshots/admin-zeiten.jpg" alt="Zeiten mit geändertem Wert, Abweichung von der Voreinstellung und Speichern-Leiste" width="80%"></p>
+
+<p align="center"><img src="docs/screenshots/admin-regeln.jpg" alt="Regeln im Admin-Panel" width="48%"> <img src="docs/screenshots/admin-karten.jpg" alt="Karten im Admin-Panel mit Vorschau und Hochladen" width="48%"></p>
 
 ### Karteneditor
 
-Unter „Landkarten“ öffnet „Karteneditor öffnen“ (oder „Bearbeiten“ bei einer Karte) den Editor unter `/admin/editor`. Die Grafik zeichnet man in einem Grafikprogramm wie Inkscape: jedes Gebiet ein eigener Pfad oder eine Gruppe mit eigener id. Der Editor macht daraus die Karte:
+Unter „Karten“ öffnet „Karteneditor öffnen“ (oder „Bearbeiten“ bei einer Karte) den Editor unter `/admin/editor`. Die Grafik zeichnet man in einem Grafikprogramm wie Inkscape: jedes Gebiet ein eigener Pfad oder eine Gruppe mit eigener id. Der Editor macht daraus die Karte:
 
 - **Auswählen:** Klick auf ein Element legt es als Gebiet an oder öffnet es. „Alle freien Elemente als Gebiete anlegen“ erledigt das für die ganze Grafik. Noch freie Elemente haben einen gestrichelten Rand.
 - **Gebiet:** Name, englischer Name, id und Kontinent.

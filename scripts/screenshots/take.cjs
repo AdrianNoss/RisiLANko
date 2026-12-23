@@ -351,14 +351,28 @@ async function autopilot(page) {
   await admin.waitForSelector('.admin-sessions');
   await admin.waitForTimeout(300);
   await shot(admin, 'admin');
-  // Spielregeln und Karten als eigene Ausschnitte; die feste Kopfleiste
-  // würde sonst über dem Ausschnitt liegen.
-  await admin.addStyleTag({ content: '.topbar { position: static !important; }' });
-  await admin.locator(`section.panel:has(h2:text-is("${L('Spielregeln')}"))`).screenshot({ path: path.join(OUT, 'admin-regeln.jpg'), type: 'jpeg', quality: 82 });
-  await admin.locator(`section.panel:has(h2:text-is("${L('Spielvarianten')}"))`).screenshot({ path: path.join(OUT, 'admin-varianten.jpg'), type: 'jpeg', quality: 82 });
-  await admin.locator('.maps-admin').scrollIntoViewIfNeeded();
+  const adminPage = async (id) => {
+    await admin.click(`.adm-group a[href="#${id}"]`);
+    await admin.waitForSelector(`[data-page="${id}"]`);
+    await admin.waitForTimeout(300);
+  };
+  await adminPage('regeln');
+  await shot(admin, 'admin-regeln');
+  await adminPage('varianten');
+  // Bis zu den Bündnissen scrollen
+  await admin.locator('[data-path="rules.secretPacts"]').scrollIntoViewIfNeeded();
+  await admin.waitForTimeout(200);
+  await shot(admin, 'admin-varianten');
+  await adminPage('karten');
   await admin.waitForFunction(() => [...document.querySelectorAll('.map-thumb')].every((i) => i.complete && i.naturalWidth > 0));
-  await admin.locator('.maps-admin').screenshot({ path: path.join(OUT, 'admin-karten.jpg'), type: 'jpeg', quality: 82 });
+  await shot(admin, 'admin-karten');
+  // Geänderter, noch nicht gespeicherter Wert mit Abweichung und Speichern-Leiste
+  await adminPage('zeiten');
+  await admin.fill('#f-planSeconds', '120');
+  await admin.click('[data-path="planSeconds"] .adm-help-btn');
+  await admin.waitForTimeout(300);
+  await shot(admin, 'admin-zeiten');
+  await admin.click('.adm-savebar .text');
 
   // Karteneditor mit der Erde als Vorlage, Skandinavien gewählt
   const editor = await newPage();
@@ -385,11 +399,9 @@ async function autopilot(page) {
   const music = await (await fetch(`${BASE}/api/music`)).json();
   const sturm = music.tracks.find((x) => x.title === 'Sturm auf die Bastion');
   if (sturm) await fetch(`${BASE}/api/admin/music-settings`, { method: 'POST', headers: { 'X-Admin-Password': ADMIN }, body: JSON.stringify({ victory: sturm.id }) });
-  await admin.reload();
+  await adminPage('musik');
   await admin.waitForSelector('.music-table');
-  await admin.locator('.music-admin').scrollIntoViewIfNeeded();
-  await admin.waitForTimeout(300);
-  await admin.locator('.music-admin').screenshot({ path: path.join(OUT, 'admin-musik.jpg'), type: 'jpeg', quality: 82 });
+  await shot(admin, 'admin-musik');
 
   // Kartenreiter: Ben öffnet die Partie neu. Nur für dieses Bild bekommt seine
   // Ansicht im Browser eine volle Hand (der Server weiß davon nichts), denn in

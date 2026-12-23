@@ -79,6 +79,7 @@ type Preset struct {
 type configFile struct {
 	Settings     *Settings `json:"settings,omitempty"`
 	Presets      []Preset  `json:"presets,omitempty"`
+	ActivePreset string    `json:"activePreset,omitempty"`
 	DisabledMaps []string  `json:"disabledMaps,omitempty"`
 	DefaultMap   string    `json:"defaultMap,omitempty"`
 }
@@ -313,7 +314,35 @@ func builtinPresets() []Preset {
 func (s *Server) presetList() []Preset {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return append(builtinPresets(), clone(s.presets)...)
+	list := append(builtinPresets(), clone(s.presets)...)
+	for i := range list {
+		list[i].Settings.fillRules()
+	}
+	return list
+}
+
+// fillRules ergänzt Regeln und Würfel, die einer alten Voreinstellung fehlen.
+func (v *GameSettings) fillRules() {
+	if v.Rules == nil {
+		rules := game.DefaultRules()
+		v.Rules = &rules
+	}
+	if v.Dice == nil {
+		dice := game.DefaultDice()
+		v.Dice = &dice
+	}
+}
+
+// activePresetID nennt die zuletzt geladene oder gespeicherte Voreinstellung.
+// Ohne Angabe (ältere Datei, gelöscht) gilt „Standard“ als Vergleich.
+func (s *Server) activePresetID() string {
+	s.mu.Lock()
+	id := s.activePreset
+	s.mu.Unlock()
+	if _, ok := s.findPreset(id); ok {
+		return id
+	}
+	return "standard"
 }
 
 func (s *Server) findPreset(id string) (Preset, bool) {
@@ -360,6 +389,7 @@ func (s *Server) handleAdminPresetSave(w http.ResponseWriter, r *http.Request) {
 			s.presets[i].Name = name
 			if req.Update {
 				s.presets[i].Settings = current
+				s.activePreset = req.ID
 			}
 			saved, found = s.presets[i], true
 		}
@@ -377,6 +407,7 @@ func (s *Server) handleAdminPresetSave(w http.ResponseWriter, r *http.Request) {
 		}
 		saved = Preset{ID: randomHex(6), Name: name, Settings: current}
 		s.presets = append(s.presets, saved)
+		s.activePreset = saved.ID
 	}
 	s.mu.Unlock()
 	s.saveConfig()
@@ -392,20 +423,16 @@ func (s *Server) handleAdminPresetApply(w http.ResponseWriter, r *http.Request) 
 	}
 	saved, err := s.update(func(v *Settings) error {
 		v.GameSettings = clone(p.Settings)
-		if v.Rules == nil {
-			rules := game.DefaultRules()
-			v.Rules = &rules
-		}
-		if v.Dice == nil {
-			dice := game.DefaultDice()
-			v.Dice = &dice
-		}
 		return nil
 	})
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	s.mu.Lock()
+	s.activePreset = p.ID
+	s.mu.Unlock()
+	s.saveConfig()
 	s.log.Info("Voreinstellung geladen", "name", p.Name)
 	writeJSON(w, saved)
 }
@@ -462,6 +489,7 @@ func (s *Server) loadConfig() error {
 		}
 	}
 	s.presets = f.Presets
+	s.activePreset = f.ActivePreset
 	s.maps.restore(f.DisabledMaps, f.DefaultMap)
 	return nil
 }
@@ -475,7 +503,7 @@ func (s *Server) saveConfig() {
 	defer saveMu.Unlock()
 	s.mu.Lock()
 	settings := s.settingsLocked()
-	f := configFile{Settings: &settings, Presets: clone(s.presets)}
+	f := configFile{Settings: &settings, Presets: clone(s.presets), ActivePreset: s.activePreset}
 	s.mu.Unlock()
 	f.DisabledMaps, f.DefaultMap = s.maps.saved()
 	raw, err := json.MarshalIndent(f, "", "  ")

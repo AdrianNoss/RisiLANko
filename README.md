@@ -229,7 +229,7 @@ Each of the three maps brings 9 secret missions of its own: hold all named terri
 
 ### AI opponents
 
-If players are missing, the host puts AI generals on free seats. First the admin panel has to allow them (checkbox "AI opponents" under game variants, off by default). Then every free seat offers "+ AI" with three levels:
+If players are missing, the host puts AI generals on free seats. First the admin panel has to allow them (switch "AI opponents" under "Variants", off by default). Then every free seat offers "+ AI" with three levels:
 
 | Level | How it plays |
 | --- | --- |
@@ -252,9 +252,9 @@ Two generals can agree on a ceasefire. In the "Alliances" panel (B key, at the b
 
 A pact agreed during placement or reinforcement applies from that round, otherwise from the next. That way nobody can accept while the other has already planned an attack on them. Nothing is locked during a pact: whoever attacks their partner anyway (also with a surge) breaks the pact. The breach is revealed to everyone when the armies march out, for a hidden surge only when it starts: the bar "The attacks are set" names it, the narrator shouts "Treachery!", the report records it, and the pact breaker carries a broken chain link in the general bar for the rest of the match. All breaches are listed in the panel under "Broken pacts". Anyone planning an attack on a pact partner sees the targets with a red dashed outline and gets a warning. If both partners attack each other, both are pact breakers. In team matches pacts are only possible between different teams.
 
-In the admin panel alliances can be set to **secret** (game variants, "Secret pacts", applies from the next match). Then only the two partners see a pact: in the panel and as a chain link in the general bar. Everyone else notices nothing until one of them breaks the pact; the treachery is revealed just like with public alliances. At the end of the match all pacts are disclosed.
+In the admin panel alliances can be set to **secret** (Variants, "Secret pacts", applies from the next match). Then only the two partners see a pact: in the panel and as a chain link in the general bar. Everyone else notices nothing until one of them breaks the pact; the treachery is revealed just like with public alliances. At the end of the match all pacts are disclosed.
 
-<p align="center"><img src="docs/screenshots/en/admin-varianten.jpg" alt="Admin panel, game variants with the switch Secret alliances" width="40%"></p>
+<p align="center"><img src="docs/screenshots/en/admin-varianten.jpg" alt="Admin panel, variants with the switch Secret pacts" width="80%"></p>
 
 <p align="center"><img src="docs/screenshots/en/buendnisse.jpg" alt="Alliances panel with an agreed pact and an offer" width="90%"></p>
 
@@ -366,19 +366,25 @@ Battle noise, muskets, cannons and music are generated in the browser; screams a
 
 ## Admin panel
 
-At `/admin` the admin sets up everything for the night. Every block has its own save button. Everything saved goes into `einstellungen.json` in the data folder (`RISILANKO_DATA_DIR`) and survives restarts.
+At `/admin` the admin sets up everything for the night. The menu on the left has four groups, the right side always shows one page. The top of each page says when changes apply; "?" next to a field explains more. Changed values only take effect with the save bar at the bottom, and leaving a page warns about unsaved changes. Maps and music apply right away. On phones the menu folds up. Everything saved goes into `einstellungen.json` in the data folder (`RISILANKO_DATA_DIR`) and survives restarts.
 
-- **Presets:** built in are "Standard", "Quick game" (90 s per phase, auto-roll after 5 s, small battles under 5 armies without a button, round limit 8) and "Long evening" (300 s per phase, no limit for confirmations, round limit 20). You can save the current state as your own preset, then load, overwrite, rename or delete it.
-- **Game variants:** round limit, secret missions, teams, fog of war, AI opponents and alliances on or off, alliances public or secret; range and default of the round limit; which mission types are dealt (including the map missions of Germany, Saarland and Mainzweiler) and how big the goals are.
-- **Game rules:** armies per card set, territory bonus, forced trade-in, minimum reinforcements, reinforcement limit, surges per round and starting armies per number of players. Applies from the next match.
-- **Times and battle flow:** phase times, auto-roll, small battles, confirmations, fight it out; under "Advanced" replay, flash time and pause after battle announcements.
-- **Colour dice:** sides per pip, army thresholds and losses per colour.
+- **Sessions, Leaderboard, Hall of fame:** end games, close sessions, start a new night, delete the hall of fame. The sessions update by themselves.
+- **Presets:** built in are "Standard", "Quick game" (90 s per phase, auto-roll after 5 s, small battles under 5 armies without a button, round limit 8) and "Long evening" (300 s per phase, no limit for confirmations, round limit 20). You can save the current state as your own preset, then load, overwrite, rename or delete it. Before loading, the panel shows which values change. If a value later differs from the active preset, it is marked and can be reset on its own.
+- **Variants:** round limit, secret missions, teams, fog of war, AI opponents and alliances on or off, alliances public or secret; range and default of the round limit.
+- **Missions:** which mission types are dealt (including the map missions of Germany, Saarland and Mainzweiler) and how big the goals are.
+- **Rules:** armies per card set, territory bonus, forced trade-in, minimum reinforcements, reinforcement limit, surges per round and starting armies per number of players. Applies from the next match.
+- **Times:** phase times, auto-roll, small battles, confirmations, fight it out; under "Display and pauses" replay, flash time and pause after battle announcements.
+- **Dice:** sides per pip, army thresholds and losses per colour.
 - **Maps:** enable or lock maps, choose the default map for new sessions and upload new maps as a ZIP with `map.json` and `map.svg` (10 MB at most). The server checks the map and rejects graphics with scripts. Uploaded maps live in `data/maps/` and can be deleted again; built-in ones can only be locked. New maps can also be made in the map editor (see below).
-- **Server:** maximum number of sessions and how long empty sessions and lobbies stay open.
+- **Music:** upload your own tracks and pick the victory music (see above).
+- **Access:** password protection for the whole server (internal mode).
+- **Limits:** maximum number of sessions and how long empty sessions and lobbies stay open.
 
-<p align="center"><img src="docs/screenshots/en/admin.jpg" alt="Admin panel with sessions, presets, game variants and rules" width="80%"></p>
+<p align="center"><img src="docs/screenshots/en/admin.jpg" alt="Admin panel with menu and open sessions" width="80%"></p>
 
-<p align="center"><img src="docs/screenshots/en/admin-regeln.jpg" alt="Rules in the admin panel" width="30%"> <img src="docs/screenshots/en/admin-karten.jpg" alt="Maps in the admin panel with preview and upload" width="55%"></p>
+<p align="center"><img src="docs/screenshots/en/admin-zeiten.jpg" alt="Times with a changed value, difference from the preset and save bar" width="80%"></p>
+
+<p align="center"><img src="docs/screenshots/en/admin-regeln.jpg" alt="Rules in the admin panel" width="48%"> <img src="docs/screenshots/en/admin-karten.jpg" alt="Maps in the admin panel with preview and upload" width="48%"></p>
 
 ### Map editor
 

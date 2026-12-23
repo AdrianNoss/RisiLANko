@@ -533,7 +533,7 @@ class Editor {
       list,
       this.status,
       h('p', { class: 'hint' }, t('Der Entwurf bleibt in diesem Browser gespeichert, bis du einen neuen beginnst.')),
-      h('div', { class: 'row' }, h('a', { href: '/admin' }, t('Zurück zum Admin-Panel')), h('button', { type: 'button', class: 'text', onclick: () => { if (window.confirm(t('Entwurf verwerfen und neu beginnen?'))) { localStorage.removeItem(DRAFT_KEY); void start(); } } }, t('Neuer Entwurf'))),
+      h('div', { class: 'row' }, h('a', { href: '/admin#karten' }, t('Zurück zum Admin-Panel')), h('button', { type: 'button', class: 'text', onclick: () => { if (window.confirm(t('Entwurf verwerfen und neu beginnen?'))) { localStorage.removeItem(DRAFT_KEY); void start(); } } }, t('Neuer Entwurf'))),
     );
   }
 
@@ -616,7 +616,7 @@ class Editor {
     this.problems = [];
     this.saveDraft();
     this.renderSide();
-    this.flash(t('Gespeichert. Die Karte „{name}“ steht im Admin-Panel unter Landkarten und ist freigegeben.', { name: this.d.map.name }));
+    this.flash(t('Gespeichert. Die Karte „{name}“ steht im Admin-Panel unter Karten und ist freigegeben.', { name: this.d.map.name }));
   }
 
   private download(): void {
