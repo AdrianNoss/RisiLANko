@@ -6,6 +6,8 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 
 ## Unreleased
 
+## 0.5.0 – 2026-12-23
+
 ### Changed
 - The admin panel now has a menu with the groups Game night, Game, Content and Server instead of one long page. It shows the active preset and marks every value that differs from it. A save bar appears only when something changed, and confirmations spell out the consequences. The hall of fame can only be deleted after typing a word. On phones the menu folds up.
 

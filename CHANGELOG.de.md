@@ -7,6 +7,8 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 
 ## Unveröffentlicht
 
+## 0.5.0 – 2026-12-23
+
 ### Geändert
 - Das Admin-Panel hat jetzt ein Menü mit den Gruppen Spielabend, Spiel, Inhalte und Server statt einer langen Seite. Es zeigt die aktive Voreinstellung und markiert jeden Wert, der davon abweicht. Eine Speichern-Leiste erscheint nur bei Änderungen, und Rückfragen nennen die Folgen. Die ewige Bestenliste lässt sich nur noch nach Eintippen eines Worts löschen. Am Handy klappt das Menü ein.
 
