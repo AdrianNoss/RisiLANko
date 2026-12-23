@@ -323,7 +323,7 @@ const RULE_FIELDS: { key: RuleNumber; label: string; hint: string; min: number; 
   { key: 'setRiders', label: t('Drei Reiter'), hint: '', min: 1, max: 100 },
   { key: 'setCannons', label: t('Drei Kanonen'), hint: '', min: 1, max: 100 },
   { key: 'setMixed', label: t('Je eine Sorte'), hint: '', min: 1, max: 100 },
-  { key: 'territoryBonus', label: t('Gebietsbonus'), hint: t('Zusatzarmeen auf einem eigenen Gebiet, das eine eingetauschte Karte zeigt.'), min: 0, max: 20 },
+  { key: 'territoryBonus', label: t('Gebietsbonus'), hint: t('Zusatzarmeen für jede eingetauschte Karte, die ein eigenes Gebiet zeigt.'), min: 0, max: 20 },
   { key: 'forcedTradeAt', label: t('Zwangstausch ab Karten'), hint: t('Wer so viele Karten hat, muss zu Beginn der Verstärkung einen Satz eintauschen.'), min: 3, max: 10 },
   { key: 'minReinforcement', label: t('Mindestnachschub pro Runde'), hint: t('Sonst Gebiete geteilt durch 3, plus Kontinentbonus.'), min: 1, max: 50 },
   { key: 'reinforceCap', label: t('Höchstens neue Armeen pro Gebiet'), hint: t('In der Verstärkung; reichen die eigenen Gebiete nicht, entsprechend mehr. 0 = ohne Grenze.'), min: 0, max: 100 },

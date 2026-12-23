@@ -226,8 +226,8 @@ func (r Rules) SetValue(cards [3]Card) int {
 }
 
 // trade wertet einen Kartentausch aus und entfernt die Karten aus der Hand.
-// Liefert die Armeen und das Gebiet für den Gebietsbonus (leer, wenn keins).
-func (g *Game) trade(p *Player, ids [3]int) (int, string) {
+// Liefert die Armeen samt Gebietsbonus.
+func (g *Game) trade(p *Player, ids [3]int) int {
 	var set [3]Card
 	for i, id := range ids {
 		for j, c := range p.Cards {
@@ -239,14 +239,22 @@ func (g *Game) trade(p *Player, ids [3]int) (int, string) {
 		}
 	}
 	g.discard = append(g.discard, set[:]...)
-	bonusAt := ""
+	return g.setTotal(p.ID, set)
+}
+
+// setTotal: Armeen eines Satzes samt Gebietsbonus für jede Karte, die ein
+// eigenes Gebiet zeigt (Joker zeigen keins); 0 wenn der Satz ungültig ist.
+func (g *Game) setTotal(playerID string, set [3]Card) int {
+	v := g.Rules.SetValue(set)
+	if v == 0 {
+		return 0
+	}
 	for _, c := range set {
-		if c.Territory != "" && g.Territories[c.Territory].Owner == p.ID {
-			bonusAt = c.Territory
-			break
+		if g.owns(playerID, c.Territory) {
+			v += g.Rules.TerritoryBonus
 		}
 	}
-	return g.Rules.SetValue(set), bonusAt
+	return v
 }
 
 // TradeNow tauscht einen Satz sofort ein, in jeder Phase außer der
@@ -280,21 +288,18 @@ func (g *Game) TradeNow(playerID string, ids [3]int) error {
 	if g.Rules.SetValue(set) == 0 {
 		return errors.New("Ein Satz braucht drei gleiche Einheiten oder je einen Soldaten, Reiter und eine Kanone (Joker zählen für jede).")
 	}
-	value, bonusAt := g.trade(p, ids)
-	p.Banked += value
-	if bonusAt != "" {
-		p.BankedBonus = append(p.BankedBonus, bonusAt)
-	}
+	p.Banked += g.trade(p, ids)
 	return nil
 }
 
-// bestSet sucht den wertvollsten gültigen Satz in einer Hand.
-func (g *Game) bestSet(cards []Card) ([3]int, bool) {
+// bestSet sucht den wertvollsten gültigen Satz in einer Hand, Gebietsbonus
+// eingerechnet.
+func (g *Game) bestSet(playerID string, cards []Card) ([3]int, bool) {
 	best, found, bestValue := [3]int{}, false, 0
 	for i := 0; i < len(cards); i++ {
 		for j := i + 1; j < len(cards); j++ {
 			for k := j + 1; k < len(cards); k++ {
-				v := g.Rules.SetValue([3]Card{cards[i], cards[j], cards[k]})
+				v := g.setTotal(playerID, [3]Card{cards[i], cards[j], cards[k]})
 				if v > bestValue {
 					best, found, bestValue = [3]int{cards[i].ID, cards[j].ID, cards[k].ID}, true, v
 				}
@@ -326,26 +331,13 @@ func (g *Game) startRound() {
 	for _, p := range g.Active() {
 		p.Orders, p.Submitted = nil, false
 		p.Budget = g.Reinforcement(p.ID) + p.Banked
-		// Gebietsbonus aus früheren Tauschs: auf das Gebiet, wenn es noch
-		// gehört, sonst zum freien Nachschub.
-		for _, id := range p.BankedBonus {
-			if t := g.Territories[id]; t != nil && t.Owner == p.ID {
-				t.Armies += g.Rules.TerritoryBonus
-			} else {
-				p.Budget += g.Rules.TerritoryBonus
-			}
-		}
-		p.Banked, p.BankedBonus = 0, nil
+		p.Banked = 0
 		for len(p.Cards) >= g.Rules.ForcedTradeAt {
-			set, ok := g.bestSet(p.Cards)
+			set, ok := g.bestSet(p.ID, p.Cards)
 			if !ok {
 				break
 			}
-			value, bonusAt := g.trade(p, set)
-			p.Budget += value
-			if bonusAt != "" {
-				g.Territories[bonusAt].Armies += g.Rules.TerritoryBonus
-			}
+			p.Budget += g.trade(p, set)
 		}
 	}
 }
