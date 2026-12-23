@@ -6,6 +6,9 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 
 ## Unreleased
 
+### Fixed
+- The victory text names the map that was played instead of always "the world", for example "Anna has conquered Saarland."
+
 ## 0.4.0 – 2026-12-22
 
 ### Added
