@@ -137,7 +137,8 @@ func (s *Room) tradeNow(playerID string, cards []int) error {
 }
 
 // pact verarbeitet Bündnis-Aktionen: offer (an to für rounds Runden),
-// accept, decline (Angebot von to) und withdraw (eigenes Angebot an to).
+// accept, decline (Angebot von to), withdraw (eigenes Angebot an to), end (Pakt
+// mit to beenden: vorschlagen oder zustimmen) und keep (Vorschlag verwerfen).
 func (s *Room) pact(playerID, action, to string, rounds int) error {
 	s.gameMu.Lock()
 	defer s.gameMu.Unlock()
@@ -155,6 +156,10 @@ func (s *Room) pact(playerID, action, to string, rounds int) error {
 		err = g.AnswerPact(playerID, to, false)
 	case "withdraw":
 		err = g.WithdrawPact(playerID, to)
+	case "end":
+		err = g.DissolvePact(playerID, to)
+	case "keep":
+		err = g.KeepPact(playerID, to)
 	default:
 		err = errors.New("Unbekannte Aktion.")
 	}

@@ -36,7 +36,29 @@ func TestPactOverWebSocket(t *testing.T) {
 			if p["since"].(float64) != 2 || p["until"].(float64) != 3 {
 				t.Fatalf("Pakt Runde 2 bis 3 erwartet: %v", p)
 			}
-			return
+			break
 		}
+	}
+
+	// Einvernehmlich beenden: a schlägt vor, b lehnt ab, a schlägt wieder vor, b stimmt zu.
+	waitEndBy := func(c *wsClient, want string) {
+		t.Helper()
+		for {
+			pacts := c.next("game")["view"].(map[string]any)["pacts"].([]any)
+			if len(pacts) == 1 {
+				if by, _ := pacts[0].(map[string]any)["endBy"].(string); by == want {
+					return
+				}
+			}
+		}
+	}
+	a.send(map[string]any{"t": "pact", "action": "end", "to": other})
+	waitEndBy(b, me)
+	b.send(map[string]any{"t": "pact", "action": "keep", "to": me})
+	waitEndBy(b, "")
+	a.send(map[string]any{"t": "pact", "action": "end", "to": other})
+	waitEndBy(b, me)
+	b.send(map[string]any{"t": "pact", "action": "end", "to": me})
+	for len(b.next("game")["view"].(map[string]any)["pacts"].([]any)) > 0 {
 	}
 }

@@ -144,7 +144,7 @@ export class GameScreen {
   private pactTo = '';
   private pactRounds = 3;
   private pactsKey = '';
-  private knownPacts: Set<string> | null = null;
+  private knownPacts: Map<string, Pact> | null = null;
   private knownOffers = new Set<string>();
 
   constructor(
@@ -2017,17 +2017,39 @@ export class GameScreen {
   /** Hinweis in der Rundenanzeige, wenn ein Pakt geschlossen wird oder mir einer angeboten wird. */
   private notePacts(): void {
     const me = this.playerId();
-    const pacts = new Set((this.view.pacts ?? []).map((p) => `${p.a}|${p.b}|${p.since}`));
+    const id = (p: Pact) => `${p.a}|${p.b}|${p.since}`;
+    const pacts = new Map((this.view.pacts ?? []).map((p) => [id(p), p]));
     const incoming = (this.view.you?.offers ?? []).filter((o) => o.to === me);
     const offers = new Set(incoming.map((o) => o.from));
     if (this.knownPacts) {
-      const fresh = (this.view.pacts ?? []).find((p) => !this.knownPacts!.has(`${p.a}|${p.b}|${p.since}`));
+      const fresh = (this.view.pacts ?? []).find((p) => !this.knownPacts!.has(id(p)));
       const offer = incoming.find((o) => !this.knownOffers.has(o.from));
       if (fresh) this.narrate('pact', { a: this.playerName(fresh.a), b: this.playerName(fresh.b) });
       else if (offer) this.note(t('{name} bietet dir einen Waffenstillstand für {n} Runden an (Taste B).', { name: this.playerName(offer.from), n: offer.rounds }));
+      else this.notePactEnd(pacts);
     }
     this.knownPacts = pacts;
     this.knownOffers = offers;
+  }
+
+  /** Hinweis, wenn mein Partner den Pakt beenden möchte oder wir ihn einvernehmlich beendet haben. */
+  private notePactEnd(pacts: Map<string, Pact>): void {
+    const me = this.playerId();
+    for (const [id, old] of this.knownPacts!) {
+      if (old.a !== me && old.b !== me) continue;
+      const other = old.a === me ? old.b : old.a;
+      const name = this.playerName(other);
+      const now = pacts.get(id);
+      if (now?.endBy === other && old.endBy !== other) this.note(t('{name} möchte euren Pakt beenden (Taste B).', { name }));
+      else if (now && now.until < old.until) this.note(t('Euer Pakt mit {name} endet einvernehmlich nach dieser Runde.', { name }));
+      else if (!now && old.until >= this.view.round && !this.player(other)?.eliminated && !this.me()?.eliminated && !this.brokenNow(me, other))
+        this.note(t('Euer Pakt mit {name} ist einvernehmlich beendet.', { name }));
+    }
+  }
+
+  /** Wurde der Pakt zwischen a und b in dieser Runde gebrochen? */
+  private brokenNow(a: string, b: string): boolean {
+    return (this.view.breaches ?? []).some((x) => x.round === this.view.round && ((x.player === a && x.victim === b) || (x.player === b && x.victim === a)));
   }
 
   /** Zeigt einen Text in der Rundenanzeige, ohne Sprecher. */
@@ -2059,8 +2081,16 @@ export class GameScreen {
     const candidates = canAct ? this.view.players.filter((p) => p.id !== me && !p.eliminated && !this.allied(p.id) && !this.pactWith(p.id) && !outgoing.some((o) => o.to === p.id)) : [];
     if (!candidates.some((p) => p.id === this.pactTo)) this.pactTo = candidates[0]?.id ?? '';
     const secret = !!this.view.rules.secretPacts;
-    const mine = pacts.filter((p) => p.a === me || p.b === me).length;
-    win.setBadge(incoming.length ? tn(incoming.length, '{n} Angebot', '{n} Angebote') : mine ? String(mine) : '', incoming.length > 0);
+    const mine = pacts.filter((p) => p.a === me || p.b === me);
+    const partner = (p: Pact) => (p.a === me ? p.b : p.a);
+    const now = this.view.phase === 'placement' || this.view.phase === 'reinforce';
+    // Vor der Planung endet ein Pakt sofort, sonst erst mit der Runde (wie im Server).
+    const endsNow = (p: Pact) => now || p.since > this.view.round;
+    const canEnd = (p: Pact) => canAct && (endsNow(p) || p.until > this.view.round);
+    const endAsked = mine.filter((p) => canEnd(p) && p.endBy === partner(p));
+    const asked = incoming.length + endAsked.length;
+    const askedText = endAsked.length ? tn(asked, '{n} Anfrage', '{n} Anfragen') : tn(asked, '{n} Angebot', '{n} Angebote');
+    win.setBadge(asked ? askedText : mine.length ? String(mine.length) : '', asked > 0);
 
     // Nur neu bauen, wenn sich etwas ändert, sonst schließt eine offene Auswahl.
     const key = JSON.stringify([this.view.round, this.view.phase, canAct, offers, pacts, breaches, candidates.map((p) => p.id), this.pactTo, this.pactRounds, this.view.players.map((p) => p.name)]);
@@ -2071,7 +2101,7 @@ export class GameScreen {
       const p = this.player(id);
       return h('b', { style: `color: ${colorById(p?.color ?? '')?.hex ?? 'inherit'}` }, p?.name ?? '—');
     };
-    const send = (action: 'offer' | 'accept' | 'decline' | 'withdraw', to: string, rounds?: number) => this.conn.send({ t: 'pact', action, to, rounds });
+    const send = (action: 'offer' | 'accept' | 'decline' | 'withdraw' | 'end' | 'keep', to: string, rounds?: number) => this.conn.send({ t: 'pact', action, to, rounds });
     const parts: (HTMLElement | string)[] = [];
     for (const o of incoming) {
       parts.push(
@@ -2083,12 +2113,27 @@ export class GameScreen {
         ),
       );
     }
+    for (const p of endAsked) {
+      const other = partner(p);
+      parts.push(
+        h(
+          'div',
+          { class: 'pact-offer pact-end' },
+          h('p', {}, ...tNodes(endsNow(p) ? '{name} möchte euren Pakt beenden. Stimmst du zu, endet er sofort.' : '{name} möchte euren Pakt beenden. Stimmst du zu, endet er nach dieser Runde.', { name: name(other) })),
+          h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => send('end', other) }, t('Zustimmen')), h('button', { onclick: () => send('keep', other) }, t('Ablehnen'))),
+        ),
+      );
+    }
+    const endButton = (p: Pact) =>
+      mine.includes(p) && canEnd(p) && !p.endBy
+        ? h('button', { title: t('Schlägt deinem Partner vor, den Pakt zu beenden. Er endet nur, wenn beide zustimmen.'), onclick: () => send('end', partner(p)) }, t('Beenden'))
+        : '';
     if (pacts.length) {
       parts.push(
         h(
           'ul',
           { class: 'pact-list' },
-          ...pacts.map((p) => h('li', { class: p.a === me || p.b === me ? 'mine' : '' }, linkIcon(), ' ', name(p.a), ' & ', name(p.b), h('span', { class: 'hint' }, ` · ${this.pactSpan(p)}`))),
+          ...pacts.map((p) => h('li', { class: mine.includes(p) ? 'mine' : '' }, h('span', {}, linkIcon(), ' ', name(p.a), ' & ', name(p.b), h('span', { class: 'hint' }, ` · ${this.pactSpan(p)}`)), endButton(p))),
         ),
       );
     } else {
@@ -2097,6 +2142,9 @@ export class GameScreen {
     if (secret && this.view.phase !== 'finished') parts.push(h('p', { class: 'hint pact-secret' }, t('Geheime Bündnisse: Pakte anderer Feldherren siehst du erst, wenn einer gebrochen wird.')));
     for (const o of outgoing) {
       parts.push(h('div', { class: 'row pact-out' }, h('span', {}, ...tNodes('Angebot an {name}: {n} Runden, wartet …', { name: name(o.to), n: o.rounds })), h('button', { onclick: () => send('withdraw', o.to) }, t('Zurückziehen'))));
+    }
+    for (const p of mine.filter((p) => canEnd(p) && p.endBy === me)) {
+      parts.push(h('div', { class: 'row pact-out' }, h('span', {}, ...tNodes('Vorschlag an {name}: Pakt beenden, wartet …', { name: name(partner(p)) })), h('button', { onclick: () => send('keep', partner(p)) }, t('Zurückziehen'))));
     }
     if (canAct && candidates.length) {
       const who = h('select', { 'aria-label': t('Feldherr'), onchange: (e: Event) => (this.pactTo = (e.target as HTMLSelectElement).value) }, ...candidates.map((p) => h('option', { value: p.id, selected: p.id === this.pactTo }, p.name)));
@@ -2116,7 +2164,6 @@ export class GameScreen {
       );
     }
     if (canAct) {
-      const now = this.view.phase === 'placement' || this.view.phase === 'reinforce';
       const rule = secret
         ? now
           ? t('Ein Pakt gilt ab dieser Runde und bleibt geheim. Wer den Partner angreift, bricht ihn, und dann sehen es alle.')
