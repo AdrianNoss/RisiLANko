@@ -535,11 +535,11 @@ Das Logo (Säbel und Muskete auf dem Sechseck) liegt als `docs/logo.png` (512 px
 
 ### Screenshots
 
-Die Bilder in dieser README entstehen mit `node scripts/screenshots/take.cjs` gegen einen frisch gestarteten Server (Admin-Passwort `test`, `RISILANKO_DICE_SECONDS=4`). `SHOT_LANG=en node scripts/screenshots/take.cjs` erzeugt den englischen Satz in `docs/screenshots/en/` für die englische README und die Projektseite. Nach jeder Änderung an der Oberfläche werden beide Sätze neu erzeugt.
+Die Bilder in dieser README entstehen mit `node scripts/screenshots/take.cjs` gegen einen frisch gestarteten Server (Admin-Passwort `test`, `RISILANKO_DICE_SECONDS=4`). `SHOT_LANG=en node scripts/screenshots/take.cjs` erzeugt den englischen Satz in `docs/screenshots/en/` für die englische README und die Projektseite. Der GitHub-Workflow **Screenshots** erzeugt beide Sätze nach jedem Release neu und committet sie auf `main`; zwischendurch geht das über **Actions → Screenshots → Run workflow**. Pull Requests lassen vorhandene Bilder deshalb in Ruhe und fügen nur Bilder mit neuem Dateinamen hinzu, so entstehen keine Merge-Konflikte.
 
 ### Releases und Versionen
 
-Die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/) (`MAJOR.MINOR.PATCH`). Einzige Quelle ist `version` in `client/package.json`; der Info-Knopf zeigt sie, der Server schreibt sie beim Start ins Log und gibt sie mit `risilanko --version` aus. Was sich ändert, steht in [CHANGELOG.de.md](CHANGELOG.de.md) (Deutsch) und [CHANGELOG.md](CHANGELOG.md) (Englisch); die Projektseite zeigt beide unter „Änderungen“. Jede nennenswerte Änderung trägt im selben Pull Request in beiden Dateien eine Zeile unter „Unveröffentlicht“ / „Unreleased“ ein.
+Die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/) (`MAJOR.MINOR.PATCH`). Einzige Quelle ist `version` in `client/package.json`; der Info-Knopf zeigt sie, der Server schreibt sie beim Start ins Log und gibt sie mit `risilanko --version` aus. Was sich ändert, steht in [CHANGELOG.de.md](CHANGELOG.de.md) (Deutsch) und [CHANGELOG.md](CHANGELOG.md) (Englisch); die Projektseite zeigt beide unter „Änderungen“. Pull Requests ändern diese beiden Dateien nicht, so entstehen keine Merge-Konflikte: Jede nennenswerte Änderung legt zwei kleine eigene Dateien in [`changelog.d/`](changelog.d/README.md) an (Deutsch und Englisch), der Release-Workflow sammelt sie ein.
 
 Ein neues Release ist ein Klick auf GitHub, lokal muss nichts laufen:
 

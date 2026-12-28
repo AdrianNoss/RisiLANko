@@ -534,11 +534,11 @@ The logo (sabre and musket on the hexagon) is included as `docs/logo.png` (512 p
 
 ### Screenshots
 
-The images in this README are made with `node scripts/screenshots/take.cjs` against a freshly started server (admin password `test`, `RISILANKO_DICE_SECONDS=4`). `SHOT_LANG=en node scripts/screenshots/take.cjs` makes the English set in `docs/screenshots/en/`. They are regenerated after every change to the interface, in both languages.
+The images in this README are made with `node scripts/screenshots/take.cjs` against a freshly started server (admin password `test`, `RISILANKO_DICE_SECONDS=4`). `SHOT_LANG=en node scripts/screenshots/take.cjs` makes the English set in `docs/screenshots/en/`. The GitHub workflow **Screenshots** regenerates both sets after every release and commits them to `main`; to refresh them in between, use **Actions → Screenshots → Run workflow**. Pull requests therefore leave existing images alone and only add images with new file names, which avoids merge conflicts.
 
 ### Releases and versions
 
-Version numbers follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). The one source is `version` in `client/package.json`; the info button shows it, the server logs it at startup and prints it with `risilanko --version`. What changed is recorded in [CHANGELOG.md](CHANGELOG.md) (English) and [CHANGELOG.de.md](CHANGELOG.de.md) (German); the project page shows both under "Changelog". Every change worth mentioning adds a line under "Unreleased" / "Unveröffentlicht" in both files in the same pull request.
+Version numbers follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). The one source is `version` in `client/package.json`; the info button shows it, the server logs it at startup and prints it with `risilanko --version`. What changed is recorded in [CHANGELOG.md](CHANGELOG.md) (English) and [CHANGELOG.de.md](CHANGELOG.de.md) (German); the project page shows both under "Changelog". Pull requests do not edit these two files, which avoids merge conflicts: every change worth mentioning adds two small files of its own in [`changelog.d/`](changelog.d/README.md) (English and German), and the release workflow collects them.
 
 A new release takes one click on GitHub, nothing needs to run locally:
 

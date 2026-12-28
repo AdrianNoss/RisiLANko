@@ -7,9 +7,9 @@ name: Projektseite
 on:
   push:
     branches: [main]
-    paths: ["website/**", "CHANGELOG.md", "CHANGELOG.de.md", "docs/**", "maps/erde/map.svg", "client/public/*.png", ".github/workflows/pages.yml"]
+    paths: ["website/**", "CHANGELOG.md", "CHANGELOG.de.md", "changelog.d/**", "scripts/changelog-collect.sh", "docs/**", "maps/erde/map.svg", "client/public/*.png", ".github/workflows/pages.yml"]
   pull_request:
-    paths: ["website/**", "CHANGELOG.md", "CHANGELOG.de.md", ".github/workflows/pages.yml"]
+    paths: ["website/**", "CHANGELOG.md", "CHANGELOG.de.md", "changelog.d/**", "scripts/changelog-collect.sh", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -39,6 +39,9 @@ jobs:
             | grep " ${deb}\$" | sha256sum -c -
           sudo dpkg -i "$deb"
           hugo version
+
+      - name: Changelog-Einträge aus changelog.d/ einsammeln (nur für die Seite, ohne Commit)
+        run: scripts/changelog-collect.sh
 
       - name: Bauen
         working-directory: website
