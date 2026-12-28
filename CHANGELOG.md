@@ -6,6 +6,9 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 
 ## Unreleased
 
+### Changed
+- The battle window is much larger: wider, with a taller battlefield, bigger figures and bigger text. It grows with the screen, on the projector too.
+
 ## 0.5.0 – 2026-12-23
 
 ### Changed
