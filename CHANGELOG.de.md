@@ -7,6 +7,9 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 
 ## Unveröffentlicht
 
+### Geändert
+- Das Admin-Panel hat einen eigenen Knopf oben in der App-Leiste statt des Links am Seitenende. In einer Session öffnet er einen neuen Tab, die Partie läuft weiter.
+
 ## 0.5.0 – 2026-12-23
 
 ### Geändert

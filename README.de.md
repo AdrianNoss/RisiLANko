@@ -64,7 +64,7 @@ docker compose up -d
 
 Unter Windows in der PowerShell `curl.exe` statt `curl` tippen.
 
-Danach öffnen alle im Browser `http://<ip-des-servers>:8080`. Das Admin-Panel liegt unter `http://<ip-des-servers>:8080/admin`. Der Info-Knopf im Spiel zeigt die laufende Version.
+Danach öffnen alle im Browser `http://<ip-des-servers>:8080`. Das Admin-Panel öffnet der Knopf „Admin-Panel“ oben rechts oder direkt `http://<ip-des-servers>:8080/admin`. Der Info-Knopf im Spiel zeigt die laufende Version.
 
 - **Admin-Passwort:** steht in der `.env` unter `RISILANKO_ADMIN_PASSWORD`. Ohne Eintrag erzeugt der Server beim Start eins und schreibt es ins Log: `docker compose logs risilanko`.
 - **Anderer Port:** `RISILANKO_PORT` in der `.env` ändern.

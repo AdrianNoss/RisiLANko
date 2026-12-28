@@ -6,6 +6,7 @@ import { Connection, type ConnectionStatus } from './connection.ts';
 import { $, h } from './dom.ts';
 import { GameScreen } from './game.ts';
 import { infoButton } from './infodialog.ts';
+import { adminButton } from './adminbutton.ts';
 import { installGlobalKeys, settingsButton } from './settingsdialog.ts';
 import { easterEgg } from './sound.ts';
 import { renderGone, renderPasswordGate, renderServerGate, sessionUrl, startHome } from './home.ts';
@@ -574,10 +575,8 @@ async function renderMap(lobby: LobbyState): Promise<void> {
   }
 }
 
-$('#status').after(settingsButton(), infoButton());
+$('#status').after(adminButton(!!sessionId), settingsButton(), infoButton());
 installGlobalKeys();
-const footerLink = document.querySelector('.footer a');
-if (footerLink) footerLink.textContent = t('Admin-Panel');
 
 if (sessionId && isBeamer) {
   document.body.classList.add('beamer');
