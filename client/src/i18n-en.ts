@@ -34,6 +34,8 @@ export const EN: Record<string, string> = {
   "Abwählen": "Deselect",
   "Adler": "Eagle",
   "Admin-Panel": "Admin panel",
+  "Admin-Panel öffnen": "Open the admin panel",
+  "Admin-Panel in neuem Tab öffnen": "Open the admin panel in a new tab",
   "Admin-Passwort": "Admin password",
   "Angreifen": "Attack",
   "Angriff": "Attack",
