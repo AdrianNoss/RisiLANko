@@ -7,8 +7,8 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 
 ## Unveröffentlicht
 
-### Neu
-- Bündnisse lassen sich einvernehmlich beenden: „Beenden“ im Bündnisfenster schlägt es dem Partner vor, und nur wenn er zustimmt, endet der Pakt, ohne dass jemand als Paktbrecher dasteht.
+### Behoben
+- Bericht und Bündnisse: Bei vielen Einträgen wuchs das Fenster über den oberen Bildschirmrand und ließ sich nicht mehr mit der Maus schließen. Jetzt bleibt es unten im Bild und lässt sich scrollen.
 
 ## 0.5.0 – 2026-12-23
 

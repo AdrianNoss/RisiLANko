@@ -6,8 +6,8 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 
 ## Unreleased
 
-### Added
-- Alliances can be ended by mutual consent: "End" in the alliances panel proposes it to your partner, and the pact only ends if they agree, without anyone being branded a pact breaker.
+### Fixed
+- Report and alliances: with many entries the window grew past the top of the screen and could no longer be closed with the mouse. It now stays in view at the bottom and scrolls.
 
 ## 0.5.0 – 2026-12-23
 

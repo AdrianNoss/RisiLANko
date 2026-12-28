@@ -1803,9 +1803,11 @@ export class GameScreen {
     if (!body) return;
     const log = this.playback?.log ?? [];
     this.windows[1]?.setBadge(log.length ? String(log.length) : '');
+    // Neue Einträge nur mitlaufen lassen, wenn niemand gerade weiter oben liest.
+    const top = body.scrollTop;
+    const atEnd = top + body.clientHeight >= body.scrollHeight - 4;
     body.replaceChildren(log.length ? h('ol', { class: 'g-log' }, ...log.map((el) => el.cloneNode(true) as HTMLElement)) : h('p', { class: 'hint' }, t('Noch kein Bericht in dieser Runde.')));
-    const ol = body.querySelector('.g-log');
-    if (ol) ol.scrollTop = ol.scrollHeight;
+    body.scrollTop = atEnd ? body.scrollHeight : top;
   }
 
   /** Hinweis zum nächsten Klick, je nach Phase und Auswahl. */
