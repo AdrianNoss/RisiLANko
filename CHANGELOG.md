@@ -6,6 +6,9 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 
 ## Unreleased
 
+### Fixed
+- Report and alliances: with many entries the window grew past the top of the screen and could no longer be closed with the mouse. It now stays in view at the bottom and scrolls.
+
 ## 0.5.0 – 2026-12-23
 
 ### Changed

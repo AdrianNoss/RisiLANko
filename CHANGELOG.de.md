@@ -7,6 +7,9 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 
 ## Unveröffentlicht
 
+### Behoben
+- Bericht und Bündnisse: Bei vielen Einträgen wuchs das Fenster über den oberen Bildschirmrand und ließ sich nicht mehr mit der Maus schließen. Jetzt bleibt es unten im Bild und lässt sich scrollen.
+
 ## 0.5.0 – 2026-12-23
 
 ### Geändert
