@@ -1,0 +1,113 @@
+# Screenshots in docs/screenshots/ (Deutsch) und docs/screenshots/en/ (Englisch) neu erzeugen
+# und auf main committen. Pull Requests brauchen dadurch keine Bilder mehr zu ändern und
+# kollidieren nicht mehr daran.
+#
+# Läuft nach jedem Release von selbst. Von Hand: Actions → Screenshots → „Run workflow“.
+# Ändert ein Pull Request das Skript, läuft es zur Probe; die Bilder liegen dann nur als Artefakt am Lauf.
+
+name: Screenshots
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["scripts/screenshots/**", ".github/workflows/screenshots.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        lang: [de, en]
+    env:
+      PLAYWRIGHT_VERSION: "1.63.0"
+      RISILANKO_ADMIN_PASSWORD: test
+      RISILANKO_DICE_SECONDS: 4
+      RISILANKO_MAPS_DIR: maps
+      RISILANKO_CLIENT_DIR: client/dist
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Client und Server bauen
+        run: |
+          (cd client && npm ci && npm run build)
+          (cd server && go build -o "$RUNNER_TEMP/risilanko" ./cmd/risilanko)
+
+      - name: Playwright installieren
+        run: |
+          npm install --no-save --no-package-lock "playwright@$PLAYWRIGHT_VERSION"
+          npx playwright install --with-deps chromium
+
+      - name: Screenshots erzeugen
+        env:
+          SHOT_LANG: ${{ matrix.lang }}
+        run: |
+          export RISILANKO_DATA_DIR="$RUNNER_TEMP/data" RISILANKO_MUSIC_DIR="$RUNNER_TEMP/music"
+          mkdir -p "$RISILANKO_DATA_DIR" "$RISILANKO_MUSIC_DIR"
+          cp scripts/screenshots/rangliste-demo.json "$RISILANKO_DATA_DIR/rangliste.json"
+          cp scripts/screenshots/bestenliste-demo.json "$RISILANKO_DATA_DIR/bestenliste.json"
+          "$RUNNER_TEMP/risilanko" > "$RUNNER_TEMP/server.log" 2>&1 &
+          curl -fsS --retry 20 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:8080/
+          node scripts/screenshots/take.cjs || { cat "$RUNNER_TEMP/server.log"; exit 1; }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-${{ matrix.lang }}
+          path: ${{ matrix.lang == 'en' && 'docs/screenshots/en/*.jpg' || 'docs/screenshots/*.jpg' }}
+          if-no-files-found: error
+
+  commit:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: shots
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write # Projektseite mit den neuen Bildern bauen
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/download-artifact@v8
+        with:
+          name: screenshots-de
+          path: docs/screenshots
+      - uses: actions/download-artifact@v8
+        with:
+          name: screenshots-en
+          path: docs/screenshots/en
+      - name: Auf main committen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots
+          git diff --cached --quiet && { echo "Keine Änderungen"; exit 0; }
+          git commit -qm "Screenshots neu erzeugt"
+          # Wurde inzwischen etwas gemergt, den Commit obendrauf setzen
+          for i in 1 2 3; do
+            git push origin HEAD:main && break
+            [ "$i" -lt 3 ] || exit 1
+            git pull --rebase origin main
+          done
+          # Pushes mit dem Workflow-Token starten keine anderen Workflows
+          gh workflow run pages.yml --ref main

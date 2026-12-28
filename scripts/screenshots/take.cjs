@@ -13,8 +13,8 @@
 // sind sechs ausgedachte Abende für die ewige Bestenliste.
 //   node scripts/screenshots/take.cjs
 //
-// Braucht Playwright mit Chromium. Nach jeder Änderung an der Oberfläche
-// neu ausführen und die Bilder mit committen.
+// Braucht Playwright mit Chromium. Die Bilder erneuert der Workflow screenshots.yml nach jedem Release;
+// vorhandene Bilder nicht in Pull Requests committen, das führt zu Merge-Konflikten.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');

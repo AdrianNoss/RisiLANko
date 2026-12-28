@@ -3,9 +3,9 @@
 # Normaler Weg: Actions → Release → „Run workflow“, Art der Version wählen
 # (patch = Fehlerbehebung, minor = neue Funktionen, major = großer Umbruch).
 # Der Workflow erhöht die Version in client/package.json, committet sie auf main,
-# macht in CHANGELOG.md und CHANGELOG.de.md aus „Unreleased“/„Unveröffentlicht“ die neue Version,
+# sammelt die Einträge aus changelog.d/ ein, macht in CHANGELOG.md und CHANGELOG.de.md aus „Unreleased“/„Unveröffentlicht“ die neue Version,
 # setzt das Tag v1.2.3, legt das GitHub-Release an (Notizen: englische Changelog-Einträge plus
-# automatische PR-Liste), baut die Projektseite neu und schiebt das Image als ghcr.io/adriannoss/risilanko:1.2.3, :1.2 und :latest.
+# automatische PR-Liste), baut die Projektseite neu, stößt neue Screenshots an (screenshots.yml) und schiebt das Image als ghcr.io/adriannoss/risilanko:1.2.3, :1.2 und :latest.
 #
 # Ein von Hand veröffentlichtes Release baut ebenfalls ein Image, wenn sein Tag
 # zur Version in client/package.json passt. Mit „tag“ lässt sich ein vorhandenes
@@ -31,7 +31,7 @@ on:
 permissions:
   contents: write
   packages: write
-  actions: write # Projektseite nach dem Release neu bauen (Changelog)
+  actions: write # Projektseite nach dem Release neu bauen (Changelog), Screenshots anstoßen
 
 concurrency:
   group: release
@@ -67,6 +67,7 @@ jobs:
           gh release create "v$version" --title "RisiLANko $version" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes --verify-tag
           # Pushes mit dem Workflow-Token starten keine anderen Workflows, also die Seite ausdrücklich neu bauen
           gh workflow run pages.yml --ref main
+          gh workflow run screenshots.yml --ref main || echo "::warning::Screenshots nicht gestartet, bitte von Hand anstoßen"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
       - id: out

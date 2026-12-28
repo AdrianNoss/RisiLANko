@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vom Release-Workflow aufgerufen: macht in CHANGELOG.md und CHANGELOG.de.md aus dem Abschnitt
+# Vom Release-Workflow aufgerufen: sammelt zuerst die Einträge aus changelog.d/ ein, macht dann in CHANGELOG.md und CHANGELOG.de.md aus dem Abschnitt
 # „Unreleased“ / „Unveröffentlicht“ die neue Version und legt darüber einen leeren Abschnitt an.
 # Gibt die englischen Einträge der neuen Version aus (für die Notizen des GitHub-Release).
 #
@@ -8,6 +8,8 @@ set -euo pipefail
 version="$1"
 date="${2:-$(date -u +%F)}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
+
+"$root/scripts/changelog-collect.sh"
 
 promote() { # Datei, Überschrift des offenen Abschnitts
   local file="$1" open="$2"
