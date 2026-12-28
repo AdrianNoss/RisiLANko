@@ -237,7 +237,7 @@ If players are missing, the host puts AI generals on free seats. First the admin
 | Challenging | builds fronts, takes continents, leaves defenders on threatened borders, trades in cards early and pulls armies forward from the hinterland |
 | Rampage | concentrates reinforcements, attacks wherever it pays off, also jointly from several territories, uses surges, breaks up other players' continents and hunts weak generals |
 
-AI opponents only see what everyone sees, plus their own cards. They submit their orders immediately, roll automatically and never hold up a confirmation. "Stroll" always accepts a ceasefire, "Challenging" only if the one offering is not the strongest, "Rampage" never; no AI breaks a pact it has made. Level and team can be changed in the lobby, the ✕ clears the seat. At least one human has to play; one human against one or more AIs is enough. The host doesn't need to press "Ready" for that, "Start game" is enough. AI opponents don't appear in the tonight's leaderboard.
+AI opponents only see what everyone sees, plus their own cards. They submit their orders immediately, roll automatically and never hold up a confirmation. "Stroll" always accepts a ceasefire, "Challenging" only if the one offering is not the strongest, "Rampage" never; no AI breaks a pact it has made, and every AI agrees to end one by mutual consent. Level and team can be changed in the lobby, the ✕ clears the seat. At least one human has to play; one human against one or more AIs is enough. The host doesn't need to press "Ready" for that, "Start game" is enough. AI opponents don't appear in the tonight's leaderboard.
 
 <table>
   <tr>
@@ -252,11 +252,13 @@ Two generals can agree on a ceasefire. In the "Alliances" panel (B key, at the b
 
 A pact agreed during placement or reinforcement applies from that round, otherwise from the next. That way nobody can accept while the other has already planned an attack on them. Nothing is locked during a pact: whoever attacks their partner anyway (also with a surge) breaks the pact. The breach is revealed to everyone when the armies march out, for a hidden surge only when it starts: the bar "The attacks are set" names it, the narrator shouts "Treachery!", the report records it, and the pact breaker carries a broken chain link in the general bar for the rest of the match. All breaches are listed in the panel under "Broken pacts". Anyone planning an attack on a pact partner sees the targets with a red dashed outline and gets a warning. If both partners attack each other, both are pact breakers. In team matches pacts are only possible between different teams.
 
+A pact can also be **ended by mutual consent**, which does not count as a breach. Next to your own pact, "End" proposes this to your partner. They see the proposal in the panel and as a notice in the round display; the pact only ends if they agree. If they decline, or you withdraw the proposal, the pact carries on. During placement and reinforcement it ends at once, from planning onwards only after the current round, so that an attack already planned isn't allowed after the fact. Only the two partners see the proposal.
+
 In the admin panel alliances can be set to **secret** (Variants, "Secret pacts", applies from the next match). Then only the two partners see a pact: in the panel and as a chain link in the general bar. Everyone else notices nothing until one of them breaks the pact; the treachery is revealed just like with public alliances. At the end of the match all pacts are disclosed.
 
 <p align="center"><img src="docs/screenshots/en/admin-varianten.jpg" alt="Admin panel, variants with the switch Secret pacts" width="80%"></p>
 
-<p align="center"><img src="docs/screenshots/en/buendnisse.jpg" alt="Alliances panel with an agreed pact and an offer" width="90%"></p>
+<p align="center"><img src="docs/screenshots/en/buendnisse.jpg" alt="Alliances panel with an offer, an active pact and the proposal to end it" width="90%"></p>
 
 ### Victory celebration
 

@@ -210,3 +210,104 @@ func TestSecretPactsOnlyPartnersSee(t *testing.T) {
 		t.Fatal("nach Partieende werden geheime Pakte aufgedeckt")
 	}
 }
+
+// pactGame liefert eine Partie in der Planung von Runde 3 mit einem Pakt
+// zwischen anna und ben, der bis Runde 6 läuft.
+func pactGame(t *testing.T) *Game {
+	t.Helper()
+	g := planningGame(t, 3, nil)
+	g.Round = 3
+	g.Pacts = []Pact{{A: "anna", B: "ben", Since: 1, Until: 6}}
+	return g
+}
+
+func TestDissolvePactNeedsBoth(t *testing.T) {
+	g := pactGame(t)
+	if err := g.DissolvePact("anna", "ben"); err != nil {
+		t.Fatal(err)
+	}
+	// Zweimal vorschlagen ersetzt nicht die Zustimmung des anderen.
+	if err := g.DissolvePact("anna", "ben"); err != nil {
+		t.Fatal(err)
+	}
+	if p := g.PactBetween("anna", "ben"); p == nil || p.Until != 6 {
+		t.Fatalf("einseitig bleibt der Pakt bestehen: %+v", p)
+	}
+	if err := g.DissolvePact("ben", "anna"); err != nil {
+		t.Fatal(err)
+	}
+	// In der Planung beendet: gilt noch in dieser Runde.
+	if p := g.PactBetween("anna", "ben"); p == nil || p.Until != 3 || p.EndBy != "" || !g.pactActive("anna", "ben") {
+		t.Fatalf("Pakt bis Ende von Runde 3 erwartet: %+v", p)
+	}
+	if err := g.DissolvePact("anna", "ben"); err == nil {
+		t.Fatal("ein Pakt, der ohnehin mit dieser Runde endet, lässt sich nicht noch einmal beenden")
+	}
+	if len(g.Breaches) != 0 {
+		t.Fatal("einvernehmlich beenden ist kein Bruch")
+	}
+}
+
+func TestDissolvePactInReinforceEndsNow(t *testing.T) {
+	g := pactGame(t)
+	g.Phase = PhaseReinforce
+	_ = g.DissolvePact("ben", "anna")
+	_ = g.DissolvePact("anna", "ben")
+	if g.PactBetween("anna", "ben") != nil {
+		t.Fatal("vor der Planung endet der Pakt sofort")
+	}
+}
+
+func TestDissolvePactBeforeItStarts(t *testing.T) {
+	g := pactGame(t)
+	g.Pacts[0].Since = 4
+	_ = g.DissolvePact("ben", "anna")
+	_ = g.DissolvePact("anna", "ben")
+	if g.PactBetween("anna", "ben") != nil {
+		t.Fatal("ein Pakt, der noch nicht gilt, fällt ganz weg")
+	}
+}
+
+func TestKeepPactDropsProposal(t *testing.T) {
+	for _, who := range [][2]string{{"anna", "ben"}, {"ben", "anna"}} {
+		g := pactGame(t)
+		_ = g.DissolvePact("anna", "ben")
+		if err := g.KeepPact(who[0], who[1]); err != nil {
+			t.Fatal(err)
+		}
+		if p := g.PactBetween("anna", "ben"); p == nil || p.EndBy != "" || p.Until != 6 {
+			t.Fatalf("Pakt läuft weiter: %+v", p)
+		}
+		if err := g.KeepPact(who[0], who[1]); err == nil {
+			t.Fatal("ohne Vorschlag gibt es nichts abzulehnen")
+		}
+	}
+}
+
+func TestDissolvePactProposalIsPrivate(t *testing.T) {
+	g := pactGame(t)
+	if err := g.DissolvePact("clara", "ben"); err == nil {
+		t.Fatal("ohne Pakt gibt es nichts zu beenden")
+	}
+	_ = g.DissolvePact("anna", "ben")
+	for id, want := range map[string]string{"anna": "anna", "ben": "anna", "clara": "", "": ""} {
+		if got := g.ViewFor(id).Pacts[0].EndBy; got != want {
+			t.Fatalf("%q sieht EndBy %q, erwartet %q", id, got, want)
+		}
+	}
+	if g.Pacts[0].EndBy != "anna" {
+		t.Fatal("die Ansicht ändert den Pakt nicht")
+	}
+}
+
+func TestBotAgreesToDissolvePact(t *testing.T) {
+	g := pactGame(t)
+	g.Phase = PhaseReinforce
+	g.Player("ben").Bot = BotEasy
+	if err := g.DissolvePact("anna", "ben"); err != nil {
+		t.Fatal(err)
+	}
+	if g.PactBetween("anna", "ben") != nil {
+		t.Fatal("eine KI stimmt dem Ende sofort zu")
+	}
+}

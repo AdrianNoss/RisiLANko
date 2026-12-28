@@ -91,7 +91,7 @@ export type ClientMessage =
   | { t: 'dice'; action: 'roll' | 'retreat' | 'blitz' }
   /** Bündnisse: offer (an to für rounds Runden), accept/decline (Angebot von to), withdraw (eigenes Angebot an to) */
   | { t: 'trade'; cards: [number, number, number] }
-  | { t: 'pact'; action: 'offer' | 'accept' | 'decline' | 'withdraw'; to: string; rounds?: number }
+  | { t: 'pact'; action: 'offer' | 'accept' | 'decline' | 'withdraw' | 'end' | 'keep'; to: string; rounds?: number }
   /** Bestätigt das offene Tor (Gate) */
   | { t: 'confirm' };
 
@@ -325,6 +325,8 @@ export interface Pact {
   b: string;
   since: number;
   until: number;
+  /** Dieser Partner möchte den Pakt vorzeitig beenden, sichtbar nur für beide Partner. */
+  endBy?: string;
 }
 
 /** Offenes Pakt-Angebot, sichtbar nur für Anbieter und Empfänger. */

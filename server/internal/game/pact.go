@@ -24,6 +24,8 @@ type Pact struct {
 	B     string `json:"b"`
 	Since int    `json:"since"`
 	Until int    `json:"until"`
+	// EndBy hat vorgeschlagen, den Pakt vorzeitig zu beenden. Das sehen nur die beiden Partner.
+	EndBy string `json:"endBy,omitempty"`
 }
 
 // PactOffer ist ein offenes Angebot. Nur Anbieter und Empfänger sehen es.
@@ -77,6 +79,9 @@ func (g *Game) visiblePacts(playerID string) []Pact {
 	out := []Pact{}
 	for _, p := range g.Pacts {
 		if !g.Rules.SecretPacts || g.Phase == PhaseFinished || p.has(playerID) {
+			if !p.has(playerID) {
+				p.EndBy = ""
+			}
 			out = append(out, p)
 		}
 	}
@@ -170,6 +175,47 @@ func (g *Game) WithdrawPact(playerID, other string) error {
 		}
 	}
 	return errors.New("Dieses Angebot gibt es nicht mehr.")
+}
+
+// DissolvePact schlägt other vor, den gemeinsamen Pakt vorzeitig zu beenden,
+// oder stimmt dessen Vorschlag zu. Erst wenn beide wollen, endet der Pakt.
+func (g *Game) DissolvePact(playerID, other string) error {
+	_, o, err := g.pactPartner(playerID, other)
+	if err != nil {
+		return err
+	}
+	p := g.PactBetween(playerID, other)
+	if p == nil {
+		return errors.New("Mit diesem Feldherrn hast du keinen Pakt.")
+	}
+	// Spiegelbild von pactStart: Ab der Planung gilt der Pakt noch bis zum
+	// Rundenende, sonst würde ein schon geplanter Angriff nachträglich erlaubt.
+	last := g.pactStart() - 1
+	if p.Until <= last {
+		return errors.New("Dieser Pakt endet ohnehin mit dieser Runde.")
+	}
+	// Eine KI stimmt immer zu.
+	if p.EndBy != other && o.Bot == "" {
+		p.EndBy = playerID
+		return nil
+	}
+	p.EndBy = ""
+	p.Until = last
+	if p.Until < max(p.Since, g.Round) {
+		g.endPact(playerID, other)
+	}
+	return nil
+}
+
+// KeepPact verwirft den Vorschlag, den Pakt mit other zu beenden: Der eine
+// zieht ihn zurück, der andere lehnt ihn ab.
+func (g *Game) KeepPact(playerID, other string) error {
+	p := g.PactBetween(playerID, other)
+	if p == nil || p.EndBy == "" {
+		return errors.New("Diesen Vorschlag gibt es nicht mehr.")
+	}
+	p.EndBy = ""
+	return nil
 }
 
 func (g *Game) conclude(a, b string, rounds int) {

@@ -237,7 +237,7 @@ Fehlen Mitspieler, setzt der Gastgeber KI-Feldherren auf freie Plätze. Erst mus
 | Herausfordernd | baut Fronten auf, holt sich Kontinente, lässt an gefährdeten Grenzen Verteidiger stehen, tauscht Karten früh ein und zieht Armeen aus dem Hinterland nach |
 | Amok | ballt den Nachschub, greift überall an, wo es sich lohnt, auch gemeinsam aus mehreren Gebieten, nutzt Vorstöße, bricht fremde Kontinente auf und jagt schwache Feldherren |
 
-KI-Gegner sehen nur, was alle sehen, plus ihre eigenen Karten. Sie geben ihre Befehle sofort ab, würfeln automatisch und halten keine Bestätigung auf. Einen Waffenstillstand nimmt „Spaziergang“ immer an, „Herausfordernd“ nur, wenn der Anbieter nicht der Stärkste ist, „Amok“ nie; einen geschlossenen Pakt bricht keine KI. Stufe und Team lassen sich in der Lobby ändern, das ✕ räumt den Platz. Mindestens ein Mensch muss mitspielen, allein gegen eine oder mehrere KI reicht. Der Gastgeber muss dafür nicht eigens „Bereit“ drücken, „Partie starten“ genügt. In die Rangliste des Abends kommen KI-Gegner nicht.
+KI-Gegner sehen nur, was alle sehen, plus ihre eigenen Karten. Sie geben ihre Befehle sofort ab, würfeln automatisch und halten keine Bestätigung auf. Einen Waffenstillstand nimmt „Spaziergang“ immer an, „Herausfordernd“ nur, wenn der Anbieter nicht der Stärkste ist, „Amok“ nie; einen geschlossenen Pakt bricht keine KI, und seinem einvernehmlichen Ende stimmt jede zu. Stufe und Team lassen sich in der Lobby ändern, das ✕ räumt den Platz. Mindestens ein Mensch muss mitspielen, allein gegen eine oder mehrere KI reicht. Der Gastgeber muss dafür nicht eigens „Bereit“ drücken, „Partie starten“ genügt. In die Rangliste des Abends kommen KI-Gegner nicht.
 
 <table>
   <tr>
@@ -252,11 +252,13 @@ Zwei Feldherren können einen Waffenstillstand schließen. Im Fenster „Bündni
 
 Ein Pakt, der in der Aufstellung oder Verstärkung geschlossen wird, gilt ab dieser Runde, sonst ab der nächsten. So kann niemand annehmen, während der andere schon einen Angriff auf ihn geplant hat. Gesperrt ist im Pakt nichts: Wer seinen Partner trotzdem angreift (auch per Vorstoß), bricht den Pakt. Der Bruch wird beim Ausmarsch für alle aufgedeckt, bei einem verdeckten Vorstoß erst, wenn er losläuft: Die Leiste „Die Angriffe stehen fest“ nennt ihn, der Sprecher ruft „Verrat!“, der Bericht vermerkt ihn, und der Paktbrecher trägt für den Rest der Partie ein gesprengtes Kettenglied in der Feldherrenleiste. Alle Brüche stehen im Fenster unter „Gebrochene Pakte“. Wer beim Planen einen Paktpartner angreifen will, sieht die Ziele rot gestrichelt und bekommt eine Warnung. Greifen sich beide Partner an, sind beide Paktbrecher. In Teampartien gibt es Pakte nur zwischen verschiedenen Teams.
 
+Ein Pakt lässt sich auch **einvernehmlich beenden**, das zählt nicht als Bruch. Neben dem eigenen Pakt schlägt „Beenden“ dem Partner das Ende vor. Er sieht den Vorschlag im Fenster und als Hinweis in der Rundenanzeige; nur wenn er zustimmt, endet der Pakt. Lehnt er ab oder zieht man den Vorschlag zurück, läuft der Pakt weiter. In der Aufstellung und Verstärkung endet er sofort, ab der Planung erst nach der laufenden Runde, damit kein schon geplanter Angriff nachträglich erlaubt wird. Den Vorschlag sehen nur die beiden Partner.
+
 Im Admin-Panel lassen sich die Bündnisse auf **geheim** stellen (Varianten, „Bündnisse geheim“, gilt ab der nächsten Partie). Dann sehen einen Pakt nur die beiden Partner: im Fenster und als Kettenglied in der Feldherrenleiste. Alle anderen merken nichts davon, bis einer der beiden den Pakt bricht; der Verrat wird genauso aufgedeckt wie bei öffentlichen Bündnissen. Zum Partieende werden alle Pakte offengelegt.
 
 <p align="center"><img src="docs/screenshots/admin-varianten.jpg" alt="Admin-Panel, Varianten mit dem Schalter Bündnisse geheim" width="80%"></p>
 
-<p align="center"><img src="docs/screenshots/buendnisse.jpg" alt="Fenster Bündnisse mit einem geschlossenen Pakt und einem Angebot" width="90%"></p>
+<p align="center"><img src="docs/screenshots/buendnisse.jpg" alt="Fenster Bündnisse mit einem Angebot, einem laufenden Pakt und dem Vorschlag, ihn zu beenden" width="90%"></p>
 
 ### Siegesfeier
 

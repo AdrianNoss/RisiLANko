@@ -199,8 +199,9 @@ async function autopilot(page) {
   await anna.waitForTimeout(300);
   await shot(anna, 'verstaerkung');
 
-  // Bündnisse: Anna bietet Ben einen Waffenstillstand an, Ben nimmt an. Clara
-  // bietet Anna ebenfalls einen an; Anna sieht das Angebot im Fenster (Taste B).
+  // Bündnisse: Anna bietet Ben einen Waffenstillstand an, Ben nimmt an und möchte
+  // ihn gleich wieder beenden. Clara bietet Anna ebenfalls einen an; Anna sieht
+  // beides im Fenster (Taste B) und lehnt Bens Vorschlag ab, der Pakt bleibt.
   const offerPact = async (p, to, rounds) => {
     await p.keyboard.press('b');
     await p.selectOption('.pact-form select >> nth=0', { label: to });
@@ -212,12 +213,14 @@ async function autopilot(page) {
   await offerPact(anna, 'Ben', 3);
   await ben.keyboard.press('b');
   await ben.click(`.pact-offer button:has-text("${L('Annehmen')}")`);
+  await ben.click(`.pact-list button:has-text("${L('Beenden')}")`);
   await ben.keyboard.press('b');
   await offerPact(clara, 'Anna', 2);
   await anna.keyboard.press('b');
   await anna.waitForSelector('.pact-offer');
   await anna.waitForTimeout(400);
   await shot(anna, 'buendnisse');
+  await anna.click(`.pact-end button:has-text("${L('Ablehnen')}")`);
   await anna.keyboard.press('b');
   for (const p of pages) await p.click(`button:has-text("${L('Befehle abgeben')}")`);
   for (const p of pages) await p.waitForSelector('.gate-card:not([hidden]) .confirm-button');
