@@ -151,6 +151,10 @@ func (s *Room) handleMessage(c *client, msg clientMessage) {
 			seat = *msg.Seat
 		}
 		err = s.lobby.Bot(c.playerID, msg.Action, seat, msg.PlayerID, msg.Level, msg.Team)
+	case "kick":
+		if err = s.lobby.Kick(c.playerID, msg.PlayerID); err == nil {
+			s.disconnectPlayer(msg.PlayerID)
+		}
 	case "chat":
 		s.handleChat(c, msg.Text, msg.To)
 		return
@@ -196,6 +200,26 @@ func (s *Room) handleMessage(c *client, msg clientMessage) {
 		return
 	}
 	s.broadcastLobby()
+}
+
+// disconnectPlayer trennt alle Verbindungen eines entfernten Spielers und sagt
+// seinem Browser, warum.
+func (s *Room) disconnectPlayer(playerID string) {
+	data := mustJSON(deniedMsg{T: "denied", Reason: "kicked", Message: "Der Gastgeber hat dich aus der Lobby entfernt."})
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for c := range s.clients {
+		if c.playerID == playerID {
+			s.dismissLocked(c, data)
+		}
+	}
+}
+
+// dismissLocked schickt eine letzte Nachricht und trennt die Verbindung kurz
+// danach, damit die Nachricht noch rausgeht.
+func (s *Room) dismissLocked(c *client, data []byte) {
+	s.sendLocked(c, data)
+	time.AfterFunc(300*time.Millisecond, c.kick)
 }
 
 // takeOver: Diese Verbindung gehört ab jetzt zum zurückgeholten Spieler. Der

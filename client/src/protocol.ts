@@ -76,6 +76,8 @@ export type ClientMessage =
   | { t: 'bot'; action: 'level'; playerId: string; level: BotLevel }
   | { t: 'bot'; action: 'team'; playerId: string; team: number }
   | { t: 'bot'; action: 'remove'; playerId: string }
+  /** Gastgeber in der Lobby: Mitspieler entfernen */
+  | { t: 'kick'; playerId: string }
   /** to: leer = alle, 'team' oder Spieler-ID */
   | { t: 'chat'; text: string; to?: string }
   | { t: 'startGame' }
@@ -96,8 +98,8 @@ export type ClientMessage =
 export type ServerMessage =
   /** Antwort auf hello: Token für den Wiedereinstieg nach Neuladen */
   | { t: 'welcome'; playerId: string; token: string; name: string; session: SessionInfo }
-  /** Verbindung abgelehnt (missing, password) oder Session geschlossen (closed) */
-  | { t: 'denied'; reason: 'server' | 'missing' | 'password' | 'closed'; message?: string }
+  /** Verbindung abgelehnt (missing, password), Session geschlossen (closed) oder vom Gastgeber entfernt (kicked) */
+  | { t: 'denied'; reason: 'server' | 'missing' | 'password' | 'closed' | 'kicked'; message?: string }
   /** saves: gespeicherte Partien aller Sessions (nur außerhalb einer Partie) */
   | { t: 'lobby'; state: LobbyState; saves?: SaveInfo[] | null }
   /** Kurzer Hinweis an alle; paused = Partie unterbrochen und gespeichert */

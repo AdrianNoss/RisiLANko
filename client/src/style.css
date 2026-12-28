@@ -922,6 +922,7 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
   transition: transform 0.3s var(--ease);
   pointer-events: none;
 }
+.chat-overlay[hidden] { display: none; }
 .chat-overlay.open { transform: translateX(0); }
 .chat-overlay > * { pointer-events: auto; }
 .chat-toggle {
@@ -1545,6 +1546,8 @@ p.pact-warn { display: flex; margin: 0 0 0.4rem; }
 .seat.free .bot-select { width: 4.6rem; }
 /* Beim Gastgeber stehen Stufe und Entfernen in einer zweiten Zeile unter dem Namen. */
 .seat.bot .seat-actions { grid-column: 3 / -1; }
+/* Beim Gastgeber steht neben Mitspielern zusätzlich das ✕ zum Entfernen. */
+.seat:not(.bot):has(> .icon-btn) { grid-template-columns: 1.4rem 2.25rem 1fr auto auto; }
 .seat.bot .seat-name { font-style: italic; }
 .seat .icon-btn { padding: 0 0.6rem; }
 .bot-mark {

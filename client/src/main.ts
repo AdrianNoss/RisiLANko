@@ -9,7 +9,7 @@ import { infoButton } from './infodialog.ts';
 import { adminButton } from './adminbutton.ts';
 import { installGlobalKeys, settingsButton } from './settingsdialog.ts';
 import { easterEgg } from './sound.ts';
-import { renderGone, renderPasswordGate, renderServerGate, sessionUrl, startHome } from './home.ts';
+import { renderGone, renderKicked, renderPasswordGate, renderServerGate, sessionUrl, startHome } from './home.ts';
 import { loadMapInto } from './mapview.ts';
 import { beamerButton, beamerCorner, beamerStart, isBeamer, renderBeamerLobby } from './beamer.ts';
 import type { BotLevel, Gate, GameView, LobbyState, SaveInfo, ServerMessage, SessionInfo, Variant, VictoryMode } from './protocol.ts';
@@ -33,7 +33,7 @@ const state = {
   gate: null as Gate | null,
   noBlitz: false,
   session: null as SessionInfo | null,
-  denied: null as { reason: 'server' | 'missing' | 'password' | 'closed'; message?: string } | null,
+  denied: null as { reason: 'server' | 'missing' | 'password' | 'closed' | 'kicked'; message?: string } | null,
 };
 
 let screen: GameScreen | null = null;
@@ -155,6 +155,8 @@ function render(): void {
       renderServerGate(main, retry);
     } else if (state.denied.reason === 'password') {
       renderPasswordGate(main, sessionId, retry);
+    } else if (state.denied.reason === 'kicked') {
+      renderKicked(main, tServer(state.denied.message ?? ''), retry);
     } else {
       renderGone(main, state.denied.message ? tServer(state.denied.message) : t('Diese Session gibt es nicht mehr. Leere Sessions verschwinden nach einer Weile.'));
     }
@@ -334,6 +336,23 @@ function botSelect(value: BotLevel | '', label: string, onchange: (level: BotLev
   return select;
 }
 
+/** Gastgeber: Mitspieler nach Rückfrage aus der Lobby entfernen */
+function kickButton(playerId: string, name: string): HTMLElement {
+  const label = t('{what} entfernen', { what: name });
+  return h(
+    'button',
+    {
+      class: 'icon-btn',
+      title: label,
+      'aria-label': label,
+      onclick: () => {
+        if (window.confirm(t('{name} aus der Lobby entfernen? Der Platz wird frei, ein neuer Beitritt bleibt möglich.', { name }))) conn.send({ t: 'kick', playerId });
+      },
+    },
+    '✕',
+  );
+}
+
 function renderSeats(lobby: LobbyState): void {
   const mySeat = lobby.seats.findIndex((s) => s?.playerId === state.playerId);
   const isHost = lobby.hostId === state.playerId;
@@ -389,6 +408,7 @@ function renderSeats(lobby: LobbyState): void {
         h('span', { class: 'crest', title: `${color?.name} (${color?.crest})` }, color?.crest.slice(0, 1) ?? '?'),
         h('span', { class: 'seat-name' }, seat.name, seat.playerId === lobby.hostId ? t(' (Gastgeber)') : '', lobby.variant.teams ? h('span', { class: 'seat-team' }, teamName(seat.team)) : null),
         h('span', { class: 'seat-state' }, !seat.connected ? t('getrennt') : seat.ready ? t('bereit') : t('wählt …')),
+        isHost && seat.playerId !== state.playerId ? kickButton(seat.playerId, seat.name) : null,
       );
     }),
   );
