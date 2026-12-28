@@ -6,8 +6,8 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 
 ## Unreleased
 
-### Changed
-- The admin panel has its own button in the app bar at the top instead of the link at the bottom of the page. Inside a session it opens a new tab, so the game keeps running.
+### Fixed
+- Report and alliances: with many entries the window grew past the top of the screen and could no longer be closed with the mouse. It now stays in view at the bottom and scrolls.
 
 ## 0.5.0 – 2026-12-23
 
