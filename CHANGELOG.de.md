@@ -7,6 +7,16 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 
 ## Unveröffentlicht
 
+## 0.6.0 – 2026-12-28
+
+### Neu
+- Bündnisse lassen sich einvernehmlich beenden: „Beenden“ im Bündnisfenster schlägt es dem Partner vor, und nur wenn er zustimmt, endet der Pakt, ohne dass jemand als Paktbrecher dasteht.
+- Der Gastgeber kann Mitspieler in der Lobby mit ✕ neben dem Namen entfernen, etwa wenn jemand gegangen ist und sein Platz den Start blockiert. Wer entfernt wurde, sieht einen Hinweis und kann neu beitreten.
+
+### Geändert
+- Das Admin-Panel hat einen eigenen Knopf oben in der App-Leiste statt des Links am Seitenende. In einer Session öffnet er einen neuen Tab, die Partie läuft weiter.
+- Das Kampffenster ist deutlich größer: breiter, mit höherem Schlachtfeld, größeren Figuren und größerer Schrift. Es wächst mit dem Bildschirm mit, auch auf dem Beamer.
+
 ### Behoben
 - Bericht und Bündnisse: Bei vielen Einträgen wuchs das Fenster über den oberen Bildschirmrand und ließ sich nicht mehr mit der Maus schließen. Jetzt bleibt es unten im Bild und lässt sich scrollen.
 

@@ -6,6 +6,16 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 
 ## Unreleased
 
+## 0.6.0 – 2026-12-28
+
+### Added
+- Alliances can be ended by mutual consent: "End" in the alliances panel proposes it to your partner, and the pact only ends if they agree, without anyone being branded a pact breaker.
+- The host can remove a player from the lobby with ✕ next to their name, for example when someone has left and their seat blocks the start. Whoever was removed sees a notice and can join again.
+
+### Changed
+- The admin panel has its own button in the app bar at the top instead of the link at the bottom of the page. Inside a session it opens a new tab, so the game keeps running.
+- The battle window is much larger: wider, with a taller battlefield, bigger figures and bigger text. It grows with the screen, on the projector too.
+
 ### Fixed
 - Report and alliances: with many entries the window grew past the top of the screen and could no longer be closed with the mouse. It now stays in view at the bottom and scrolls.
 
