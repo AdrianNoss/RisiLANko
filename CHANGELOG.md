@@ -6,8 +6,8 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 
 ## Unreleased
 
-### Added
-- The host can remove a player from the lobby with ✕ next to their name, for example when someone has left and their seat blocks the start. Whoever was removed sees a notice and can join again.
+### Fixed
+- Report and alliances: with many entries the window grew past the top of the screen and could no longer be closed with the mouse. It now stays in view at the bottom and scrolls.
 
 ## 0.5.0 – 2026-12-23
 
