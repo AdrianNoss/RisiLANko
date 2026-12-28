@@ -7,6 +7,9 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 
 ## Unveröffentlicht
 
+### Neu
+- Der Gastgeber kann Mitspieler in der Lobby mit ✕ neben dem Namen entfernen, etwa wenn jemand gegangen ist und sein Platz den Start blockiert. Wer entfernt wurde, sieht einen Hinweis und kann neu beitreten.
+
 ## 0.5.0 – 2026-12-23
 
 ### Geändert

@@ -419,6 +419,28 @@ func (l *Lobby) LeaveSeat(playerID string) error {
 	return nil
 }
 
+// Kick: Der Gastgeber entfernt einen Mitspieler ganz aus der Lobby. Sein Token
+// verfällt; er darf danach neu beitreten, etwa nach einem Versehen.
+func (l *Lobby) Kick(hostID, playerID string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.inGame {
+		return errGameRunning
+	}
+	if l.hostID() != hostID {
+		return errors.New("Nur der Gastgeber entfernt Spieler.")
+	}
+	if playerID == hostID {
+		return errors.New("Du kannst dich nicht selbst entfernen.")
+	}
+	p, ok := l.players[playerID]
+	if !ok || p.bot != "" {
+		return errors.New("Diesen Spieler gibt es nicht.")
+	}
+	l.removeLocked(p)
+	return nil
+}
+
 func (l *Lobby) SetColor(playerID, color string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()

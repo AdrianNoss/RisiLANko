@@ -158,6 +158,20 @@ export function renderGone(root: HTMLElement, message: string): void {
   root.replaceChildren(h('section', { class: 'join panel' }, h('h2', {}, t('Session nicht verfügbar')), h('p', {}, message), h('p', {}, h('a', { href: '/' }, t('Zur Übersicht')))));
 }
 
+/** Vom Gastgeber entfernt: Hinweis und Weg zurück, falls es ein Versehen war. */
+export function renderKicked(root: HTMLElement, message: string, onRejoin: () => void): void {
+  root.replaceChildren(
+    h(
+      'section',
+      { class: 'join panel' },
+      h('h2', {}, t('Aus der Lobby entfernt')),
+      h('p', {}, message),
+      h('p', {}, h('button', { type: 'button', onclick: onRejoin }, t('Neu beitreten'))),
+      h('p', {}, h('a', { href: '/' }, t('Zur Übersicht'))),
+    ),
+  );
+}
+
 /** Anmeldung am internen Server. Der Server setzt danach ein Cookie. */
 export function renderServerGate(root: HTMLElement, onAccess: () => void): void {
   const input = h('input', { type: 'password', maxlength: '64', placeholder: t('Server-Passwort'), 'aria-label': t('Server-Passwort'), autofocus: true, autocomplete: 'current-password' });

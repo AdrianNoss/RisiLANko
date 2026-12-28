@@ -140,7 +140,7 @@ On Windows (PowerShell), set the variables first with `$env:RISILANKO_ADMIN_PASS
 
 1. One player creates a session on the home page, with a password if they like. The app bar at the top shows the direct link `/s/<code>`; a click copies it.
 2. Everyone else clicks the session in the list or opens the link, enters a name and takes a seat.
-3. When everyone is ready, the host starts. Anyone who reloads the browser or briefly loses the connection lands back on their seat automatically (the browser keeps a token per session for that). Anyone returning without that token, for example from another device or a private window, first sees the match as a spectator and picks their own disconnected general with "Reclaim seat"; in the lobby the same name is enough. As long as a player is connected, nobody can take over their seat.
+3. When everyone is ready, the host starts. Anyone who reloads the browser or briefly loses the connection lands back on their seat automatically (the browser keeps a token per session for that). Anyone returning without that token, for example from another device or a private window, first sees the match as a spectator and picks their own disconnected general with "Reclaim seat"; in the lobby the same name is enough. As long as a player is connected, nobody can take over their seat. If someone has left and blocks the start, the host removes them in the lobby with ✕ next to their name; the seat is free again, and they can still rejoin.
 
    <p align="center"><img src="docs/screenshots/en/wiedereinstieg.jpg" alt="A spectator reclaims the seat of a disconnected general" width="80%"></p>
 

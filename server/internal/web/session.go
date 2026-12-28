@@ -167,10 +167,7 @@ func (r *Room) shutdown(message string) {
 	r.mu.Lock()
 	r.closed = true
 	for c := range r.clients {
-		r.sendLocked(c, data)
-		// Kurz warten lassen, damit die Nachricht noch rausgeht.
-		kick := c.kick
-		time.AfterFunc(300*time.Millisecond, kick)
+		r.dismissLocked(c, data)
 	}
 	r.mu.Unlock()
 }

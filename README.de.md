@@ -140,7 +140,7 @@ Unter Windows (PowerShell) die Variablen vorher mit `$env:RISILANKO_ADMIN_PASSWO
 
 1. Einer legt auf der Startseite eine Session an, auf Wunsch mit Passwort. Den Direktlink `/s/<code>` zeigt die App-Leiste oben, ein Klick kopiert ihn.
 2. Alle anderen klicken die Session in der Liste an oder öffnen den Link, geben einen Namen ein und nehmen einen Platz.
-3. Sind alle bereit, startet der Gastgeber. Wer zwischendurch den Browser neu lädt oder kurz die Verbindung verliert, landet automatisch wieder auf seinem Platz (der Browser merkt sich dafür je Session ein Token). Wer ohne dieses Token zurückkommt, etwa von einem anderen Gerät oder aus einem privaten Fenster, sieht die Partie zunächst als Zuschauer und wählt über „Platz zurückholen“ den eigenen getrennten Feldherrn; in der Lobby reicht dafür derselbe Name. Solange ein Spieler verbunden ist, kann niemand seinen Platz übernehmen.
+3. Sind alle bereit, startet der Gastgeber. Wer zwischendurch den Browser neu lädt oder kurz die Verbindung verliert, landet automatisch wieder auf seinem Platz (der Browser merkt sich dafür je Session ein Token). Wer ohne dieses Token zurückkommt, etwa von einem anderen Gerät oder aus einem privaten Fenster, sieht die Partie zunächst als Zuschauer und wählt über „Platz zurückholen“ den eigenen getrennten Feldherrn; in der Lobby reicht dafür derselbe Name. Solange ein Spieler verbunden ist, kann niemand seinen Platz übernehmen. Ist jemand gegangen und blockiert den Start, entfernt ihn der Gastgeber in der Lobby mit ✕ neben dem Namen; der Platz ist dann frei, und ein neuer Beitritt bleibt möglich.
 
    <p align="center"><img src="docs/screenshots/wiedereinstieg.jpg" alt="Zuschauer holt den Platz eines getrennten Feldherrn zurück" width="80%"></p>
 

@@ -34,7 +34,8 @@ type clientMessage struct {
 	Level   string         `json:"level,omitempty"`   // bot: KI-Stufe
 	// resumeGame, deleteSave: Spielstand
 	SaveID string `json:"saveId,omitempty"`
-	// reclaim: getrennter Spieler, dessen Platz diese Verbindung übernimmt
+	// reclaim: getrennter Spieler, dessen Platz diese Verbindung übernimmt;
+	// kick: Spieler, den der Gastgeber entfernt
 	PlayerID string `json:"playerId,omitempty"`
 }
 
@@ -49,7 +50,7 @@ type welcomeMsg struct {
 
 // deniedMsg: Verbindung abgelehnt oder beendet. Reason ist server (interner
 // Modus ohne Anmeldung), missing (Session gibt es nicht), password (Zugang
-// fehlt) oder closed (Session geschlossen).
+// fehlt), closed (Session geschlossen) oder kicked (vom Gastgeber entfernt).
 type deniedMsg struct {
 	T       string `json:"t"`
 	Reason  string `json:"reason"`
