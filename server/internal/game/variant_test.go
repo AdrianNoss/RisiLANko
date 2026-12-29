@@ -1,6 +1,7 @@
 package game
 
 import (
+	"maps"
 	"math/rand/v2"
 	"path/filepath"
 	"slices"
@@ -75,6 +76,68 @@ func TestTeamWinsTogether(t *testing.T) {
 	}
 	if !slices.Equal(g.Winners, []string{"anna", "clara"}) {
 		t.Fatalf("beide aus Team 1 gewinnen, Sieger %v", g.Winners)
+	}
+}
+
+// Hält ein Team einen Kontinent gemeinsam, teilt es sich den Bonus nach
+// Gebieten; die Summe ist immer genau der Bonus.
+func TestTeamSharesContinentBonus(t *testing.T) {
+	// Kontinent k mit fünf Gebieten a bis e, f liegt außerhalb.
+	order := []string{"a", "b", "c", "d", "e"}
+	cases := []struct {
+		name   string
+		bonus  int
+		teams  []int
+		owners []string // Besitzer von a bis e
+		f      string
+		want   map[string]int
+	}{
+		{"glatt nach Anteil", 5, []int{1, 2, 1}, []string{"anna", "anna", "anna", "clara", "clara"}, "ben", map[string]int{"anna": 3, "clara": 2}},
+		{"größter Rest bekommt die übrige Armee", 2, []int{1, 2, 1}, []string{"anna", "anna", "anna", "anna", "clara"}, "ben", map[string]int{"anna": 2}},
+		{"kleiner Anteil mit größtem Rest", 3, []int{1, 1, 1, 2}, []string{"anna", "anna", "ben", "ben", "clara"}, "anna", map[string]int{"anna": 1, "ben": 1, "clara": 1}},
+		{"Gleichstand entscheidet die Gebietszahl", 1, []int{1, 1, 1, 2}, []string{"anna", "anna", "ben", "ben", "clara"}, "anna", map[string]int{"ben": 1}},
+		{"Gleichstand entscheidet zuletzt der Platz", 1, []int{1, 1, 1, 2}, []string{"anna", "anna", "ben", "ben", "clara"}, "dora", map[string]int{"anna": 1}},
+		{"allein gehalten", 5, []int{1, 2, 1}, []string{"anna", "anna", "anna", "anna", "anna"}, "ben", map[string]int{"anna": 5}},
+		{"Gegner hält ein Gebiet", 5, []int{1, 2, 1}, []string{"anna", "anna", "clara", "clara", "ben"}, "ben", map[string]int{}},
+		{"ohne Teams kein geteilter Bonus", 5, nil, []string{"anna", "anna", "anna", "clara", "clara"}, "ben", map[string]int{}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			m := &gamemap.Map{ID: "k", Name: "K", MaxPlayers: 4, Continents: []gamemap.Continent{{ID: "k", Name: "K", Bonus: c.bonus}, {ID: "rest", Name: "Rest"}}}
+			board := map[string]TerritoryState{"f": {c.f, 1}}
+			for i, id := range order {
+				m.Territories = append(m.Territories, gamemap.Territory{ID: id, Name: id, Continent: "k"})
+				board[id] = TerritoryState{c.owners[i], 1}
+			}
+			m.Territories = append(m.Territories, gamemap.Territory{ID: "f", Name: "f", Continent: "rest"})
+			s := seats(4)
+			if c.teams != nil {
+				s = teamSeats(c.teams...)
+			}
+			g, err := New(m, s, DefaultRules(), Variant{Teams: c.teams != nil}, rand.New(rand.NewPCG(1, 2)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for id, st := range board {
+				*g.Territories[id] = st
+			}
+			for _, p := range g.Players {
+				if got := g.Reinforcement(p.ID) - g.Rules.MinReinforcement; got != c.want[p.ID] {
+					t.Errorf("%s: Bonus %d erwartet, %d", p.ID, c.want[p.ID], got)
+				}
+			}
+		})
+	}
+}
+
+// Die Übersicht zum Rundenbeginn zeigt den Bonusanteil je Kontinent.
+func TestViewShowsContinentShare(t *testing.T) {
+	board := map[string]TerritoryState{"a": {"ben", 1}, "b": {"ben", 1}, "c": {"anna", 1}, "d": {"clara", 1}, "e": {"clara", 1}}
+	v := variantGame(t, teamSeats(1, 2, 1), Variant{Teams: true}, board).ViewFor("anna")
+	for i, want := range []map[string]int{{"ost": 1}, {"west": 2}, {"ost": 2}} {
+		if p := v.Players[i]; !maps.Equal(p.ContinentBonus, want) || p.Income != 3+want["ost"]+want["west"] {
+			t.Errorf("%s: Anteile %v erwartet, %v bei Nachschub %d", p.ID, want, p.ContinentBonus, p.Income)
+		}
 	}
 }
 

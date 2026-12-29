@@ -11,8 +11,10 @@ type PublicPlayer struct {
 	// Nebel des Krieges: die Gesamtzahl der Armeen ist verborgen.
 	ArmiesHidden bool `json:"armiesHidden,omitempty"`
 	Income       int  `json:"income"`
-	Eliminated   bool `json:"eliminated"`
-	Submitted    bool `json:"submitted"`
+	// Anteil am Kontinentbonus je Kontinent, in Income enthalten
+	ContinentBonus map[string]int `json:"continentBonus,omitempty"`
+	Eliminated     bool           `json:"eliminated"`
+	Submitted      bool           `json:"submitted"`
 	// Punktzahl fürs Rundenlimit
 	Score int `json:"score"`
 	Team  int `json:"team,omitempty"`
@@ -130,6 +132,12 @@ func (g *Game) ViewFor(playerID string) View {
 		}
 		if !p.Eliminated {
 			pp.Income = g.Reinforcement(p.ID)
+			pp.ContinentBonus = map[string]int{}
+			for _, c := range g.Map.Continents {
+				if n := g.continentShare(p.ID, c); n > 0 {
+					pp.ContinentBonus[c.ID] = n
+				}
+			}
 		}
 		v.Players = append(v.Players, pp)
 		if p.ID == playerID {

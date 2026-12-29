@@ -154,15 +154,53 @@ func (g *Game) armyCount(playerID string) int {
 }
 
 // Reinforcement ist der Grundnachschub: Gebiete / 3 (mindestens
-// MinReinforcement) plus Bonus jedes vollständig gehaltenen Kontinents.
+// MinReinforcement) plus der Bonus gehaltener Kontinente (continentShare).
 func (g *Game) Reinforcement(playerID string) int {
 	n := max(g.Rules.MinReinforcement, g.territoryCount(playerID)/3)
 	for _, c := range g.Map.Continents {
-		if g.holdsContinent(playerID, c.ID) {
-			n += c.Bonus
-		}
+		n += g.continentShare(playerID, c)
 	}
 	return n
+}
+
+// continentShare ist der Anteil eines Spielers am Bonus eines Kontinents. Wer
+// ihn allein hält, bekommt alles; ein Team teilt nach gehaltenen Gebieten.
+// Abgerundet wird zuerst, die übrigen Armeen gehen an die größten Reste, bei
+// Gleichstand an den mit weniger Gebieten insgesamt, dann nach Platz. Die
+// Summe ist so immer genau der Bonus.
+func (g *Game) continentShare(playerID string, c gamemap.Continent) int {
+	ids := g.continent[c.ID]
+	held := map[string]int{}
+	for _, id := range ids {
+		owner := g.Territories[id].Owner
+		if !g.allied(playerID, owner) {
+			return 0
+		}
+		held[owner]++
+	}
+	if held[playerID] == 0 {
+		return 0
+	}
+	var holders []string
+	left := c.Bonus
+	for _, p := range g.Players {
+		if held[p.ID] > 0 {
+			holders = append(holders, p.ID)
+			left -= c.Bonus * held[p.ID] / len(ids)
+		}
+	}
+	sort.SliceStable(holders, func(i, j int) bool {
+		a, b := holders[i], holders[j]
+		if ra, rb := c.Bonus*held[a]%len(ids), c.Bonus*held[b]%len(ids); ra != rb {
+			return ra > rb
+		}
+		return g.territoryCount(a) < g.territoryCount(b)
+	})
+	share := c.Bonus * held[playerID] / len(ids)
+	if slices.Index(holders, playerID) < left {
+		share++
+	}
+	return share
 }
 
 func (g *Game) holdsContinent(playerID, continentID string) bool {
