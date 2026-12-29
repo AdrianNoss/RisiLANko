@@ -338,7 +338,7 @@ def name_text(x, y, name, en):
 def legend(conts, tints, x, y):
     w, line = 26 + 28 + 18 + 40 + max(len(c["name"]) for c in conts) * 8.6, 25
     w = max(250, round(w))
-    hgt = 46 + line * len(conts)
+    hgt = 58 + line * len(conts)  # unten so viel Luft wie links neben den Farbfeldern
     out = [f'<g id="legend" transform="translate({x},{y - hgt})" pointer-events="none">']
     out.append(f'<rect width="{w}" height="{hgt}" class="legend-box"/>')
     out.append(f'<rect x="5" y="5" width="{w - 10}" height="{hgt - 10}" class="legend-inner"/>')
@@ -353,7 +353,8 @@ def legend(conts, tints, x, y):
 
 
 def title(x, y, de, en):
-    w = len(de) * 27 + 60
+    w = max(len(de), len(en)) * 27 + 60
+    x = max(x, 36 + w / 2)  # lange Titel nicht über den linken Kartenrand schieben
     return (
         f'<g id="title" transform="translate({x},{y})" pointer-events="none">'
         f'<rect x="{-w / 2}" y="-38" width="{w}" height="62" class="legend-box"/>'
