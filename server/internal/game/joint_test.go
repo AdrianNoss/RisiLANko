@@ -132,3 +132,28 @@ func TestWithdrawAfterSpoilsLosses(t *testing.T) {
 		t.Fatalf("nur die 2 Überlebenden kehren zurück, a=%d", a)
 	}
 }
+
+// Fällt der Stärkste im Kampf um die Beute, kämpft sein Mitspieler weiter:
+// Am Ende darf nur ein Team noch Armeen haben.
+func TestSpoilsTeamMateFightsOn(t *testing.T) {
+	avenged := false
+	for seed := uint64(1); seed <= 60; seed++ {
+		g := variantGame(t, teamSeats(1, 1, 2), Variant{Teams: true}, nil)
+		g.rng = rand.New(rand.NewPCG(seed, 7))
+		anna := &force{player: "anna", target: "b", armies: 10}
+		ben := &force{player: "ben", target: "b", armies: 9}
+		clara := &force{player: "clara", target: "b", armies: 8}
+		r := &resolution{g: g, roller: AutoRoller{}}
+		out, last := r.spoils("b", []*force{anna, ben, clara})
+		if clara.armies > 0 && anna.armies+ben.armies > 0 {
+			t.Fatalf("Seed %d: Kampf endet zu früh: anna %d, ben %d, clara %d", seed, anna.armies, ben.armies, clara.armies)
+		}
+		if last == nil || (anna.armies+ben.armies+clara.armies > 0 && out[0].armies == 0) {
+			t.Fatalf("Seed %d: falscher Sieger %+v", seed, out[0])
+		}
+		avenged = avenged || (anna.armies == 0 && ben.armies > 0 && clara.armies == 0)
+	}
+	if !avenged {
+		t.Fatal("kein Fall, in dem Ben nach Annas Niederlage noch gewinnt")
+	}
+}

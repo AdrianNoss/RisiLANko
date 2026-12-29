@@ -178,7 +178,7 @@ Die Karte lässt sich mit dem Mausrad oder den Knöpfen unten rechts zoomen und 
 
 Armeen in einem Angriffsbefehl verteidigen ihr Startgebiet nicht mehr. Angriffe eines Spielers aus mehreren Gebieten auf dasselbe Ziel kämpfen gemeinsam.
 
-Greifen Mitspieler eines Teams dasselbe Gebiet gemeinsam an und siegen, besetzt es, wer mit den meisten Armeen in den Kampf ging (bei Gleichstand, wer mehr Überlebende hat). Die Überlebenden der anderen kehren in ihre Startgebiete zurück. Ist ein Startgebiet inzwischen verloren, gehen sie in ein anderes Startgebiet dieses Angriffs; gibt es keins mehr, bleiben sie beim Mitspieler im eroberten Gebiet.
+Greifen Mitspieler eines Teams dasselbe Gebiet gemeinsam an und siegen, besetzt es, wer mit den meisten Armeen in den Kampf ging (bei Gleichstand, wer mehr Überlebende hat). Die Überlebenden der anderen kehren in ihre Startgebiete zurück. Ist ein Startgebiet inzwischen verloren, gehen sie in ein anderes Startgebiet dieses Angriffs; gibt es keins mehr, bleiben sie beim Mitspieler im eroberten Gebiet. Um die Beute würfeln nur verschiedene Teams, und zwar so lange, bis nur noch eines Armeen hat.
 
 ### Nachschubkarten
 

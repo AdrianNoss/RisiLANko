@@ -178,7 +178,7 @@ Zoom the map with the mouse wheel or the buttons at the bottom right, and pan it
 
 Armies in an attack order no longer defend their starting territory. Attacks by one player from several territories on the same target fight together.
 
-If team mates attack the same territory together and win, it is occupied by whoever entered the battle with the most armies (on a tie, whoever has more survivors). The survivors of the others return to their starting territories. If a starting territory has been lost in the meantime, they go to another starting territory of that attack; if none is left, they stay with the team mate in the conquered territory.
+If team mates attack the same territory together and win, it is occupied by whoever entered the battle with the most armies (on a tie, whoever has more survivors). The survivors of the others return to their starting territories. If a starting territory has been lost in the meantime, they go to another starting territory of that attack; if none is left, they stay with the team mate in the conquered territory. Only different teams roll for the spoils, and they do so until just one of them has armies left.
 
 ### Reinforcement cards
 

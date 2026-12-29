@@ -767,23 +767,24 @@ func (r *resolution) allAllied(fs []*force) bool {
 
 // spoils: die siegreichen Angreifer würfeln untereinander um das Gebiet,
 // der Stärkste gegen jeden Herausforderer, je ein Würfel nach Angriffstabelle,
-// bei Gleichstand verlieren beide. Liefert die Sieger (Verbündete zusammen),
-// den Sieger des letzten Gefechts zuerst, und das letzte Gefecht, noch nicht gemeldet,
+// bei Gleichstand verlieren beide. Fällt der Stärkste, kämpfen seine
+// Verbündeten weiter, bis nur noch ein Team steht. Liefert die Sieger
+// (Verbündete zusammen), den Sieger des letzten Gefechts zuerst, und das letzte Gefecht, noch nicht gemeldet,
 // damit es den neuen Stand des Gebiets tragen kann.
 func (r *resolution) spoils(target string, left []*force) ([]*force, *Event) {
 	d := r.g.Rules.Dice
 	champ := left[0]
-	allies := []*force{}
 	var pending *Event
-	for _, ch := range left[1:] {
-		if champ.armies == 0 {
-			champ = ch
-			continue
+	for {
+		left = slices.DeleteFunc(slices.Clone(left), func(f *force) bool { return f.armies == 0 })
+		if champ.armies == 0 && len(left) > 0 {
+			champ = left[0]
 		}
-		if r.g.allied(champ.player, ch.player) {
-			allies = append(allies, ch)
-			continue
+		i := slices.IndexFunc(left, func(f *force) bool { return !r.g.allied(champ.player, f.player) })
+		if i < 0 {
+			break
 		}
+		ch := left[i]
 		if pending != nil {
 			r.add(*pending)
 		}
@@ -813,20 +814,16 @@ func (r *resolution) spoils(target string, left []*force) ([]*force, *Event) {
 			ev.Winner = champ.player
 		case ch.armies > 0:
 			ev.Winner = ch.player
-			champ, allies = ch, nil
+			champ = ch
 		}
 		r.endLive(live, ev.Winner)
 		pending = &ev
 	}
 	out := []*force{champ}
-	for _, a := range allies {
-		if r.g.allied(champ.player, a.player) {
-			out = append(out, a)
+	for _, f := range left {
+		if f != champ {
+			out = append(out, f)
 		}
-	}
-	if pending == nil {
-		// Nur Verbündete oder alle Gegner schon gefallen: kein Gefecht mehr.
-		pending = &Event{Kind: "spoils", Stage: StageSpoils, Player: champ.player, Target: target, Winner: champ.player}
 	}
 	return out, pending
 }
