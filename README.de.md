@@ -178,6 +178,8 @@ Die Karte lässt sich mit dem Mausrad oder den Knöpfen unten rechts zoomen und 
 
 Armeen in einem Angriffsbefehl verteidigen ihr Startgebiet nicht mehr. Angriffe eines Spielers aus mehreren Gebieten auf dasselbe Ziel kämpfen gemeinsam.
 
+Greifen Mitspieler eines Teams dasselbe Gebiet gemeinsam an und siegen, besetzt es, wer mit den meisten Armeen in den Kampf ging (bei Gleichstand, wer mehr Überlebende hat). Die Überlebenden der anderen kehren in ihre Startgebiete zurück. Ist ein Startgebiet inzwischen verloren, gehen sie in ein anderes Startgebiet dieses Angriffs; gibt es keins mehr, bleiben sie beim Mitspieler im eroberten Gebiet.
+
 ### Nachschubkarten
 
 Die Karten haben ihren eigenen Reiter „Karten“ (Taste K) unten in der Mitte. Jede Karte zeigt ein Gebiet und eine Einheit: Soldat, Reiter oder Kanone. Dazu kommen zwei Joker, die alle drei Einheiten zeigen. Wer in einer Runde mindestens ein Gebiet erobert, zieht am Ende der Runde eine Karte. Eingetauscht wird, indem man drei Karten anklickt und „Satz eintauschen“ wählt. Das geht jederzeit: In der Verstärkung stehen die Armeen sofort bereit, in jeder anderen Phase werden sie erst in der nächsten Verstärkung gutgeschrieben (der Reiter zeigt sie bis dahin als „Schon eingetauscht“).

@@ -1,6 +1,7 @@
 package game
 
 import (
+	"cmp"
 	"maps"
 	"slices"
 	"sort"
@@ -36,7 +37,8 @@ type Event struct {
 	Winner    string `json:"winner,omitempty"`
 	// Alle Sieger der Partie (nur bei victory)
 	Winners []string `json:"winners,omitempty"`
-	// Der Angreifer hat sich zurückgezogen.
+	// Der Angreifer hat sich zurückgezogen; bei move: nach dem Sieg kehrt ein
+	// Mitspieler ins Startgebiet zurück.
 	Retreat bool `json:"retreat,omitempty"`
 	// Öffentlich sichtbare Angriffe beim Ausmarsch (ohne Vorstöße)
 	Attacks []Attack `json:"attacks,omitempty"`
@@ -97,7 +99,10 @@ type force struct {
 	// Armeen je Startgebiet, passend zu sources; jede Front würfelt einzeln.
 	parts  []int
 	armies int
-	done   bool
+	// Armeen zu Beginn des gemeinsamen Angriffs: der größte Angreifer eines
+	// Teams besetzt das Gebiet.
+	strength int
+	done     bool
 }
 
 // syncParts gleicht die Armeen je Startgebiet an die Gesamtzahl an, etwa nach
@@ -595,13 +600,15 @@ func (r *resolution) multiFront(forces []*force) {
 // angreifende Armee (jedes Startgebiet jedes Spielers) wirft ihren eigenen
 // Würfel gegen den einen Würfel des Verteidigers; wer einen Vergleich
 // verliert, verliert an dieser Front. Fällt das Gebiet, kämpfen die
-// überlebenden Angreifer um die Beute.
+// überlebenden Angreifer um die Beute. Verbündete kämpfen nicht gegeneinander:
+// Der größte Angreifer besetzt das Gebiet, die anderen ziehen sich zurück.
 func (r *resolution) joint(target string, forces []*force) {
 	t := r.g.Territories[target]
 	defender := t.Owner
 	ev := Event{Kind: "battle", Stage: StageSpoils, Player: forces[0].player, Opponent: defender, Target: target, Defenders: t.Armies}
 	for _, f := range forces {
 		f.syncParts()
+		f.strength = f.armies
 		ev.From = append(ev.From, f.sources...)
 		ev.Parts = append(ev.Parts, f.parts...)
 		ev.Armies += f.armies
@@ -679,16 +686,19 @@ func (r *resolution) joint(target string, forces []*force) {
 		r.endLive(live, "")
 		left, last = r.spoils(target, left)
 	} else {
+		left = strongestFirst(left)
 		ev.Winner = left[0].player
 		defer r.endLive(live, ev.Winner)
 	}
-	defer func() { r.add(*last) }()
+	left = strongestFirst(left)
+	defer func() {
+		r.add(*last)
+		for _, f := range left[1:] {
+			r.withdraw(f)
+		}
+	}()
 	champ := left[0]
-	t.Owner = champ.player
-	t.Armies = 0
-	for _, f := range left {
-		t.Armies += f.armies // Verbündete ziehen mit ein
-	}
+	t.Owner, t.Armies = champ.player, champ.armies
 	if t.Armies == 0 {
 		// Alle Angreifer sind gefallen: das leere Gebiet bleibt beim Verteidiger.
 		t.Owner, t.Armies = defender, 1
@@ -699,6 +709,43 @@ func (r *resolution) joint(target string, forces []*force) {
 		}
 	}
 	last.Changes = r.g.change(target)
+}
+
+// strongestFirst ordnet verbündete Angreifer: Wer noch Armeen hat, vor
+// Aufgeriebenen, dann nach Stärke zu Beginn des Angriffs, bei Gleichstand
+// nach Überlebenden.
+func strongestFirst(fs []*force) []*force {
+	fs = slices.Clone(fs)
+	slices.SortStableFunc(fs, func(a, b *force) int {
+		if (a.armies > 0) != (b.armies > 0) {
+			return cmp.Compare(min(b.armies, 1), min(a.armies, 1))
+		}
+		return cmp.Or(cmp.Compare(b.strength, a.strength), cmp.Compare(b.armies, a.armies))
+	})
+	return fs
+}
+
+// withdraw: nach einem gemeinsamen Sieg kehren die Überlebenden eines
+// Verbündeten zurück, jede Front in ihr Startgebiet. Ist das verloren, geht es
+// in ein anderes Startgebiet des Angriffs, und gibt es keins mehr, bleiben die
+// Armeen im eroberten Gebiet beim Mitspieler.
+func (r *resolution) withdraw(f *force) {
+	f.syncParts() // Verluste im Kampf um die Beute
+	owned := func(id string) bool { return r.g.Territories[id].Owner == f.player }
+	for k, n := range f.parts {
+		if n < 1 {
+			continue
+		}
+		home := f.sources[k]
+		if !owned(home) {
+			home = f.target
+			if i := slices.IndexFunc(f.sources, owned); i >= 0 {
+				home = f.sources[i]
+			}
+		}
+		r.g.Territories[home].Armies += n
+		r.add(Event{Kind: "move", Stage: StageSpoils, Retreat: home != f.target, Player: f.player, From: []string{f.target}, Target: home, Armies: n, Changes: r.g.change(home)})
+	}
 }
 
 func jointNow(forces []*force) []JointForce {
@@ -721,7 +768,7 @@ func (r *resolution) allAllied(fs []*force) bool {
 // spoils: die siegreichen Angreifer würfeln untereinander um das Gebiet,
 // der Stärkste gegen jeden Herausforderer, je ein Würfel nach Angriffstabelle,
 // bei Gleichstand verlieren beide. Liefert die Sieger (Verbündete zusammen),
-// den neuen Besitzer zuerst, und das letzte Gefecht, noch nicht gemeldet,
+// den Sieger des letzten Gefechts zuerst, und das letzte Gefecht, noch nicht gemeldet,
 // damit es den neuen Stand des Gebiets tragen kann.
 func (r *resolution) spoils(target string, left []*force) ([]*force, *Event) {
 	d := r.g.Rules.Dice

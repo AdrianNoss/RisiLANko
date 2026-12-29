@@ -1007,7 +1007,7 @@ export class GameScreen {
         }
         return h('li', {}, ...tNodes('{stage}: {a} ({n}) auf {place} ({d}), {result}', { stage: this.attackName(ev.kind, ev.surge, ev.from ?? [], false), a: name(ev.player), n: ev.armies ?? 0, place: this.tName(ev.target), d: ev.defenders ?? 0, result: ev.retreat ? t('Rückzug.') : ev.winner === ev.player ? t('erobert.') : t('abgewehrt.') }));
       case 'move':
-        return h('li', {}, ...tNodes('{a} zieht {n} nach {place}.', { a: name(ev.player), n: ev.armies ?? 0, place: this.tName(ev.target) }));
+        return h('li', {}, ...tNodes(ev.retreat ? '{a} zieht {n} nach {place} zurück.' : '{a} zieht {n} nach {place}.', { a: name(ev.player), n: ev.armies ?? 0, place: this.tName(ev.target) }));
       case 'card':
         return h('li', {}, ...tNodes('{a} zieht eine Nachschubkarte.', { a: name(ev.player) }));
       case 'eliminated':

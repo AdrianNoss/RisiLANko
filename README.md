@@ -178,6 +178,8 @@ Zoom the map with the mouse wheel or the buttons at the bottom right, and pan it
 
 Armies in an attack order no longer defend their starting territory. Attacks by one player from several territories on the same target fight together.
 
+If team mates attack the same territory together and win, it is occupied by whoever entered the battle with the most armies (on a tie, whoever has more survivors). The survivors of the others return to their starting territories. If a starting territory has been lost in the meantime, they go to another starting territory of that attack; if none is left, they stay with the team mate in the conquered territory.
+
 ### Reinforcement cards
 
 The cards have their own tab "Cards" (K key) at the bottom centre. Each card shows a territory and a unit: soldier, rider or cannon. There are also two jokers that show all three units. Whoever conquers at least one territory in a round draws a card at the end of the round. To trade in, click three cards and choose "Trade in set". You can trade at any time: during reinforcement the armies are available right away, in any other phase they are credited at the next reinforcement (the cards tab shows them as "Already traded").
