@@ -273,6 +273,8 @@ export interface PublicPlayer {
   /** Nebel des Krieges: Armeezahl verborgen */
   armiesHidden?: boolean;
   income: number;
+  /** Anteil am Kontinentbonus je Kontinent, in income enthalten; im Team nach Gebieten geteilt */
+  continentBonus?: Record<string, number>;
   eliminated: boolean;
   submitted: boolean;
   /** Punkte fürs Rundenlimit: Gebiete plus doppelter Kontinentbonus */

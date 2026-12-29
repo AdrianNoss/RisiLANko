@@ -850,6 +850,8 @@ export const EN: Record<string, string> = {
   "Nachschub für Runde {n}": "Reinforcements for round {n}",
   "Gebiete ÷ 3, mindestens {n}": "Territories ÷ 3, at least {n}",
   "Nachschub = Gebiete ÷ 3 (abgerundet, mindestens {n}) plus Bonus für ganze Kontinente. Eingetauschte Karten kommen dazu.": "Reinforcements = territories ÷ 3 (rounded down, at least {n}) plus the bonus for whole continents. Traded cards come on top.",
+  "Hält ein Team einen Kontinent gemeinsam, teilt es sich den Bonus nach Gebieten.": "If a team holds a continent together, it shares the bonus by territories held.",
+  "{n} von {m}": "{n} of {m}",
   "Verstanden": "Got it",
   "Schließen (Esc)": "Close (Esc)",
   "Nachschub": "Reinforcements",

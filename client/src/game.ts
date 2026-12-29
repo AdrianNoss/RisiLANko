@@ -1532,12 +1532,11 @@ export class GameScreen {
       }, 15000);
     }
     box.hidden = false;
-    const held = this.continentsHeld(this.view.territories);
     const rows = this.view.players
       .filter((p) => !p.eliminated)
       .map((p) => {
-        const continents = this.map!.continents.filter((c) => held.get(c.id) === p.id);
-        return { p, continents, bonus: continents.reduce((n, c) => n + c.bonus, 0) };
+        const continents = this.map!.continents.map((c) => ({ name: c.name, full: c.bonus, share: p.continentBonus?.[c.id] ?? 0 })).filter((c) => c.share > 0);
+        return { p, continents, bonus: continents.reduce((n, c) => n + c.share, 0) };
       })
       .sort((a, b) => b.p.income - a.p.income || b.p.territories - a.p.territories || a.p.name.localeCompare(b.p.name));
     const me = this.playerId();
@@ -1563,13 +1562,13 @@ export class GameScreen {
               h('td', { class: 'supply-name' }, p.name),
               h('td', {}, String(p.territories)),
               h('td', {}, String(p.income - bonus)),
-              h('td', { title: continents.map((c) => `${c.name} +${c.bonus}`).join('\n') }, bonus ? `+${bonus}` : '–'),
+              h('td', { title: continents.map((c) => `${c.name} +${c.share < c.full ? t('{n} von {m}', { n: c.share, m: c.full }) : c.share}`).join('\n') }, bonus ? `+${bonus}` : '–'),
               h('td', { class: 'supply-income' }, `+${p.income}`),
             ),
           ),
         ),
       ),
-      h('p', { class: 'hint' }, t('Nachschub = Gebiete ÷ 3 (abgerundet, mindestens {n}) plus Bonus für ganze Kontinente. Eingetauschte Karten kommen dazu.', { n: min })),
+      h('p', { class: 'hint' }, t('Nachschub = Gebiete ÷ 3 (abgerundet, mindestens {n}) plus Bonus für ganze Kontinente. Eingetauschte Karten kommen dazu.', { n: min }), this.view.variant?.teams ? ` ${t('Hält ein Team einen Kontinent gemeinsam, teilt es sich den Bonus nach Gebieten.')}` : ''),
       h('div', { class: 'row supply-controls' }, close),
     );
   }
