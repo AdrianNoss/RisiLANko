@@ -186,17 +186,21 @@ export class GameScreen {
     this.clock = window.setInterval(() => this.renderClock(), 250);
     soundOn();
     document.addEventListener('keydown', this.onKey);
-    window.addEventListener('resize', this.onResize);
+    this.stripSize.observe(root.querySelector('.strip-left')!);
   }
 
-  private readonly onResize = () => {
-    if (this.view) this.renderPlayers();
-  };
+  // Der Platz der Feldherren hängt an Fenster, Ansage und Befehlen. Erst im nächsten
+  // Bild anpassen, sonst meldet der Browser eine Schleife.
+  private readonly stripSize = new ResizeObserver(() => requestAnimationFrame(() => {
+    const list = document.getElementById('g-players');
+    if (list) this.fitPlayers(list);
+    this.fitHint();
+  }));
 
   destroy(): void {
     window.clearInterval(this.clock);
     document.removeEventListener('keydown', this.onKey);
-    window.removeEventListener('resize', this.onResize);
+    this.stripSize.disconnect();
     closeSummary();
     window.clearTimeout(this.celebrationTimer);
     window.clearTimeout(this.supplyTimer);
@@ -1693,6 +1697,12 @@ export class GameScreen {
     }
   }
 
+  /** Blendet den Klickhinweis aus, wenn nur noch ein, zwei Buchstaben Platz hätten. */
+  private fitHint(): void {
+    const hint = document.querySelector('#g-side .step-hint');
+    hint?.classList.toggle('too-narrow', hint.clientWidth < 64);
+  }
+
   private playerState(p: PublicPlayer, offline: boolean, planning: boolean): HTMLElement | string {
     if (offline) return h('span', { class: 'g-player-state ready-chip offline' }, t('getrennt'));
     if (!planning || p.eliminated) return '';
@@ -1758,6 +1768,7 @@ export class GameScreen {
     side.replaceChildren(...parts);
     pops.replaceChildren(...popups);
     side.parentElement!.hidden = parts.length === 0 && popups.length === 0;
+    this.fitHint();
   }
 
   /**

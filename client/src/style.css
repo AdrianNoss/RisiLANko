@@ -1397,7 +1397,11 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .top-strip > * { pointer-events: auto; }
 .strip-side { flex: 1 1 0; min-width: 0; display: flex; pointer-events: none; }
 .strip-left { justify-content: flex-start; }
-.strip-right { justify-content: flex-end; }
+/* Die Befehle behalten immer ihren Platz, damit „Befehle abgeben“ nie abgeschnitten
+   wird: Erst weicht der Klickhinweis, dann die Ansage in der Mitte. Die Feldherren
+   dürfen schrumpfen, bis nur noch die kleinen Wappen übrig sind. */
+.strip-right { justify-content: flex-end; min-width: min-content; }
+.strip-left:has(.fit-tiny) { min-width: min-content; }
 .top-strip .game-bar { position: static; transform: none; flex: 0 1 auto; min-width: 0; max-width: 46%; flex-wrap: nowrap; }
 .top-strip .game-bar > * { flex: none; }
 .top-strip .game-bar > .narrator { flex: 0 1 auto; }
@@ -1449,16 +1453,19 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
 .top-left.fit-compact .crest::after,
 .top-left.fit-tiny .crest::after { content: attr(data-initials); font-size: 0.72rem; }
 .top-left.fit-tiny { gap: 0.2rem; }
-.top-left.fit-tiny .crest { width: 1.45rem; height: 1.45rem; font-size: 0.7rem; }
+.top-left.fit-tiny .crest { width: 1.45rem; height: 1.45rem; }
 .top-left.fit-tiny .bar-count { padding: 2px 5px; }
 .bar-count { flex: none; padding: 2px 8px; border-radius: 8px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; background: var(--surface-highest); color: var(--on-surface-variant); }
 .bar-count.done { background: #cfe5c4; color: #1f4a1a; }
 .top-right .budget { white-space: nowrap; align-items: baseline; }
 .top-right .budget b { font-size: 1.3rem; }
-.top-right .step-hint { flex: 1 1 0; min-width: 0; max-width: 22rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.85rem; }
+/* Eine Zeile mit „…“; anywhere statt nowrap, damit der Text keine Mindestbreite fordert. */
+.top-right .step-hint, .bar-victory { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow-wrap: anywhere; }
+.top-right .step-hint { flex: 1 1 0; max-width: 22rem; font-size: 0.85rem; }
+.top-right .step-hint.too-narrow { opacity: 0; }
 .bar-btn { min-height: 36px; padding: 0 0.9rem; font-size: 0.9rem; white-space: nowrap; flex: none; }
 .bar-orders .win-chevron { margin-left: 0.3rem; }
-.bar-victory { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-victory { flex: 1 1 auto; min-width: 8rem; }
 .bar-pops { position: absolute; top: calc(100% + 0.4rem); right: 0; display: flex; flex-direction: column; gap: 0.4rem; width: min(24rem, 90vw); }
 .bar-pop { padding: 0.7rem 0.9rem; border-radius: 16px; background: var(--surface-low); box-shadow: var(--elev-3); }
 .bar-pop .amount-dialog { margin: 0; }
@@ -1482,6 +1489,13 @@ ol.win-body { list-style: none; padding: 0 0.5rem 0.6rem; }
   .g-map { padding-top: 8rem; }
   .gate-card { top: 7.9rem; }
   .battle { --battle-rest: 30.5rem; width: min(75rem, max(100% - 19rem, min(52rem, 94%))); }
+}
+/* Handy: jede Leiste in eigener Zeile, die Befehle brechen um. */
+@media (max-width: 600px) {
+  .strip-side { flex-basis: 100%; }
+  .strip-right, .strip-left:has(.fit-tiny) { min-width: 0; }
+  .top-right { border-radius: 24px; }
+  .top-right .bar-row { flex-wrap: wrap; }
 }
 .music-table .center { text-align: center; }
 .music-table input[type='radio'] { width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }
