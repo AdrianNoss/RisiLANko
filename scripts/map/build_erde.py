@@ -617,7 +617,7 @@ def render(game, shapes, touching):
     out.append(f'<path class="cont" d="{"".join(cont_lines)}" pointer-events="none"/>\n')
     out.append(f'<image class="paper" href="data:image/jpeg;base64,{texture()}" x="0" y="0" width="{W:g}" height="{H:g}" preserveAspectRatio="none"/>\n')
     out.append(compass(850, 800, 62) + "\n")
-    out.append(legend(game, 36, 745))
+    out.append(legend(game, 36, 733))
     out.append('<g id="names">')
     for tid in names:
         x, y = label[tid]
@@ -635,7 +635,7 @@ def legend(game, x, y):
     """Kartusche mit Kontinentfarben und Bonus."""
     rows = game["continents"]
     w, line = 250, 25
-    hgt = 46 + line * len(rows)
+    hgt = 58 + line * len(rows)  # unten so viel Luft wie links neben den Farbfeldern
     out = [f'<g id="legend" transform="translate({x},{y})" pointer-events="none">']
     out.append(f'<rect width="{w}" height="{hgt}" class="legend-box"/>')
     out.append(f'<rect x="5" y="5" width="{w - 10}" height="{hgt - 10}" class="legend-inner"/>')
