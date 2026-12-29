@@ -430,6 +430,7 @@ export const EN: Record<string, string> = {
   "{a} von {b} Plätzen": "{a} of {b} seats",
   "{a} zieht eine Nachschubkarte.": "{a} draws a supply card.",
   "{a} zieht {n} nach {place}.": "{a} moves {n} to {place}.",
+  "{a} zieht {n} nach {place} zurück.": "{a} withdraws {n} to {place}.",
   "{a}/{b} bereit": "{a}/{b} ready",
   "{color}, Wappen {crest}": "{color}, crest {crest}",
   "{die}: Angreifer ab Armeen": "{die}: attacker from armies",

@@ -219,7 +219,7 @@ export interface GameEvent {
   winner?: string;
   /** Alle Sieger der Partie (nur bei victory) */
   winners?: string[];
-  /** Der Angreifer hat sich zurückgezogen. */
+  /** Der Angreifer hat sich zurückgezogen; bei move: Rückkehr ins Startgebiet nach gemeinsamem Sieg im Team. */
   retreat?: boolean;
   attacks?: Attack[];
   changes?: { territory: string; owner: string; armies: number; hidden?: boolean }[];
