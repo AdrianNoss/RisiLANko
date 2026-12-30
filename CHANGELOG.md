@@ -6,6 +6,19 @@ every version is a [GitHub release](https://github.com/AdrianNoss/RisiLANko/rele
 
 ## Unreleased
 
+## 0.7.0 – 2026-12-30
+
+### Changed
+- A team that holds a continent together now receives the continent bonus. It is split among the team members by territories held; until now the team got nothing.
+- Team games: when team mates conquer a territory together, the larger attacker occupies it alone. The survivors of the others return to their starting territories instead of being added to the larger army.
+
+### Fixed
+- The “Submit orders” button in the orders bar at the top right is no longer cut off. When space is tight, the game first shortens the click hint and the announcement in the middle. On phones the bar wraps.
+- With many generals, the small crests no longer show two labels on top of each other.
+- Mainzweiler map: the title is no longer cut off on the left.
+- All maps: the legend has enough space between its last row and the frame.
+- Team games: if the strongest attacker of a team loses the battle for the spoils, their team mates fight on. Previously their armies vanished without a fight.
+
 ## 0.6.0 – 2026-12-28
 
 ### Added

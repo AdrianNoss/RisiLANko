@@ -7,6 +7,19 @@ Alle wichtigen Änderungen an RisiLANko, neueste Version zuerst. Die Versionen f
 
 ## Unveröffentlicht
 
+## 0.7.0 – 2026-12-30
+
+### Geändert
+- Hält ein Team einen Kontinent gemeinsam, bekommt es jetzt den Kontinentbonus. Er wird nach gehaltenen Gebieten auf die Teammitglieder aufgeteilt; bisher ging das Team leer aus.
+- Teampartien: Erobern Mitspieler ein Gebiet gemeinsam, besetzt es der größere Angreifer allein. Die Überlebenden der anderen kehren in ihre Startgebiete zurück, statt dem Größeren zugeschlagen zu werden.
+
+### Behoben
+- Der Knopf „Befehle abgeben“ wird in der Befehlsleiste oben rechts nicht mehr abgeschnitten. Wird es eng, kürzt das Spiel zuerst den Klickhinweis und die Ansage in der Mitte. Auf dem Handy bricht die Leiste um.
+- Bei vielen Feldherren stehen in den kleinen Wappen nicht mehr zwei Beschriftungen übereinander.
+- Karte Mainzweiler: Der Titel wird links nicht mehr abgeschnitten.
+- Alle Karten: Die Legende hat unter der letzten Zeile genug Abstand zum Rahmen.
+- Teampartien: Verliert der stärkste Angreifer eines Teams den Kampf um die Beute, kämpfen seine Mitspieler weiter. Bisher verschwanden ihre Armeen kampflos.
+
 ## 0.6.0 – 2026-12-28
 
 ### Neu
